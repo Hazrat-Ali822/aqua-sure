@@ -1,0 +1,616 @@
+from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+from django.db.models import F, Q
+from django.http import HttpResponseRedirect
+from django.shortcuts import get_object_or_404
+from django.urls import reverse
+from django.utils import timezone
+from django.views.generic import TemplateView
+
+from apps.core.crud import (
+    Column,
+    ListFilter,
+    RecordCreateView,
+    RecordListView,
+    RecordUpdateView,
+    money,
+    quantity,
+)
+from apps.core.documents import Action, DocumentActionView, DocumentDetailView, Section, link
+from apps.payments.services import PaymentInput
+
+from .forms import CounterSaleForm, OrderItemFormSet, ReturnForm, SaleLineFormSet, SalesOrderForm
+from .models import OPEN_ORDER_STATUSES, OrderStatus, SalesInvoice, SalesOrder, SalesReturn
+from .services import (
+    InvoiceLine,
+    ReturnLine,
+    SalesError,
+    assign_order_number,
+    cancel_order,
+    confirm_order,
+    post_counter_sale,
+    post_return,
+    price_for,
+    price_order_items,
+    returned_so_far,
+)
+
+ORDER_TONES = {
+    OrderStatus.DRAFT: "muted",
+    OrderStatus.CONFIRMED: "ok",
+    OrderStatus.PARTIALLY_DELIVERED: "warn",
+    OrderStatus.DELIVERED: "ok",
+    OrderStatus.CANCELLED: "danger",
+}
+
+
+def date_text(value) -> str:
+    return f"{value:%Y-%m-%d}" if value else ""
+
+
+def when(value) -> str:
+    return f"{timezone.localtime(value):%Y-%m-%d %H:%M}" if value else ""
+
+
+# ---- Orders ---------------------------------------------------------------------------------------
+
+
+class OrderViewMixin:
+    model = SalesOrder
+    form_class = SalesOrderForm
+    url_namespace = "sales"
+    url_prefix = "order"
+    nav_key = "sales_orders"
+
+
+class OrderListView(OrderViewMixin, RecordListView):
+    title = "Sales orders"
+    description = "Pre-booked orders. Confirmed orders are delivered by putting them on a salesman load."
+    row_opens_detail = True
+    columns = (
+        Column("Number", "order_number"),
+        Column("Customer", "customer.name"),
+        Column("Order date", "order_date"),
+        Column("Channel", "get_channel_display"),
+        Column("Status", "get_status_display"),
+        Column("Total", "total", money),
+    )
+    search_fields = ("order_number", "customer__name", "customer__customer_code")
+    select_related = ("customer",)
+    filters = (
+        ListFilter(
+            name="status",
+            label="Status",
+            options=(("open", "Open"), *OrderStatus.choices, ("all", "All")),
+            lookups={
+                "open": Q(status__in=[OrderStatus.DRAFT, *OPEN_ORDER_STATUSES]),
+                **{value: Q(status=value) for value in OrderStatus.values},
+            },
+            default="open",
+        ),
+    )
+
+
+class OrderFormMixin(OrderViewMixin):
+    formset_class = OrderItemFormSet
+    formset_title = "Items"
+    formset_item_name = "item"
+    formset_hint = (
+        "Prices come from the customer's price list on the order date. Tick Delete to remove a line."
+    )
+    success_to_detail = True
+
+    def save_all(self, form, formset):
+        customer, order_date = form.cleaned_data["customer"], form.cleaned_data["order_date"]
+        for subform in formset.kept_forms():
+            variant = subform.cleaned_data.get("product_variant")
+            if variant is None:
+                continue
+            try:
+                price_for(customer, variant, order_date)
+            except SalesError as exc:
+                form.add_error(None, str(exc))
+                return self.render_invalid(form, formset)
+        return super().save_all(form, formset)
+
+    def after_save(self, formset):
+        price_order_items(self.object)
+
+
+class OrderCreateView(OrderFormMixin, RecordCreateView):
+    def prepare_instance(self, instance):
+        assign_order_number(instance)
+        instance.created_by = self.request.user
+
+
+class OrderUpdateView(OrderFormMixin, RecordUpdateView):
+    def can_edit(self, obj):
+        return obj.is_editable
+
+
+class OrderDetailView(DocumentDetailView):
+    model = SalesOrder
+    nav_key = "sales_orders"
+    list_url_name = "sales:order_list"
+
+    def status(self):
+        return self.object.get_status_display(), ORDER_TONES[self.object.status]
+
+    def document_fields(self):
+        order = self.object
+        return [
+            ("Customer", str(order.customer)),
+            ("Channel", order.get_channel_display()),
+            ("Salesman", str(order.salesman) if order.salesman else ""),
+            ("Order date", date_text(order.order_date)),
+            ("Deliver to", str(order.delivery_address) if order.delivery_address else ""),
+            ("Total", money(order.total)),
+            ("Created by", str(order.created_by)),
+            (
+                "Confirmed",
+                f"{order.confirmed_by} on {when(order.confirmed_at)}" if order.confirmed_by else "",
+            ),
+            ("Notes", order.notes),
+        ]
+
+    def document_sections(self):
+        order = self.object
+        items = [
+            [
+                str(item.product_variant),
+                quantity(item.quantity),
+                quantity(item.delivered_qty),
+                quantity(item.outstanding_qty),
+                money(item.unit_price),
+                money(item.line_total),
+            ]
+            for item in order.items.select_related(
+                "product_variant__product", "product_variant__capacity_unit"
+            )
+        ]
+        drops = [
+            [
+                link(drop.delivery_number, reverse("route_sales:drop_detail", args=[drop.pk])),
+                drop.load.load_number,
+                drop.get_status_display(),
+                when(drop.delivered_at),
+            ]
+            for drop in order.deliveries.select_related("load")
+        ]
+        invoices = [
+            [
+                link(invoice.invoice_number, reverse("sales:invoice_detail", args=[invoice.pk])),
+                date_text(invoice.invoice_date),
+                money(invoice.total),
+                invoice.payment_status,
+            ]
+            for invoice in order.invoices.all()
+        ]
+        return [
+            Section(
+                "Items",
+                ["Product", "Ordered", "Delivered", "Outstanding", "Unit price", "Line total"],
+                items,
+                footer=["Total", "", "", "", "", money(order.total)],
+                numeric_from=1,
+            ),
+            Section("Drops", ["Drop", "Load", "Status", "Delivered at"], drops, empty="Not on any load yet."),
+            Section(
+                "Invoices", ["Invoice", "Date", "Total", "Payment"], invoices, empty="Nothing invoiced yet."
+            ),
+        ]
+
+    def document_actions(self):
+        order, user, actions = self.object, self.request.user, []
+        can_change = user.has_perm("sales.change_salesorder")
+        if order.is_editable and can_change:
+            actions.append(
+                Action("Edit", reverse("sales:order_update", args=[order.pk]), method="get", style="outline")
+            )
+            actions.append(Action("Confirm order", reverse("sales:order_confirm", args=[order.pk])))
+        if order.status in (OrderStatus.DRAFT, OrderStatus.CONFIRMED) and can_change:
+            actions.append(
+                Action(
+                    "Cancel order",
+                    reverse("sales:order_cancel", args=[order.pk]),
+                    style="danger",
+                    needs_reason=True,
+                    reason_label="Reason for cancelling",
+                )
+            )
+        return actions
+
+
+class ConfirmOrderView(DocumentActionView):
+    model = SalesOrder
+    permission_required = "sales.change_salesorder"
+    errors = (SalesError,)
+    success_message = "Order {document.order_number} confirmed."
+    detail_url_name = "sales:order_detail"
+
+    def perform(self, document, reason):
+        return confirm_order(document, user=self.request.user, request=self.request)
+
+
+class CancelOrderView(DocumentActionView):
+    model = SalesOrder
+    permission_required = "sales.change_salesorder"
+    errors = (SalesError,)
+    success_message = "Order {document.order_number} cancelled."
+    detail_url_name = "sales:order_detail"
+
+    def perform(self, document, reason):
+        return cancel_order(document, user=self.request.user, reason=reason, request=self.request)
+
+
+# ---- Invoices -------------------------------------------------------------------------------------
+
+
+class InvoiceListView(RecordListView):
+    model = SalesInvoice
+    url_namespace = "sales"
+    url_prefix = "invoice"
+    nav_key = "invoices"
+    title = "Sales invoices"
+    description = "Posted invoices from counter sales and route drops."
+    row_opens_detail = True
+    add_label = "Counter sale"
+    columns = (
+        Column("Invoice", "invoice_number"),
+        Column("Date", "invoice_date"),
+        Column("Customer", "customer.name"),
+        Column("Channel", "get_channel_display"),
+        Column("Total", "total", money),
+        Column("Balance", "balance_due", money),
+        Column("Payment", "payment_status"),
+    )
+    search_fields = ("invoice_number", "customer__name", "customer__customer_code")
+    select_related = ("customer",)
+    filters = (
+        ListFilter(
+            name="payment",
+            label="Payment",
+            options=(("", "All"), ("unpaid", "Not fully paid"), ("paid", "Paid")),
+            lookups={"unpaid": Q(settled_amount__lt=F("total")), "paid": Q(settled_amount__gte=F("total"))},
+        ),
+    )
+
+
+class CounterSaleView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
+    permission_required = "sales.add_salesinvoice"
+    template_name = "masterdata/form.html"
+
+    def forms(self):
+        data = self.request.POST if self.request.method == "POST" else None
+        return CounterSaleForm(data), SaleLineFormSet(data, prefix="items")
+
+    def render_forms(self, form, formset, status=200):
+        return self.render_to_response(
+            {
+                "form": form,
+                "formset": formset,
+                "formset_title": "Items",
+                "formset_item_name": "item",
+                "formset_hint": "Leave unused rows empty. Prices come from the customer's price list.",
+                "nav_key": "invoices",
+                "heading": "Counter sale",
+                "list_url": reverse("sales:invoice_list"),
+                "verbose_name_plural": "sales invoices",
+                "form_note": "Posting takes the goods out of stock. Anything not paid now is added to the "
+                "customer's balance, within their credit limit.",
+            },
+            status=status,
+        )
+
+    def get(self, request):
+        return self.render_forms(*self.forms())
+
+    def post(self, request):
+        form, formset = self.forms()
+        if not (form.is_valid() and formset.is_valid()):
+            return self.render_forms(form, formset, status=400)
+        data = form.cleaned_data
+        amount = data["amount_received"]
+        try:
+            invoice = post_counter_sale(
+                customer=data["customer"],
+                warehouse=data["warehouse"],
+                lines=[InvoiceLine(variant, qty) for variant, qty in formset.lines()],
+                invoice_date=data["invoice_date"],
+                user=request.user,
+                payment=PaymentInput(amount, data["method"], data["reference"]) if amount else None,
+                empties=form.empties(),
+                submission_key=data["submission_key"],
+                notes=data["notes"],
+                request=request,
+            )
+        except SalesError as exc:
+            form.add_error(None, str(exc))
+            return self.render_forms(form, formset, status=400)
+        messages.success(request, f"Invoice {invoice.invoice_number} posted.")
+        return HttpResponseRedirect(reverse("sales:invoice_detail", args=[invoice.pk]))
+
+
+class InvoiceDetailView(DocumentDetailView):
+    model = SalesInvoice
+    nav_key = "invoices"
+    list_url_name = "sales:invoice_list"
+
+    def status(self):
+        invoice = self.object
+        if invoice.is_overdue():
+            return "Overdue", "danger"
+        tone = {"Paid": "ok", "Partly paid": "warn", "Unpaid": "muted"}[invoice.payment_status]
+        return invoice.payment_status, tone
+
+    def document_fields(self):
+        invoice = self.object
+        drop = getattr(invoice, "drop", None)
+        fields = [
+            ("Customer", str(invoice.customer)),
+            ("Invoice date", date_text(invoice.invoice_date)),
+            ("Due date", date_text(invoice.due_date)),
+            ("Channel", invoice.get_channel_display()),
+            ("Salesman", str(invoice.salesman) if invoice.salesman else ""),
+            ("Goods left from", str(invoice.warehouse)),
+            (
+                "Order",
+                link(invoice.order.order_number, reverse("sales:order_detail", args=[invoice.order_id]))
+                if invoice.order
+                else "",
+            ),
+            (
+                "Route drop",
+                link(drop.delivery_number, reverse("route_sales:drop_detail", args=[drop.pk]))
+                if drop
+                else "",
+            ),
+            ("Total", money(invoice.total)),
+            ("Paid or credited", money(invoice.settled_amount)),
+            ("Balance due", money(invoice.balance_due)),
+            ("Posted by", f"{invoice.posted_by} on {when(invoice.posted_at)}"),
+            ("Notes", invoice.notes),
+        ]
+        if self.request.user.has_perm("inventory.view_stockmovement"):
+            # Cost is shown to the roles that already see stock costs in the movement ledger.
+            fields.append(("Cost of goods", money(invoice.cost_total)))
+        return fields
+
+    def document_sections(self):
+        invoice = self.object
+        items = [
+            [item.description, quantity(item.quantity), money(item.unit_price), money(item.line_total)]
+            for item in invoice.items.all()
+        ]
+        allocations = [
+            [
+                link(
+                    allocation.source.payment_number,
+                    reverse("payments:payment_detail", args=[allocation.payment_id]),
+                )
+                if allocation.payment_id
+                else link(
+                    allocation.sales_return.return_number,
+                    reverse("sales:return_detail", args=[allocation.sales_return_id]),
+                ),
+                "Payment" if allocation.payment_id else "Return credit",
+                when(allocation.allocated_at),
+                money(allocation.amount),
+            ]
+            for allocation in invoice.allocations.select_related("payment", "sales_return")
+        ]
+        returns = [
+            [
+                link(sales_return.return_number, reverse("sales:return_detail", args=[sales_return.pk])),
+                date_text(sales_return.return_date),
+                sales_return.reason,
+                money(sales_return.credit_amount),
+            ]
+            for sales_return in invoice.returns.all()
+        ]
+        return [
+            Section(
+                "Items",
+                ["Product", "Quantity", "Unit price", "Line total"],
+                items,
+                footer=["Total", "", "", money(invoice.total)],
+                numeric_from=1,
+            ),
+            Section(
+                "Payments and credits applied",
+                ["Document", "Kind", "Applied on", "Amount"],
+                allocations,
+                empty="Nothing applied yet.",
+                numeric_from=3,
+            ),
+            Section(
+                "Returns",
+                ["Return", "Date", "Reason", "Credit"],
+                returns,
+                empty="No returns.",
+                numeric_from=3,
+            ),
+        ]
+
+    def document_actions(self):
+        invoice, user, actions = self.object, self.request.user, []
+        if invoice.balance_due > 0 and user.has_perm("payments.add_customerpayment"):
+            actions.append(
+                Action(
+                    "Record payment",
+                    f"{reverse('payments:payment_create')}?customer={invoice.customer_id}",
+                    method="get",
+                )
+            )
+        if user.has_perm("sales.add_salesreturn"):
+            actions.append(
+                Action(
+                    "Return goods",
+                    reverse("sales:return_create", args=[invoice.pk]),
+                    method="get",
+                    style="outline",
+                )
+            )
+        return actions
+
+
+# ---- Returns --------------------------------------------------------------------------------------
+
+
+class ReturnCreateView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
+    permission_required = "sales.add_salesreturn"
+    template_name = "documents/posting_form.html"
+
+    def setup_invoice(self, pk):
+        self.invoice = get_object_or_404(SalesInvoice.objects.select_related("customer"), pk=pk)
+        previous = returned_so_far(self.invoice)
+        items = list(self.invoice.items.select_related("product_variant"))
+        self.eligible = {
+            item.pk: item.quantity - (previous.get(item.pk, {}).get("quantity") or 0) for item in items
+        }
+        self.items = [item for item in items if self.eligible[item.pk] > 0]
+
+    def make_form(self):
+        data = self.request.POST if self.request.method == "POST" else None
+        return ReturnForm(data, items=self.items, eligible=self.eligible)
+
+    def render_form(self, form, status=200):
+        detail_url = reverse("sales:invoice_detail", args=[self.invoice.pk])
+        return self.render_to_response(
+            {
+                "form": form,
+                "nav_key": "invoices",
+                "heading": f"Return goods: {self.invoice.invoice_number}",
+                "intro": str(self.invoice.customer),
+                "back_url": detail_url,
+                "back_label": self.invoice.invoice_number,
+                "submit_label": "Post return",
+            },
+            status=status,
+        )
+
+    def get(self, request, pk):
+        self.setup_invoice(pk)
+        return self.render_form(self.make_form())
+
+    def post(self, request, pk):
+        self.setup_invoice(pk)
+        form = self.make_form()
+        if not form.is_valid():
+            return self.render_form(form, status=400)
+        data = form.cleaned_data
+        lines = [
+            ReturnLine(
+                item,
+                value,
+                condition,
+                data["good_location"] if condition == "good" else data["damaged_location"],
+            )
+            for item, value, condition in form.quantities()
+        ]
+        try:
+            sales_return = post_return(
+                self.invoice,
+                lines=lines,
+                return_date=data["return_date"],
+                reason=data["reason"],
+                user=request.user,
+                submission_key=data["submission_key"],
+                request=request,
+            )
+        except SalesError as exc:
+            form.add_error(None, str(exc))
+            return self.render_form(form, status=400)
+        messages.success(request, f"Return {sales_return.return_number} posted.")
+        return HttpResponseRedirect(reverse("sales:return_detail", args=[sales_return.pk]))
+
+
+class ReturnListView(RecordListView):
+    model = SalesReturn
+    url_namespace = "sales"
+    url_prefix = "return"
+    nav_key = "returns"
+    title = "Sales returns"
+    description = "To return goods, open the invoice they were sold on."
+    row_opens_detail = True
+    create_allowed = False
+    columns = (
+        Column("Return", "return_number"),
+        Column("Date", "return_date"),
+        Column("Invoice", "invoice.invoice_number"),
+        Column("Customer", "customer.name"),
+        Column("Credit", "credit_amount", money),
+        Column("Unapplied", "unapplied_amount", money),
+    )
+    search_fields = ("return_number", "invoice__invoice_number", "customer__name")
+    select_related = ("invoice", "customer")
+
+
+class ReturnDetailView(DocumentDetailView):
+    model = SalesReturn
+    nav_key = "returns"
+    list_url_name = "sales:return_list"
+
+    def status(self):
+        return "Posted", "ok"
+
+    def document_fields(self):
+        sales_return = self.object
+        return [
+            (
+                "Invoice",
+                link(
+                    sales_return.invoice.invoice_number,
+                    reverse("sales:invoice_detail", args=[sales_return.invoice_id]),
+                ),
+            ),
+            ("Customer", str(sales_return.customer)),
+            ("Return date", date_text(sales_return.return_date)),
+            ("Reason", sales_return.reason),
+            ("Credit", money(sales_return.credit_amount)),
+            ("Applied", money(sales_return.allocated_amount)),
+            ("Unapplied credit", money(sales_return.unapplied_amount)),
+            ("Posted by", f"{sales_return.posted_by} on {when(sales_return.posted_at)}"),
+        ]
+
+    def document_sections(self):
+        rows = [
+            [
+                item.invoice_item.description,
+                quantity(item.quantity),
+                item.get_condition_display(),
+                str(item.warehouse),
+                money(item.credit_amount),
+            ]
+            for item in self.object.items.select_related("invoice_item", "warehouse")
+        ]
+        allocations = [
+            [
+                link(
+                    allocation.invoice.invoice_number,
+                    reverse("sales:invoice_detail", args=[allocation.invoice_id]),
+                ),
+                when(allocation.allocated_at),
+                money(allocation.amount),
+            ]
+            for allocation in self.object.allocations.select_related("invoice")
+        ]
+        return [
+            Section(
+                "Items", ["Product", "Quantity", "Condition", "Returned to", "Credit"], rows, numeric_from=1
+            ),
+            Section(
+                "Credit applied", ["Invoice", "Applied on", "Amount"], allocations, empty="Not applied yet."
+            ),
+        ]
+
+    def document_actions(self):
+        if self.object.unapplied_amount > 0 and self.request.user.has_perm("payments.add_customerpayment"):
+            return [
+                Action(
+                    "Apply credit to invoices",
+                    reverse("payments:return_credit_apply", args=[self.object.pk]),
+                    method="get",
+                )
+            ]
+        return []

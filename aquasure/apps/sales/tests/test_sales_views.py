@@ -1,0 +1,239 @@
+"""Sales, payment and container screens: permissions and the main posting flows."""
+
+import uuid
+from decimal import Decimal
+
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from apps.accounts.roles import ACCOUNTANT, OWNER_ADMIN, SALES_OFFICER, SALESMAN
+from apps.containers.services import customer_holding
+from apps.core.tests import factories
+from apps.core.tests.helpers import formset_data, make_user, sync_roles
+from apps.inventory.models import MovementType, StockBalance
+from apps.inventory.services import StockLine, post_movement
+from apps.payments.models import CustomerPayment
+from apps.sales.models import OrderStatus, SalesInvoice, SalesOrder, SalesReturn
+
+D = Decimal
+TODAY = timezone.localdate().isoformat()
+
+
+class SalesViewTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        sync_roles()
+        cls.owner = make_user("owner", OWNER_ADMIN)
+        cls.officer = make_user("officer", SALES_OFFICER)
+        cls.accountant = make_user("accountant", ACCOUNTANT)
+        cls.salesman = make_user("salesman", SALESMAN)
+        cls.main = factories.warehouse(is_default=True)
+        cls.bottle = factories.returnable_variant()
+        factories.price(cls.bottle, "100.00")
+        post_movement(
+            movement_type=MovementType.ADJUSTMENT,
+            warehouse=cls.main,
+            lines=[StockLine(cls.bottle, qty_in=D("100"), unit_cost=D("40"))],
+            user=cls.owner,
+        )
+        cls.shop = factories.customer("SHOP-1", "Corner Shop", credit_limit=D("5000"))
+
+    def login(self, user):
+        self.client.force_login(user)
+
+    def counter_sale(self, user=None, **overrides):
+        self.login(user or self.officer)
+        data = {
+            "customer": self.shop.pk,
+            "warehouse": self.main.pk,
+            "invoice_date": TODAY,
+            "amount_received": "",
+            "method": "cash",
+            "reference": "",
+            "notes": "",
+            "submission_key": str(uuid.uuid4()),
+            f"empties_{self.bottle.container_type_id}": "",
+            **formset_data(
+                [
+                    {"product_variant": self.bottle.pk, "quantity": "10"},
+                    {"product_variant": "", "quantity": ""},
+                ]
+            ),
+        }
+        data.update(overrides)
+        return self.client.post(reverse("sales:invoice_create"), data)
+
+    def test_pages_open_for_the_owner(self):
+        self.login(self.owner)
+        for name in (
+            "sales:order_list",
+            "sales:order_create",
+            "sales:invoice_list",
+            "sales:invoice_create",
+            "sales:return_list",
+            "payments:payment_list",
+            "payments:payment_create",
+            "payments:account_list",
+            "containers:holding_list",
+            "containers:transaction_list",
+            "containers:adjustment_create",
+        ):
+            with self.subTest(name=name):
+                self.assertEqual(self.client.get(reverse(name)).status_code, 200)
+
+    def test_salesman_cannot_make_counter_sales_or_take_orders(self):
+        self.login(self.salesman)
+        self.assertEqual(self.client.get(reverse("sales:invoice_create")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("sales:order_list")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("payments:payment_create")).status_code, 403)
+
+    def test_counter_sale_posts_invoice_and_payment(self):
+        response = self.counter_sale(
+            amount_received="400", **{f"empties_{self.bottle.container_type_id}": "0"}
+        )
+        invoice = SalesInvoice.objects.get()
+        self.assertRedirects(response, reverse("sales:invoice_detail", args=[invoice.pk]))
+        self.assertEqual(invoice.balance_due, D("600.00"))
+        self.assertEqual(CustomerPayment.objects.get().amount, D("400.00"))
+        self.assertEqual(StockBalance.objects.get(warehouse=self.main).quantity_on_hand, D("90"))
+        self.assertEqual(customer_holding(self.shop, self.bottle.container_type), 10)
+
+    def test_counter_sale_errors_are_shown_without_posting(self):
+        response = self.counter_sale(amount_received="100", method="mobile_wallet")
+        self.assertEqual(response.status_code, 400)
+        self.assertContains(response, "transaction ID", status_code=400)
+        self.shop.credit_limit = D("0")
+        self.shop.save()
+        response = self.counter_sale()
+        self.assertContains(response, "Credit limit exceeded", status_code=400)
+        self.assertFalse(SalesInvoice.objects.exists())
+
+    def test_cost_is_shown_only_to_roles_that_see_stock_costs(self):
+        self.counter_sale()
+        url = reverse("sales:invoice_detail", args=[SalesInvoice.objects.get().pk])
+        self.assertContains(self.client.get(url), "Balance due")
+        self.assertNotContains(self.client.get(url), "Cost of goods")
+        self.login(self.accountant)
+        self.assertContains(self.client.get(url), "Cost of goods")
+
+    def test_order_create_and_confirm(self):
+        self.login(self.officer)
+        data = {
+            "customer": self.shop.pk,
+            "channel": "direct",
+            "salesman": "",
+            "order_date": TODAY,
+            "delivery_address": "",
+            "notes": "",
+            **formset_data([{"product_variant": self.bottle.pk, "quantity": "12"}]),
+        }
+        response = self.client.post(reverse("sales:order_create"), data)
+        order = SalesOrder.objects.get()
+        self.assertRedirects(response, reverse("sales:order_detail", args=[order.pk]))
+        self.assertEqual(order.total, D("1200.00"))
+        self.client.post(reverse("sales:order_confirm", args=[order.pk]))
+        order.refresh_from_db()
+        self.assertEqual(order.status, OrderStatus.CONFIRMED)
+        self.assertEqual(self.client.get(reverse("sales:order_update", args=[order.pk])).status_code, 302)
+
+    def test_order_without_a_price_is_refused(self):
+        self.login(self.officer)
+        unpriced = factories.variant("AS-6L", D("6"))
+        data = {
+            "customer": self.shop.pk,
+            "channel": "direct",
+            "order_date": TODAY,
+            **formset_data([{"product_variant": unpriced.pk, "quantity": "1"}]),
+        }
+        response = self.client.post(reverse("sales:order_create"), data)
+        self.assertContains(response, "No retail price", status_code=400)
+        self.assertFalse(SalesOrder.objects.exists())
+
+    def test_return_from_the_invoice_screen(self):
+        self.counter_sale()
+        invoice = SalesInvoice.objects.get()
+        item = invoice.items.get()
+        self.login(self.accountant)
+        url = reverse("sales:return_create", args=[invoice.pk])
+        self.assertEqual(self.client.get(url).status_code, 200)
+        response = self.client.post(
+            url,
+            {
+                "return_date": TODAY,
+                "reason": "Leaking",
+                "good_location": self.main.pk,
+                "damaged_location": "",
+                "submission_key": str(uuid.uuid4()),
+                f"good_{item.pk}": "2",
+                f"damaged_{item.pk}": "",
+            },
+        )
+        sales_return = SalesReturn.objects.get()
+        self.assertRedirects(response, reverse("sales:return_detail", args=[sales_return.pk]))
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.balance_due, D("800.00"))
+        self.login(self.officer)
+        self.assertEqual(self.client.get(url).status_code, 403)
+
+    def test_payment_flow_with_allocation_and_later_apply(self):
+        self.counter_sale()
+        invoice = SalesInvoice.objects.get()
+        self.login(self.accountant)
+        url = f"{reverse('payments:payment_create')}?customer={self.shop.pk}"
+        self.assertContains(self.client.get(url), invoice.invoice_number)
+        response = self.client.post(
+            url,
+            {
+                "payment_date": TODAY,
+                "amount": "1500",
+                "method": "cash",
+                "reference": "",
+                "notes": "",
+                "submission_key": str(uuid.uuid4()),
+                f"apply_{invoice.pk}": "700",
+            },
+        )
+        payment = CustomerPayment.objects.get()
+        self.assertRedirects(response, reverse("payments:payment_detail", args=[payment.pk]))
+        self.assertEqual(payment.unapplied_amount, D("800.00"))
+
+        apply_url = reverse("payments:payment_apply", args=[payment.pk])
+        stale = {"expected_allocated": "0.00", f"apply_{invoice.pk}": "300"}
+        self.assertContains(self.client.post(apply_url, stale), "changed since", status_code=400)
+        fresh = {"expected_allocated": "700.00", f"apply_{invoice.pk}": "300"}
+        self.assertRedirects(
+            self.client.post(apply_url, fresh), reverse("payments:payment_detail", args=[payment.pk])
+        )
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.balance_due, D("0"))
+        self.assertContains(
+            self.client.get(reverse("payments:account_detail", args=[self.shop.pk])), "In credit"
+        )
+
+    def test_account_list_shows_balances(self):
+        self.counter_sale()
+        self.login(self.accountant)
+        response = self.client.get(reverse("payments:account_list"))
+        self.assertContains(response, "Corner Shop")
+        self.assertContains(response, "PKR 1,000.00")
+
+    def test_container_adjustment_is_owner_only(self):
+        self.login(self.officer)
+        self.assertEqual(self.client.get(reverse("containers:adjustment_create")).status_code, 403)
+        self.login(self.owner)
+        response = self.client.post(
+            reverse("containers:adjustment_create"),
+            {
+                "customer": self.shop.pk,
+                "container_type": self.bottle.container_type_id,
+                "transaction_type": "adjustment_in",
+                "quantity": "7",
+                "reason": "opening",
+                "transaction_date": TODAY,
+                "notes": "",
+                "submission_key": str(uuid.uuid4()),
+            },
+        )
+        self.assertRedirects(response, reverse("containers:transaction_list"))
+        self.assertEqual(customer_holding(self.shop, self.bottle.container_type), 7)
