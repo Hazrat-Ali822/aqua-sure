@@ -1,0 +1,52 @@
+{% extends "app/shell.html" %}
+
+{% block title %}Audit log{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Audit log</h1>
+    <p>Append-only record of sign-ins and sensitive actions.</p>
+  </div>
+  <form method="get" class="filter-bar">
+    <div class="field">
+      <label for="action-filter">Action</label>
+      <select id="action-filter" name="action">
+        <option value="">All actions</option>
+        {% for value, label in actions %}
+        <option value="{{ value }}"{% if value == selected_action %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button class="btn btn-outline btn-sm" type="submit">Filter</button>
+  </form>
+</div>
+
+<div class="table-wrap">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th scope="col">Time</th>
+        <th scope="col">Action</th>
+        <th scope="col">User</th>
+        <th scope="col">Record</th>
+        <th scope="col">IP address</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for event in events %}
+      <tr>
+        <td class="nowrap">{{ event.occurred_at|date:"Y-m-d H:i:s" }}</td>
+        <td>{{ event.get_action_display }}</td>
+        <td>{{ event.actor_username|default:"System" }}</td>
+        <td>{% if event.object_repr %}{{ event.object_repr }} <span class="muted">({{ event.object_type }})</span>{% else %}<span class="muted">&mdash;</span>{% endif %}</td>
+        <td class="nowrap">{{ event.ip_address|default:"" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5"><div class="empty-state">No audit events match this filter.</div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "app/_pagination.html" with extra="action="|add:selected_action %}
+{% endblock %}
