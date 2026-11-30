@@ -1,0 +1,68 @@
+{% extends "app/shell.html" %}
+
+{% block title %}{{ heading }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <p class="breadcrumb"><a href="{{ back_url }}">{{ back_label }}</a></p>
+    <h1>{{ heading }}</h1>
+    {% if intro %}<p>{{ intro }}</p>{% endif %}
+  </div>
+</div>
+
+<form method="post" class="panel form-panel" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}
+  <div class="alert alert-error" role="alert">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+  {% endif %}
+  {% if form_note %}<div class="alert alert-info" role="note">{{ form_note }}</div>{% endif %}
+
+  {% with header_fields=form.header_fields %}
+  {% if header_fields %}
+  <div class="form-grid">
+    {% for field in header_fields %}{% include "app/_form_field.html" %}{% endfor %}
+  </div>
+  {% endif %}
+  {% endwith %}
+  {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+
+  {% for table in form.tables %}
+  <section class="subforms" aria-labelledby="table-{{ forloop.counter }}-title">
+    <h2 id="table-{{ forloop.counter }}-title">{{ table.title }}</h2>
+    <div class="table-wrap">
+      <table class="data-table line-table">
+        <thead>
+          <tr>
+            {% for header in table.headers %}<th scope="col"{% if forloop.counter0 > 0 %} class="num"{% endif %}>{{ header }}</th>{% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in table.rows %}
+          <tr>
+            <th scope="row">{{ row.label }}</th>
+            {% for cell in row.cells %}<td class="num">{{ cell }}</td>{% endfor %}
+            {% for field in row.inputs %}
+            <td>
+              <label class="visually-hidden" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}<p class="field-error" id="{{ field.auto_id }}-error">{{ field.errors|join:" " }}</p>{% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+          {% empty %}
+          <tr><td colspan="{{ table.headers|length }}"><div class="empty-state">{{ table.empty }}</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if table.hint %}<p class="form-hint">{{ table.hint }}</p>{% endif %}
+  </section>
+  {% endfor %}
+
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">{{ submit_label }}</button>
+    <a class="btn btn-outline" href="{{ back_url }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

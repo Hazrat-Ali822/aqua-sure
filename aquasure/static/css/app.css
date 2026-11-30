@@ -675,3 +675,23 @@ body.app {
 .line-table [aria-invalid="true"] {
   border-color: var(--danger);
 }
+
+/* Route staff post drops on phones: keep entry tables within a narrow screen. */
+@media (max-width: 600px) {
+  .line-table th,
+  .line-table td {
+    padding: 8px 6px;
+  }
+
+  .line-table thead th {
+    white-space: normal;
+  }
+
+  .line-table tbody th {
+    min-width: 6rem;
+  }
+
+  .line-table input {
+    min-width: 56px;
+  }
+}

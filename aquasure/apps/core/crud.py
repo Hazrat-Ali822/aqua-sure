@@ -142,8 +142,12 @@ class RecordListView(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMixi
     def search_query(self) -> str:
         return self.request.GET.get("q", "").strip()[:SEARCH_MAX_LENGTH]
 
+    def base_queryset(self):
+        """Override to add annotations that columns and filters use."""
+        return self.model._default_manager.all()
+
     def get_queryset(self):
-        queryset = self.model._default_manager.all()
+        queryset = self.base_queryset()
         if self.select_related:
             queryset = queryset.select_related(*self.select_related)
         query = self.search_query()

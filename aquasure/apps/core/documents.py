@@ -41,6 +41,8 @@ class DocumentDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView
     template_name = "documents/detail.html"
     nav_key = ""
     list_url_name = ""
+    # Breadcrumb text; defaults to the model's plural name.
+    list_label = ""
 
     def get_permission_required(self):
         opts = self.model._meta
@@ -66,7 +68,7 @@ class DocumentDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView
             {
                 "nav_key": self.nav_key,
                 "list_url": reverse(self.list_url_name),
-                "verbose_name_plural": self.model._meta.verbose_name_plural,
+                "verbose_name_plural": self.list_label or self.model._meta.verbose_name_plural,
                 "heading": str(self.object),
                 "status_label": status_label,
                 "status_tone": status_tone,
@@ -104,3 +106,23 @@ class DocumentActionView(LoginRequiredMixin, PermissionRequiredMixin, View):
 
     def success_url(self, document) -> str:
         return reverse(self.detail_url_name, args=[document.pk])
+
+
+def link(text: str, url: str) -> dict:
+    """A cell or field value that the detail template renders as a link."""
+    return {"text": text, "url": url}
+
+
+@dataclass
+class Table:
+    """One line table on a posting form: info cells followed by input fields per row."""
+
+    title: str
+    headers: list[str]
+    rows: list[dict] = field(default_factory=list)
+    empty: str = "Nothing to enter."
+    hint: str = ""
+
+
+def table_row(label, cells=(), inputs=()) -> dict:
+    return {"label": label, "cells": list(cells), "inputs": list(inputs)}
