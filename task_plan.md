@@ -1,0 +1,75 @@
+# Task Plan — AQUA SURE Website and ERP
+
+## Goal
+
+Build one Django application (`aquasure/`) that serves:
+
+1. **The public website.** A premium brand site following the "Premium Ocean + Crystal Water" direction: Manrope/Inter type and the agreed colour palette.
+2. **The ERP.** Built sprint by sprint, following SRS v1.1 section 12.
+
+## Current phase
+
+Sprint 1 and the website first release are built and verified on SQLite. Two things are waiting:
+
+- a PostgreSQL test run
+- the owner's confirmation of the website facts
+
+## Phases
+
+### Phase 0 — Governance and setup (complete)
+
+- [x] Project `CLAUDE.md` holds the engineering standards and the project facts.
+- [x] Planning files are in place: `task_plan.md`, `findings.md`, `progress.md`.
+- [x] Python virtualenv at `.venv` with pinned dependencies.
+
+### Phase 1 — Sprint 1: ERP foundation (code complete)
+
+- [x] Django project with split settings (`base`, `local`, `production`, `test`) and environment-based secrets.
+- [x] Custom user model in the first migration (FR-001), with case-insensitive unique email.
+- [x] Authentication:
+  - [x] login, logout (POST only) and password change
+  - [x] lockout after 5 failures per username and IP pair (django-axes)
+- [x] RBAC: the 10 SRS roles as Django groups, synced by `manage.py sync_roles`.
+- [x] Audit foundation:
+  - [x] append-only `AuditEvent` records (model and queryset guards, plus a PostgreSQL trigger)
+  - [x] login, logout, login-failure, password-change and role-sync events
+- [x] Dashboard shell with permission-gated tiles and navigation.
+- [x] Audit log screen and website enquiries screen.
+- [x] Security headers: CSP (no `unsafe-inline`), Permissions-Policy, X-Frame-Options DENY and nosniff.
+- [x] Checks pass: 65 tests, ruff, `check --deploy` (two deliberate HSTS warnings only) and the manifest static build.
+- [ ] Run the test suite on PostgreSQL. **Blocked:** needs the dev role and database (see `aquasure/README.md`). This also runs the audit trigger test, which is skipped on SQLite.
+- [ ] Set up CI to run the tests on every push. Waiting on a git repository and remote.
+
+### Phase 2 — Website first release (code complete)
+
+- [x] Brand design tokens and a responsive layout (checked at desktop width and at 375 px mobile).
+- [x] Pages: Home, Products, Our Process, Delivery, Contact, plus the 403, 404 and 500 pages.
+- [x] Enquiry form:
+  - [x] CSRF protection, honeypot field and per-IP rate limit
+  - [x] accessible error messages
+  - [x] enquiries stored in the database and visible in the ERP and the admin
+- [ ] Replace the SVG illustrations with real photography. **Waiting on the owner.**
+- [ ] Owner confirms the business facts listed in `findings.md`.
+- [ ] Owner provides the contact details for `.env`.
+
+### Phase 3 — Sprint 2: master data (next)
+
+Units, products and variants, materials, suppliers, customers, employees, vehicles and warehouses. Warehouses include the vehicle type from SRS v1.1.
+
+### Phase 4 — Sprint 3: purchasing, inventory and production (not started)
+
+### Phase 5 — Sprint 4: sales and routes (not started)
+
+Sales, invoices, payments, deliveries, containers, salesman loads and settlement.
+
+### Phase 6 — Sprint 5: commission, payroll, expenses and accounting (not started)
+
+### Phase 7 — Sprint 6: reports, security and performance testing, deployment (not started)
+
+## Errors log
+
+| Date | Error | Resolution |
+| --- | --- | --- |
+| 2026-11-30 | `psql` against local PostgreSQL 18: `fe_sendauth: no password supplied` | Tests run on SQLite until the user creates a dev role and database. |
+| 2026-11-30 | Bash heredoc for the settings files failed (`unexpected EOF`) | Wrote those files with the editor tool instead. |
+| 2026-11-30 | Font URL test expected `&amp;` | Templates keep a raw `&` in the href, which is valid HTML5. The test was fixed. |
