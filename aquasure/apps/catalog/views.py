@@ -1,0 +1,237 @@
+from django.db.models import Count, IntegerField, OuterRef, Q, Subquery
+from django.db.models.functions import Coalesce
+from django.utils import timezone
+
+from apps.core.crud import (
+    ACTIVE_FILTER,
+    Column,
+    ListFilter,
+    RecordCreateView,
+    RecordListView,
+    RecordUpdateView,
+    money,
+)
+
+from .forms import (
+    ProductCategoryForm,
+    ProductForm,
+    ProductPriceForm,
+    UnitConversionForm,
+    UnitForm,
+    VariantFormSet,
+)
+from .models import PriceType, Product, ProductCategory, ProductPrice, ProductVariant, Unit, UnitConversion
+
+SETTINGS_LINKS = (
+    ("Categories", "catalog:category_list", "catalog.view_productcategory"),
+    ("Units", "catalog:unit_list", "catalog.view_unit"),
+    ("Unit conversions", "catalog:conversion_list", "catalog.view_unitconversion"),
+)
+
+
+class CatalogViewMixin:
+    url_namespace = "catalog"
+    nav_key = "products"
+
+
+# ---- Units -----------------------------------------------------------------
+
+
+class UnitViewMixin(CatalogViewMixin):
+    model = Unit
+    form_class = UnitForm
+    url_prefix = "unit"
+
+
+class UnitListView(UnitViewMixin, RecordListView):
+    columns = (
+        Column("Name", "name"),
+        Column("Symbol", "symbol"),
+        Column("Type", "get_unit_type_display"),
+        Column("Decimal places", "decimal_places"),
+        Column("Active", "active"),
+    )
+    search_fields = ("name", "symbol")
+    filters = (ACTIVE_FILTER,)
+
+
+class UnitCreateView(UnitViewMixin, RecordCreateView):
+    pass
+
+
+class UnitUpdateView(UnitViewMixin, RecordUpdateView):
+    pass
+
+
+# ---- Unit conversions ------------------------------------------------------
+
+
+class ConversionViewMixin(CatalogViewMixin):
+    model = UnitConversion
+    form_class = UnitConversionForm
+    url_prefix = "conversion"
+
+
+class ConversionListView(ConversionViewMixin, RecordListView):
+    description = "Only one direction is stored for each pair of units; the reverse is calculated."
+    columns = (Column("Conversion", str), Column("Type", "from_unit.get_unit_type_display"))
+    select_related = ("from_unit", "to_unit")
+
+
+class ConversionCreateView(ConversionViewMixin, RecordCreateView):
+    pass
+
+
+class ConversionUpdateView(ConversionViewMixin, RecordUpdateView):
+    pass
+
+
+# ---- Product categories ----------------------------------------------------
+
+
+class CategoryViewMixin(CatalogViewMixin):
+    model = ProductCategory
+    form_class = ProductCategoryForm
+    url_prefix = "category"
+
+
+class CategoryListView(CategoryViewMixin, RecordListView):
+    columns = (Column("Name", "name"), Column("Parent", "parent"), Column("Active", "active"))
+    search_fields = ("name",)
+    select_related = ("parent",)
+    filters = (ACTIVE_FILTER,)
+
+
+class CategoryCreateView(CategoryViewMixin, RecordCreateView):
+    pass
+
+
+class CategoryUpdateView(CategoryViewMixin, RecordUpdateView):
+    pass
+
+
+# ---- Products and variants ---------------------------------------------------
+
+
+class ProductViewMixin(CatalogViewMixin):
+    model = Product
+    form_class = ProductForm
+    url_prefix = "product"
+    formset_class = VariantFormSet
+    formset_title = "Sizes and packaging (variants)"
+    formset_item_name = "variant"
+
+
+class ProductListView(ProductViewMixin, RecordListView):
+    description = "Product families and their sizes. Deactivate instead of deleting so history stays intact."
+    columns = (
+        Column("Code", "product_code"),
+        Column("Name", "name"),
+        Column("Category", "category"),
+        Column("Active variants", "active_variant_count"),
+        Column("Active", "active"),
+    )
+    search_fields = ("product_code", "name", "variants__sku")
+    select_related = ("category",)
+    filters = (ACTIVE_FILTER,)
+    related_links = SETTINGS_LINKS
+
+    def get_queryset(self):
+        # A subquery keeps the count independent of the SKU search join.
+        active_variants = (
+            ProductVariant.objects.filter(product=OuterRef("pk"), active=True)
+            .order_by()
+            .values("product")
+            .annotate(total=Count("pk"))
+            .values("total")
+        )
+        return (
+            super()
+            .get_queryset()
+            .annotate(
+                active_variant_count=Coalesce(Subquery(active_variants, output_field=IntegerField()), 0)
+            )
+            .distinct()
+        )
+
+
+class ProductCreateView(ProductViewMixin, RecordCreateView):
+    pass
+
+
+class ProductUpdateView(ProductViewMixin, RecordUpdateView):
+    pass
+
+
+# ---- Prices ----------------------------------------------------------------
+
+
+def price_status(price: ProductPrice) -> str:
+    today = timezone.localdate()
+    if price.effective_from > today:
+        return "Scheduled"
+    if price.effective_to is not None and price.effective_to < today:
+        return "Ended"
+    return "Current"
+
+
+class PeriodFilter(ListFilter):
+    """Current/scheduled/ended relative to today; evaluated per request."""
+
+    def apply(self, queryset, params):
+        today = timezone.localdate()
+        selected = self.selected(params)
+        if selected == "current":
+            return queryset.filter(effective_from__lte=today).filter(
+                Q(effective_to__isnull=True) | Q(effective_to__gte=today)
+            )
+        if selected == "scheduled":
+            return queryset.filter(effective_from__gt=today)
+        if selected == "ended":
+            return queryset.filter(effective_to__lt=today)
+        return queryset
+
+
+class PriceViewMixin(CatalogViewMixin):
+    model = ProductPrice
+    form_class = ProductPriceForm
+    url_prefix = "price"
+    nav_key = "prices"
+
+
+class PriceListView(PriceViewMixin, RecordListView):
+    title = "Prices"
+    description = "Effective-dated selling prices. Sales documents copy the price in effect on their date."
+    columns = (
+        Column("Variant", "product_variant"),
+        Column("Price type", "get_price_type_display"),
+        Column("Customer", "customer"),
+        Column("Unit price", "unit_price", money),
+        Column("From", "effective_from"),
+        Column("To", "effective_to"),
+        Column("Status", price_status),
+    )
+    search_fields = ("product_variant__sku", "product_variant__product__name", "customer__name")
+    select_related = ("product_variant__product", "product_variant__capacity_unit", "customer")
+    filters = (
+        PeriodFilter(
+            name="period",
+            label="Period",
+            options=(("current", "Current"), ("scheduled", "Scheduled"), ("ended", "Ended"), ("all", "All")),
+            default="current",
+        ),
+        ListFilter(
+            name="type",
+            label="Price type",
+            options=(("", "All types"), *PriceType.choices),
+            lookups={value: Q(price_type=value) for value in PriceType.values},
+        ),
+    )
+
+
+class PriceCreateView(PriceViewMixin, RecordCreateView):
+    pass
+
+
+class PriceUpdateView(PriceViewMixin, RecordUpdateView):
+    pass
