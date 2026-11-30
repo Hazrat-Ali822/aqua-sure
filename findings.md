@@ -107,6 +107,80 @@ These are written generically on the site and must not be published as claims un
 - **Stock adjustments are Owner-only.** This includes opening stock, count corrections, damage and loss. Storekeepers can view stock but not adjust it.
 - **The Storekeeper posts goods receipts.** Purchasing Officers create orders but cannot receive them.
 
+## Sprint 4 decisions (sales, payments, containers, routes)
+
+- **Every delivery is a drop on a salesman load.**
+  - A load is one trip: one vehicle and one responsible salesman.
+  - A counter sale at the plant is an invoice without a delivery.
+  - Deliveries therefore live in the `route_sales` app, not in a separate delivery app as the ERD suggests.
+- **An invoice is posted when the goods are handed over.**
+  - Its quantities leave stock at that moment, from the main warehouse (counter) or the vehicle (drop).
+  - Each line keeps the cost the goods left at (FR-033).
+  - There are no draft invoices and no invoice cancellation; corrections are sales returns.
+- **Prices come only from the price list.**
+  - Each customer now has a price list (retail, wholesale or distributor). A customer-specific price wins.
+  - A pre-booked order keeps the price in effect on its order date.
+  - There are no manual discounts and no sales tax yet. Discount authority and tax treatment are owner and accountant decisions (SRS section 11, BR-010).
+- **Credit limit (FR-037, FR-071).**
+  - A sale is blocked when the customer's balance after it would exceed the credit limit and the sale raises the balance.
+  - Cash collected at the same time counts. A limit of 0 means cash only.
+  - There is no approval override yet; the owner reviews the limit on the customer record.
+- **Customer receipts (FR-034, FR-035).**
+  - Each allocation links one receipt or one return credit to one invoice, with explicit foreign keys (ERD section 9).
+  - Whatever is not allocated stays as customer credit and can be applied later.
+  - A payment collected on a drop is applied to that drop's invoice first, then to the oldest open invoices.
+  - Non-cash payments (bank transfer, mobile wallet, cheque) need a reference.
+  - The customer balance is open invoices less unapplied receipts and return credits.
+- **Sales returns (FR-036).**
+  - Good stock goes back to a main warehouse and damaged stock to a damaged-stock location, both at the cost the goods left at.
+  - The credit is applied to the same invoice first; the rest stays as customer credit.
+  - A returned full bottle also comes off the customer's container holding.
+- **Containers (FR-043 to FR-046).**
+  - Containers are counted, not serialised. Container types are catalog data, and each returnable size names its container type.
+  - Selling a returnable unit puts one container with the customer; empties come back at a drop or at the counter.
+  - A customer's holding can never go negative. Opening holdings are entered as an owner adjustment.
+- **Loads (FR-065 to FR-068).**
+  - A salesman and a vehicle stock location have at most one open load. A partial unique index and the service both enforce this.
+  - The first issue and every top-up are paired transfers at the weighted-average cost, so total stock value does not change.
+  - The salesman accepts the load before any drop can be recorded.
+- **Drops (FR-069 to FR-074).**
+  - A drop is either planned (a pre-booked order put on the load) or a spot sale.
+  - A drop may deliver goods, collect empties and collect a payment.
+  - Goods refused at the door or not delivered stay on the vehicle.
+  - Proof of delivery is the receiver's name and the time. Signature and photo upload are not built yet; file uploads need their own security review.
+- **Check-in and settlement (FR-075 to FR-080).**
+  - Check-in needs every planned drop posted or cancelled, and every product and container type must reconcile, or nothing is posted.
+  - Good stock goes back to the source warehouse, damaged stock to a damaged-stock location, and short stock is charged to the salesman at cost.
+  - Every load is checked in completely. Stock does not stay on a vehicle overnight.
+  - Expected cash is the cash collected on the load's drops; non-cash receipts are shown separately and excluded. A shortfall becomes a cash shortage.
+  - Route expenses and refunds paid from collected cash are not supported yet: the salesman hands over all cash (SRS section 11; expenses arrive in Sprint 5).
+- **Crew visibility.** Salesmen and drivers see, and record drops on, only the loads they are crew on (matched through their linked sign-in account). Office roles have a "manage all loads" permission.
+- **Not built in this sprint:**
+  - accounting journals (Sprint 5)
+  - refunds of customer credit, bounced cheques and supplier payments (Sprint 5)
+  - recovery of shortages through payroll (Sprint 5)
+  - refundable container deposits (policy not decided)
+  - stock reservation (optional by policy)
+  - a general warehouse-to-warehouse transfer screen; transfers happen through loads
+  - invoicing a pre-booked order at the counter; orders are fulfilled through drops
+
+## Sprint 4 assumptions the owner and accountant should confirm
+
+- **Who does what:**
+  - The Sales Officer takes orders, makes counter sales and puts orders on loads.
+  - The Storekeeper creates loads, issues stock and checks in what comes back.
+  - The Accountant records receipts, posts returns and settles route cash.
+  - Only the Owner adjusts container holdings and waives shortages.
+- **Route crew access.** Salesmen and drivers can view all invoices, receipts and customer balances, so they can collect dues on the route.
+- **Shortage valuation.** Stock shortages are valued at cost. Empty-container shortages are counted but not valued until a policy is set.
+- **Every load is settled the same day**, with all stock checked back in.
+- **Walk-in sales** use one walk-in customer account with a credit limit of 0.
+- **Empty-bottle stock at the plant** (company-side) is not tracked yet; only customer holdings and the load reconciliation are.
+
+## Known follow-ups
+
+- On a phone, the ERP shell shows the full sidebar above the page content (built in Sprint 1). Route staff would benefit from a collapsible mobile menu. The posting tables themselves now fit a 375 px screen.
+
 ## PostgreSQL setup (for the user)
 
 Create a development role and database, then put the URL in `aquasure/.env`:

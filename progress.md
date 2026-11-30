@@ -132,3 +132,48 @@ Browser preview, using the throwaway scratchpad database:
 ### Version control
 
 - Committed Sprint 3 as one commit per change and pushed `main` to the private GitHub repository.
+
+## 2026-11-30 — Sprint 4 (sales, payments, containers, routes)
+
+### What was built
+
+- **Inventory:** paired stock transfers between locations; sale, sales-return and shortage movement types.
+- **Catalog and customers:** container types, a container type on each returnable size, and a price list on each customer.
+- **Apps:**
+  - `sales`: sales orders, counter sales, invoices with cost snapshots, sales returns
+  - `payments`: customer receipts, allocation to invoices, credit-limit check, customer account screens
+  - `containers`: customer container ledger, holdings and owner adjustments
+  - `route_sales`: loads, issue and top-up, salesman acceptance, planned and spot drops, check-in, cash settlement, salesman shortages and waivers
+- **Core:** a generic posting-form template for line-entry screens, and a hook for annotated list queries.
+- **Roles and sidebar:** Sales and Routes sections.
+
+### Verification
+
+| Check | Result |
+| --- | --- |
+| Tests | 241: OK, 4 skipped (PostgreSQL-only) |
+| `ruff check` and `ruff format --check` | Clean |
+| `makemigrations --check` | Clean |
+
+The load-to-settlement integration test follows the SRS example: 200 loaded (150 plus a 50 top-up), 170 sold to 12 customers including one spot sale, then 25 good, 3 damaged and 2 short. The cash shortage is PKR 500 and the bank transfer is excluded from the cash.
+
+Browser preview, using the throwaway scratchpad database:
+
+1. Created load LD-000001 and issued 100 bottles; the salesman accepted it.
+2. Recorded a spot drop of 20 bottles with PKR 1,200 cash. Invoice SI-000001 was PKR 2,400, with PKR 1,200 still due, and the customer then held 20 bottles.
+3. Check-in rejected a count of 79 against 80 left on the van. The correct count of 75 good, 3 damaged and 2 short was accepted; the short bottles were charged at cost (PKR 4.97).
+4. Settled cash: PKR 1,100 handed over against PKR 1,200 expected, so a PKR 100 cash shortage was recorded.
+5. Total finished-goods value was PKR 430.11. This equals the batch cost of PKR 484.80, less PKR 49.72 sold and PKR 4.97 short.
+6. At 375 px width, the drop form fits without horizontal scrolling.
+
+### Fixed during the sprint
+
+- **Returns.** The good and damaged lines of one return were each checked against the full returnable quantity, so together they could exceed it. They now share it.
+- **Second click on a posting screen.** A repeated submission of a planned drop, check-in or settlement now returns to the load instead of showing an error or a missing page.
+- **Customer form tests.** They now send the new price-list field, as a browser does.
+- **Phone layout.** Line-entry tables were too wide for a 375 px screen.
+- **Breadcrumb.** The customer account page's breadcrumb now reads "Customer accounts".
+
+### Version control
+
+- Nothing committed yet for Sprint 4.

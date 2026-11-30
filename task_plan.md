@@ -9,7 +9,7 @@ Build one Django application (`aquasure/`) that serves:
 
 ## Current phase
 
-Sprint 1 and the website first release are built and verified on SQLite. Two things are waiting:
+Sprints 1 to 4 and the website first release are built and verified on SQLite. Two things are waiting:
 
 - a PostgreSQL test run
 - the owner's confirmation of the website facts
@@ -105,9 +105,20 @@ Exit condition from SRS section 12: purchase-to-stock and production-to-stock in
 - [ ] Run the tests on PostgreSQL, including the concurrent "last units" test (AT-12) and the trigger tests.
 - [ ] Owner and accountant decisions: see "Sprint 3 assumptions" in `findings.md`.
 
-### Phase 5 — Sprint 4: sales and routes (not started)
+### Phase 5 — Sprint 4: sales and routes (code complete)
 
-Sales, invoices, payments, deliveries, containers, salesman loads and settlement.
+Exit condition from SRS section 12: order-to-cash, delivery, container, and load-to-settlement reconciliation tests pass.
+
+- [x] Stock transfers between locations (paired movements at average cost), plus sale, sales-return and shortage movements.
+- [x] Container types (catalog) and a price list on each customer.
+- [x] `sales`: sales orders, counter sales, invoices and sales returns. Prices come from the price list; each invoice line keeps the cost the goods left at.
+- [x] `payments`: customer receipts, allocation to invoices, unapplied credit, the credit-limit check, and customer account screens.
+- [x] `containers`: customer container ledger and holdings, with owner adjustments.
+- [x] `route_sales`: salesman loads, issue and top-up, salesman acceptance, planned and spot drops, check-in of stock and empties, cash settlement, salesman shortages and waivers.
+- [x] Roles and navigation. Tests cover AT-03 to AT-07 and AT-13 to AT-19.
+- [x] Checks pass: 241 tests (4 PostgreSQL-only skipped), ruff, migrations. The full route day was run in the browser preview, including the drop form at phone width.
+- [ ] Run the tests on PostgreSQL.
+- [ ] Owner and accountant decisions: see "Sprint 4 assumptions" in `findings.md`.
 
 ### Phase 6 — Sprint 5: commission, payroll, expenses and accounting (not started)
 
