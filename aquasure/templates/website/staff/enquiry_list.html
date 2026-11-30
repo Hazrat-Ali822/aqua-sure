@@ -1,0 +1,56 @@
+{% extends "app/shell.html" %}
+
+{% block title %}Website enquiries{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Website enquiries</h1>
+    <p>Delivery and supply requests sent through the website contact form.</p>
+  </div>
+  <form method="get" class="filter-bar">
+    <div class="field">
+      <label for="status-filter">Status</label>
+      <select id="status-filter" name="status">
+        <option value="">All statuses</option>
+        {% for value, label in statuses %}
+        <option value="{{ value }}"{% if value == selected_status %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button class="btn btn-outline btn-sm" type="submit">Filter</button>
+  </form>
+</div>
+
+<div class="table-wrap">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th scope="col">Received</th>
+        <th scope="col">Name</th>
+        <th scope="col">Phone</th>
+        <th scope="col">Interest</th>
+        <th scope="col">Area</th>
+        <th scope="col">Message</th>
+        <th scope="col">Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for enquiry in enquiries %}
+      <tr>
+        <td class="nowrap">{{ enquiry.created_at|date:"Y-m-d H:i" }}</td>
+        <td>{{ enquiry.name }}{% if enquiry.email %}<br><span class="muted">{{ enquiry.email }}</span>{% endif %}</td>
+        <td class="nowrap">{{ enquiry.phone }}</td>
+        <td>{{ enquiry.get_enquiry_type_display }}</td>
+        <td>{{ enquiry.area|default:"" }}</td>
+        <td>{{ enquiry.message|truncatechars:120 }}</td>
+        <td><span class="chip">{{ enquiry.get_status_display }}</span></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7"><div class="empty-state">No enquiries yet.</div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "app/_pagination.html" with extra="status="|add:selected_status %}
+{% endblock %}

@@ -1,0 +1,151 @@
+{% extends "website/base.html" %}
+
+{% block content %}
+<section class="hero" aria-labelledby="hero-title">
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <span class="eyebrow eyebrow-light">Purified &middot; Quality-checked &middot; Delivered</span>
+      <h1 id="hero-title">Pure Water.<br><span class="accent">Pure Confidence.</span></h1>
+      <p class="hero-lead">Clean drinking water from our own purification plant, bottled hygienically and delivered to your home or office on a schedule that suits you.</p>
+      <div class="hero-actions">
+        <a class="btn btn-light" href="{% url 'website:contact' %}">Request Delivery {% include "website/_icon.html" with name="arrow-right" %}</a>
+        <a class="btn btn-ghost-light" href="{% url 'website:products' %}">Explore Products</a>
+      </div>
+      <ul class="hero-points">
+        <li>{% include "website/_icon.html" with name="check-circle" %}Our own production plant</li>
+        <li>{% include "website/_icon.html" with name="check-circle" %}Batch-level quality checks</li>
+        <li>{% include "website/_icon.html" with name="check-circle" %}Returnable bottle exchange</li>
+      </ul>
+    </div>
+    <div class="hero-visual" aria-hidden="true">
+      <svg viewBox="0 0 520 520" width="520" height="520" focusable="false">
+        <circle cx="260" cy="268" r="236" fill="url(#g-hero-glow)"/>
+        <circle cx="260" cy="268" r="176" fill="none" stroke="#54C8E8" stroke-opacity="0.35" stroke-width="1.5"/>
+        <circle cx="260" cy="268" r="232" fill="none" stroke="#FFFFFF" stroke-opacity="0.12"/>
+        <ellipse cx="270" cy="478" rx="200" ry="15" fill="#021826" fill-opacity="0.35"/>
+        <use href="#art-dispenser" x="66" y="108" width="317" height="380"/>
+        <use href="#art-bottle" x="282" y="254" width="192" height="230"/>
+        <use href="#art-small" x="350" y="322" width="133" height="160"/>
+      </svg>
+    </div>
+  </div>
+  <svg class="hero-wave" viewBox="0 0 1440 110" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <path d="M0 64c180 34 360 46 540 30S900 30 1080 34s270 30 360 46v30H0Z" fill="currentColor"/>
+  </svg>
+</section>
+
+<section class="section section-tight-top" aria-labelledby="pillars-title">
+  <div class="container">
+    <div class="section-head centered">
+      <span class="eyebrow">Why AQUA SURE</span>
+      <h2 id="pillars-title">Water you can trust, from plant to doorstep.</h2>
+    </div>
+    <div class="pillar-grid">
+      <article class="pillar">
+        <span class="icon-tile">{% include "website/_icon.html" with name="layers" %}</span>
+        <h3>Purity</h3>
+        <p>Every bottle is filled with water that has passed through our multi-stage purification process.</p>
+      </article>
+      <article class="pillar">
+        <span class="icon-tile">{% include "website/_icon.html" with name="shield" %}</span>
+        <h3>Quality</h3>
+        <p>Each production batch is checked and recorded before it is released for delivery.</p>
+      </article>
+      <article class="pillar">
+        <span class="icon-tile">{% include "website/_icon.html" with name="award" %}</span>
+        <h3>Trust</h3>
+        <p>Reliable scheduled delivery, with a clear record of every bottle delivered and collected.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section section-ice" aria-labelledby="products-title">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Our range</span>
+      <h2 id="products-title">A size for every part of your day.</h2>
+      <p>From the 19 litre dispenser bottle for homes and offices to personal bottles for travel and events.</p>
+    </div>
+    <div class="product-grid">
+      {% for product in products %}
+      <article class="product-card">
+        <div class="product-art">{% include "website/_bottle.html" with art=product.art %}</div>
+        <div class="product-body">
+          <span class="badge{% if product.returnable %} badge-returnable{% endif %}">{{ product.size_label }}{% if product.returnable %} &middot; Returnable{% endif %}</span>
+          <h3>{{ product.name }}</h3>
+          <p class="product-meta">{{ product.audience }}</p>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    <div class="section-foot">
+      <a class="btn btn-outline" href="{% url 'website:products' %}">View all products {% include "website/_icon.html" with name="arrow-right" %}</a>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="process-title">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Our process</span>
+      <h2 id="process-title">Purified with care at every step.</h2>
+      <p>We control the full journey in our own plant: from source water to the sealed bottle that reaches you.</p>
+    </div>
+    <div class="step-grid">
+      {% for step in process_steps %}
+      <article class="step">
+        <span class="step-number">{{ forloop.counter|stringformat:"02d" }}</span>
+        <h3>{{ step.title }}</h3>
+        <p>{{ step.text }}</p>
+      </article>
+      {% endfor %}
+    </div>
+    <div class="section-foot">
+      <a class="text-link" href="{% url 'website:process' %}">See the full process {% include "website/_icon.html" with name="arrow-right" %}</a>
+    </div>
+  </div>
+</section>
+
+<section class="section section-ice" aria-labelledby="delivery-title">
+  <div class="container split">
+    <div>
+      <span class="eyebrow">Delivery</span>
+      <h2 id="delivery-title">Delivered to your door, on your schedule.</h2>
+      <p class="lead">Our route team delivers full bottles and collects your empties in the same visit, so you never run dry.</p>
+      <ul class="feature-list">
+        <li class="feature">
+          <span class="icon-tile">{% include "website/_icon.html" with name="calendar" %}</span>
+          <div><h3>Regular schedules</h3><p>Daily, weekly, or on-demand delivery for homes and offices.</p></div>
+        </li>
+        <li class="feature">
+          <span class="icon-tile">{% include "website/_icon.html" with name="exchange" %}</span>
+          <div><h3>Bottle exchange</h3><p>Empty 19 litre bottles are collected each time we deliver full ones.</p></div>
+        </li>
+        <li class="feature">
+          <span class="icon-tile">{% include "website/_icon.html" with name="clipboard" %}</span>
+          <div><h3>Clear records</h3><p>Every delivery, bottle exchange, and payment is recorded.</p></div>
+        </li>
+      </ul>
+      <a class="btn btn-primary" href="{% url 'website:delivery' %}">How delivery works {% include "website/_icon.html" with name="arrow-right" %}</a>
+    </div>
+    <figure class="record-card" aria-label="Example delivery record">
+      <div class="record-head">
+        <div>
+          <strong>Delivery record</strong>
+          <div class="record-caption">Example of what we record at each visit</div>
+        </div>
+        <span class="status-pill">{% include "website/_icon.html" with name="check" %}Delivered</span>
+      </div>
+      <dl class="record-rows">
+        <div><dt>Full bottles delivered</dt><dd>2 &times; 19 L</dd></div>
+        <div><dt>Empty bottles collected</dt><dd>2</dd></div>
+        <div><dt>Bottles with customer</dt><dd>2</dd></div>
+        <div><dt>Received by</dt><dd>Signed on delivery</dd></div>
+      </dl>
+    </figure>
+  </div>
+</section>
+
+{% include "website/_cta.html" %}
+{% endblock %}

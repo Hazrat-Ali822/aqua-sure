@@ -1,0 +1,5 @@
+<div class="field{% if full %} full{% endif %}">
+  <label for="{{ field.id_for_label }}">{{ field.label }}{% if required %} *{% endif %}</label>
+  {{ field }}
+  {% if field.errors %}<p class="field-error" id="{{ field.auto_id }}-error">{{ field.errors|join:" " }}</p>{% endif %}
+</div>

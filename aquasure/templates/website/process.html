@@ -1,0 +1,83 @@
+{% extends "website/base.html" %}
+
+{% block title %}Our Process | AQUA SURE{% endblock %}
+{% block description %}How AQUA SURE purifies, checks, bottles, and delivers drinking water from its own production plant.{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">Manufacturing and quality</span>
+    <h1>From source water to sealed bottle.</h1>
+    <p>We run our own production plant, so every stage of purification, checking, and bottling is under our control.</p>
+  </div>
+</section>
+
+<section class="section section-tight-top" aria-labelledby="steps-title">
+  <div class="container split">
+    <div>
+      <h2 id="steps-title" class="visually-hidden">Production steps</h2>
+      <ol class="timeline">
+        {% for step in process_steps %}
+        <li>
+          <span class="step-number">{{ forloop.counter|stringformat:"02d" }}</span>
+          <div>
+            <h3>{{ step.title }}</h3>
+            <p>{{ step.text }}</p>
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+    </div>
+    <figure class="record-card" aria-label="Example production batch record">
+      <div class="record-head">
+        <div>
+          <strong>Production batch record</strong>
+          <div class="record-caption">Example of what we record for every batch</div>
+        </div>
+        <span class="status-pill">{% include "website/_icon.html" with name="check" %}Released</span>
+      </div>
+      <dl class="record-rows">
+        <div><dt>Batch</dt><dd>Recorded with date and shift</dd></div>
+        <div><dt>Materials used</dt><dd>Bottles, caps, and labels</dd></div>
+        <div><dt>Quality checks</dt><dd>Recorded before release</dd></div>
+        <div><dt>Accepted output</dt><dd>Moved to finished stock</dd></div>
+        <div><dt>Rejected output</dt><dd>Kept out of sale</dd></div>
+      </dl>
+    </figure>
+  </div>
+</section>
+
+<section class="section section-ice" aria-labelledby="quality-title">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Quality assurance</span>
+      <h2 id="quality-title">Quality is checked, recorded, and traceable.</h2>
+      <p>Our standards are built into daily operations, not added at the end.</p>
+    </div>
+    <div class="card-grid">
+      <article class="card">
+        <span class="icon-tile">{% include "website/_icon.html" with name="flask" %}</span>
+        <h3>Batch checks</h3>
+        <p>Each production batch is checked and its results are recorded before release.</p>
+      </article>
+      <article class="card">
+        <span class="icon-tile">{% include "website/_icon.html" with name="sparkle" %}</span>
+        <h3>Hygienic filling</h3>
+        <p>Bottles are cleaned before filling, and filling takes place in a controlled area.</p>
+      </article>
+      <article class="card">
+        <span class="icon-tile">{% include "website/_icon.html" with name="lock" %}</span>
+        <h3>Sealed bottles</h3>
+        <p>Every bottle is capped and sealed at the plant and reaches you unopened.</p>
+      </article>
+      <article class="card">
+        <span class="icon-tile">{% include "website/_icon.html" with name="route" %}</span>
+        <h3>Traceable delivery</h3>
+        <p>Stock leaving the plant is recorded from the warehouse to the customer.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+{% include "website/_cta.html" %}
+{% endblock %}

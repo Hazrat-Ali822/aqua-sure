@@ -1,0 +1,88 @@
+{% extends "website/base.html" %}
+
+{% block title %}Contact | AQUA SURE{% endblock %}
+{% block description %}Request AQUA SURE water delivery for your home, office, or event, or ask us a question.{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">Contact</span>
+    <h1>Let&rsquo;s set up your water supply.</h1>
+    <p>Send us a few details and our team will get back to you to confirm your delivery plan.</p>
+  </div>
+</section>
+
+<section class="section section-tight-top">
+  <div class="container contact-layout">
+    <div class="form-card" id="enquiry">
+      <h2>Request delivery</h2>
+      <p>Fields marked with an asterisk (*) are required.</p>
+
+      {% if messages %}
+        {% for message in messages %}
+        <div class="alert alert-success" role="status">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+
+      {% if form.non_field_errors %}
+      <div class="alert alert-error" role="alert">
+        {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+      </div>
+      {% endif %}
+
+      <form method="post" action="{% url 'website:contact' %}#enquiry" novalidate>
+        {% csrf_token %}
+        <div class="form-grid">
+          {% include "website/_field.html" with field=form.name required=True %}
+          {% include "website/_field.html" with field=form.phone required=True %}
+          {% include "website/_field.html" with field=form.email %}
+          {% include "website/_field.html" with field=form.area %}
+          {% include "website/_field.html" with field=form.enquiry_type full=True %}
+          {% include "website/_field.html" with field=form.message full=True %}
+        </div>
+        <div class="hp-field" aria-hidden="true">
+          <label for="{{ form.website.id_for_label }}">{{ form.website.label }}</label>
+          {{ form.website }}
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">Send enquiry {% include "website/_icon.html" with name="arrow-right" %}</button>
+          <p class="form-note">We use your details only to respond to this enquiry.</p>
+        </div>
+      </form>
+    </div>
+
+    <aside class="contact-aside">
+      {% if business.phone or business.whatsapp or business.email or business.address or business.hours %}
+      <div class="card">
+        <h3>Contact details</h3>
+        <ul class="info-list">
+          {% if business.phone %}
+          <li><span class="icon-tile">{% include "website/_icon.html" with name="phone" %}</span><div><span class="info-label">Phone</span><a href="tel:{{ business.phone }}">{{ business.phone }}</a></div></li>
+          {% endif %}
+          {% if business_whatsapp_url %}
+          <li><span class="icon-tile">{% include "website/_icon.html" with name="message" %}</span><div><span class="info-label">WhatsApp</span><a href="{{ business_whatsapp_url }}" rel="noopener noreferrer">{{ business.whatsapp }}</a></div></li>
+          {% endif %}
+          {% if business.email %}
+          <li><span class="icon-tile">{% include "website/_icon.html" with name="mail" %}</span><div><span class="info-label">Email</span><a href="mailto:{{ business.email }}">{{ business.email }}</a></div></li>
+          {% endif %}
+          {% if business.address %}
+          <li><span class="icon-tile">{% include "website/_icon.html" with name="pin" %}</span><div><span class="info-label">Address</span>{{ business.address }}</div></li>
+          {% endif %}
+          {% if business.hours %}
+          <li><span class="icon-tile">{% include "website/_icon.html" with name="clock" %}</span><div><span class="info-label">Hours</span>{{ business.hours }}</div></li>
+          {% endif %}
+        </ul>
+      </div>
+      {% endif %}
+      <div class="card">
+        <h3>What happens next</h3>
+        <ol class="next-steps">
+          <li>Our team reviews your enquiry.</li>
+          <li>We call you to confirm your area, bottles, and schedule.</li>
+          <li>Your first delivery is added to a route.</li>
+        </ol>
+      </div>
+    </aside>
+  </div>
+</section>
+{% endblock %}

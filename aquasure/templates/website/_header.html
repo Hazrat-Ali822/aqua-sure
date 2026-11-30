@@ -1,0 +1,21 @@
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="{% url 'website:home' %}" aria-label="AQUA SURE home">
+      {% include "website/_logo_mark.html" %}
+      <span class="brand-name">AQUA<span> SURE</span></span>
+    </a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+      <span class="visually-hidden">Menu</span>
+      {% include "website/_icon.html" with name="menu" %}
+    </button>
+    <nav id="site-nav" class="site-nav" aria-label="Main">
+      <ul>
+        <li><a href="{% url 'website:products' %}"{% if nav == "products" %} aria-current="page"{% endif %}>Products</a></li>
+        <li><a href="{% url 'website:process' %}"{% if nav == "process" %} aria-current="page"{% endif %}>Our Process</a></li>
+        <li><a href="{% url 'website:delivery' %}"{% if nav == "delivery" %} aria-current="page"{% endif %}>Delivery</a></li>
+        <li><a href="{% url 'website:contact' %}"{% if nav == "contact" %} aria-current="page"{% endif %}>Contact</a></li>
+      </ul>
+      <a class="btn btn-primary btn-sm" href="{% url 'website:contact' %}">Request Delivery</a>
+    </nav>
+  </div>
+</header>

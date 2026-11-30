@@ -1,0 +1,40 @@
+/* AQUA SURE design tokens — "Premium Ocean + Crystal Water".
+   Brand Aqua (#0796C7) has 3.4:1 contrast with white, which fails WCAG AA for normal text,
+   so text links and button fills use the darker Aqua 700 (#0678A0, 5.0:1). Brand Aqua stays
+   for accents, icons, borders, and large display text. */
+:root {
+  --ocean: #063b5c;
+  --ocean-900: #042a42;
+  --aqua: #0796c7;
+  --aqua-700: #0678a0;
+  --cyan: #54c8e8;
+  --ice: #eaf8fc;
+  --ice-200: #d6eff7;
+  --white: #ffffff;
+  --slate: #183747;
+  --slate-muted: #4a6472;
+  --line: #d9e7ed;
+  --danger: #b3261e;
+  --danger-bg: #fdecea;
+  --success: #0b6b4f;
+  --success-bg: #e5f6ef;
+
+  --font-heading: "Manrope", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+
+  --text-hero: clamp(2.5rem, 2.2rem + 3vw, 4.5rem);
+  --text-section: clamp(2rem, 1.6rem + 1.6vw, 2.75rem);
+  --text-card: clamp(1.25rem, 1.15rem + 0.4vw, 1.5rem);
+  --text-body: 1.0625rem;
+  --text-small: 0.9375rem;
+
+  --radius-sm: 10px;
+  --radius: 16px;
+  --radius-lg: 28px;
+  --shadow-card: 0 1px 2px rgba(6, 59, 92, 0.06), 0 12px 32px -12px rgba(6, 59, 92, 0.18);
+  --shadow-lift: 0 2px 4px rgba(6, 59, 92, 0.08), 0 24px 48px -16px rgba(7, 150, 199, 0.32);
+  --gradient-ocean: linear-gradient(125deg, #063b5c 0%, #06496f 48%, #0796c7 100%);
+  --container: 1200px;
+  --gutter: clamp(16px, 4vw, 32px);
+  --focus-ring: 0 0 0 3px var(--white), 0 0 0 5px var(--aqua);
+}

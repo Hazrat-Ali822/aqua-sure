@@ -1,0 +1,64 @@
+{% extends "website/base.html" %}
+
+{% block title %}Products | AQUA SURE{% endblock %}
+{% block description %}AQUA SURE purified drinking water in 19 litre returnable dispenser bottles and convenient sizes for home, office, travel, and events.{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">Products</span>
+    <h1>Purified water in the size you need.</h1>
+    <p>Every AQUA SURE bottle is filled from the same purified production line and sealed for freshness.</p>
+  </div>
+</section>
+
+<section class="section section-tight-top" aria-label="Product range">
+  <div class="container product-detail-grid">
+    {% for product in products %}
+    <article class="product-detail" id="{{ product.slug }}">
+      <div class="product-art">{% include "website/_bottle.html" with art=product.art %}</div>
+      <div class="product-body">
+        <span class="badge{% if product.returnable %} badge-returnable{% endif %}">{{ product.size_label }}{% if product.returnable %} &middot; Returnable{% endif %}</span>
+        <h2 class="product-title">{{ product.name }}</h2>
+        <p class="product-meta">{{ product.audience }}</p>
+        <p>{{ product.summary }}</p>
+        <ul class="check-list">
+          {% for feature in product.features %}
+          <li>{% include "website/_icon.html" with name="check-circle" %}<span>{{ feature }}</span></li>
+          {% endfor %}
+        </ul>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section section-ice" aria-labelledby="exchange-title">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Returnable bottles</span>
+      <h2 id="exchange-title">How the 19 litre bottle exchange works.</h2>
+      <p>Our 19 litre bottles are reused. You keep the bottles you need, and we swap empties for full ones at every delivery.</p>
+    </div>
+    <div class="card-grid three">
+      <article class="card">
+        <span class="icon-tile">{% include "website/_icon.html" with name="truck" %}</span>
+        <h3>We deliver full bottles</h3>
+        <p>Your route team brings sealed, full bottles on your scheduled day.</p>
+      </article>
+      <article class="card">
+        <span class="icon-tile">{% include "website/_icon.html" with name="exchange" %}</span>
+        <h3>We collect your empties</h3>
+        <p>Empty bottles are collected in the same visit and returned to our plant for cleaning.</p>
+      </article>
+      <article class="card">
+        <span class="icon-tile">{% include "website/_icon.html" with name="clipboard" %}</span>
+        <h3>Your balance is recorded</h3>
+        <p>We keep a record of how many of our bottles are with you, so nothing is lost or disputed.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+{% include "website/_cta.html" %}
+{% endblock %}
