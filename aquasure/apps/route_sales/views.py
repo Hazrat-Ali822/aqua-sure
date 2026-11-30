@@ -1,0 +1,922 @@
+from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+from django.db.models import Q
+from django.http import Http404, HttpResponseRedirect
+from django.shortcuts import get_object_or_404
+from django.urls import reverse
+from django.utils import timezone
+from django.views.generic import TemplateView
+
+from apps.catalog.models import ProductVariant
+from apps.core.crud import (
+    Column,
+    ListFilter,
+    RecordCreateView,
+    RecordListView,
+    RecordUpdateView,
+    money,
+    quantity,
+)
+from apps.core.documents import Action, DocumentActionView, DocumentDetailView, Section, link
+from apps.inventory.models import StockBalance, StockMovement
+from apps.payments.services import PaymentInput
+
+from .forms import CheckInForm, DropForm, IssueStockForm, LoadForm, PlanOrderForm, SettleCashForm
+from .models import (
+    LOADING_STATUSES,
+    Delivery,
+    DropStatus,
+    EmployeeShortage,
+    LoadStatus,
+    SalesmanLoad,
+    ShortageStatus,
+)
+from .services import (
+    DropLine,
+    IssueLine,
+    ReturnCount,
+    RouteError,
+    accept_load,
+    assign_load_number,
+    cancel_load,
+    cancel_planned_drop,
+    check_in_load,
+    container_summary,
+    issue_stock,
+    load_collections,
+    plan_order_drop,
+    post_drop,
+    settle_cash,
+    waive_shortage,
+)
+
+MANAGE_ALL = "route_sales.manage_all_loads"
+LOAD_TONES = {
+    LoadStatus.DRAFT: "muted",
+    LoadStatus.ISSUED: "warn",
+    LoadStatus.ON_ROUTE: "ok",
+    LoadStatus.CHECKED_IN: "warn",
+    LoadStatus.SETTLED: "ok",
+    LoadStatus.CANCELLED: "danger",
+}
+
+
+def when(value) -> str:
+    return f"{timezone.localtime(value):%Y-%m-%d %H:%M}" if value else ""
+
+
+def own_loads(user):
+    """Loads a user may see: every load with the manage-all permission, else their own as crew."""
+    if user.has_perm(MANAGE_ALL):
+        return Q()
+    return Q(salesman__user=user) | Q(driver__user=user)
+
+
+class VisibleLoadMixin:
+    """Load a load (or a drop's load) and hide it from users who are not its crew."""
+
+    def visible_load(self, pk) -> SalesmanLoad:
+        load = get_object_or_404(
+            SalesmanLoad.objects.select_related("salesman", "driver", "vehicle_location", "source_warehouse"),
+            pk=pk,
+        )
+        if not load.visible_to(self.request.user):
+            raise Http404
+        return load
+
+
+# ---- Loads ----------------------------------------------------------------------------------------
+
+
+class LoadViewMixin:
+    model = SalesmanLoad
+    form_class = LoadForm
+    url_namespace = "route_sales"
+    url_prefix = "load"
+    nav_key = "loads"
+
+
+class LoadListView(LoadViewMixin, RecordListView):
+    title = "Salesman loads"
+    description = (
+        "Each load is one trip: stock issued to a vehicle, the customer drops, and the end-of-day settlement."
+    )
+    row_opens_detail = True
+    columns = (
+        Column("Load", "load_number"),
+        Column("Date", "load_date"),
+        Column("Salesman", "salesman.full_name"),
+        Column("Vehicle", "vehicle_location.name"),
+        Column("Route", "route_area"),
+        Column("Status", "get_status_display"),
+    )
+    search_fields = ("load_number", "salesman__full_name", "route_area")
+    select_related = ("salesman", "vehicle_location")
+    filters = (
+        ListFilter(
+            name="status",
+            label="Status",
+            options=(("open", "Not settled"), *LoadStatus.choices, ("all", "All")),
+            lookups={
+                "open": Q(status__in=[*LOADING_STATUSES, LoadStatus.CHECKED_IN]),
+                **{value: Q(status=value) for value in LoadStatus.values},
+            },
+            default="open",
+        ),
+    )
+
+    def base_queryset(self):
+        return SalesmanLoad.objects.filter(own_loads(self.request.user))
+
+
+class LoadFormMixin(LoadViewMixin):
+    success_to_detail = True
+
+
+class LoadCreateView(LoadFormMixin, RecordCreateView):
+    def prepare_instance(self, instance):
+        assign_load_number(instance)
+        instance.created_by = self.request.user
+
+
+class LoadUpdateView(LoadFormMixin, RecordUpdateView):
+    def can_edit(self, obj):
+        return obj.is_editable
+
+
+class LoadDetailView(VisibleLoadMixin, DocumentDetailView):
+    model = SalesmanLoad
+    nav_key = "loads"
+    list_url_name = "route_sales:load_list"
+
+    def get_object(self, queryset=None):
+        return self.visible_load(self.kwargs["pk"])
+
+    def status(self):
+        return self.object.get_status_display(), LOAD_TONES[self.object.status]
+
+    def document_fields(self):
+        load = self.object
+        cash, non_cash = load_collections(load)
+        fields = [
+            ("Load date", f"{load.load_date:%Y-%m-%d}"),
+            ("Salesman", str(load.salesman)),
+            ("Driver", str(load.driver) if load.driver else ""),
+            ("Vehicle", str(load.vehicle) if load.vehicle else str(load.vehicle_location)),
+            ("Issued from", str(load.source_warehouse)),
+            ("Route or area", load.route_area),
+            ("Issued", f"{load.issued_by} on {when(load.issued_at)}" if load.issued_by else ""),
+            ("Accepted by salesman", when(load.accepted_at)),
+            ("Cash collected", money(cash)),
+            ("Non-cash collected", money(non_cash)),
+            ("Remarks", load.remarks),
+        ]
+        settlement = getattr(load, "settlement", None)
+        if settlement is not None:
+            fields += [
+                ("Settlement", settlement.settlement_number),
+                (
+                    "Stock checked in by",
+                    f"{settlement.stock_checked_by} on {when(settlement.stock_checked_at)}",
+                ),
+            ]
+            if settlement.settled_at:
+                fields += [
+                    ("Cash handed over", money(settlement.cash_handed_over)),
+                    ("Cash difference", money(settlement.cash_difference)),
+                    ("Cash received by", f"{settlement.cash_received_by} on {when(settlement.settled_at)}"),
+                ]
+        return fields
+
+    def document_sections(self):
+        load = self.object
+        stock = [
+            [
+                str(item.product_variant),
+                quantity(item.loaded_qty),
+                quantity(item.sold_qty),
+                quantity(item.returned_qty),
+                quantity(item.damaged_qty),
+                quantity(item.short_qty),
+                quantity(item.on_vehicle_qty),
+            ]
+            for item in load.items.select_related(
+                "product_variant__product", "product_variant__capacity_unit"
+            )
+        ]
+        drops = [
+            [
+                link(drop.delivery_number, reverse("route_sales:drop_detail", args=[drop.pk])),
+                drop.customer.name,
+                drop.get_status_display(),
+                link(drop.invoice.invoice_number, reverse("sales:invoice_detail", args=[drop.invoice_id]))
+                if drop.invoice_id
+                else "",
+                money(drop.payment.amount) if drop.payment_id else "",
+            ]
+            for drop in load.drops.select_related("customer", "invoice", "payment").order_by("id")
+        ]
+        counted = list(load.containers.select_related("container_type"))
+        if counted:
+            empties = [
+                [
+                    row.container_type.name,
+                    str(row.issued_qty),
+                    str(row.collected_qty),
+                    str(row.returned_qty),
+                    str(row.damaged_qty),
+                    str(row.short_qty),
+                ]
+                for row in counted
+            ]
+            empties_headers = [
+                "Container",
+                "Full given",
+                "Empties collected",
+                "Handed in",
+                "Damaged",
+                "Short",
+            ]
+        else:
+            empties = [
+                [entry["container_type"].name, str(entry["issued"]), str(entry["collected"])]
+                for entry in container_summary(load).values()
+            ]
+            empties_headers = ["Container", "Full given", "Empties collected"]
+        shortages = [
+            [
+                link(shortage.shortage_number, reverse("route_sales:shortage_detail", args=[shortage.pk])),
+                shortage.get_shortage_type_display(),
+                str(shortage.product_variant or shortage.container_type or ""),
+                quantity(shortage.quantity) if shortage.quantity is not None else "",
+                money(shortage.amount),
+                shortage.get_status_display(),
+            ]
+            for shortage in load.shortages.select_related("product_variant", "container_type")
+        ]
+        movements = [
+            [
+                link(movement.movement_number, reverse("inventory:movement_detail", args=[movement.pk])),
+                movement.get_movement_type_display(),
+                str(movement.warehouse),
+                movement.notes,
+            ]
+            for movement in StockMovement.objects.filter(
+                source_type=SalesmanLoad._meta.label_lower, source_id=str(load.pk)
+            ).select_related("warehouse")
+        ]
+        return [
+            Section(
+                "Stock",
+                ["Product", "Loaded", "Sold", "Returned good", "Damaged", "Short", "On vehicle"],
+                stock,
+                empty="No stock issued yet.",
+                numeric_from=1,
+            ),
+            Section(
+                "Drops", ["Drop", "Customer", "Status", "Invoice", "Collected"], drops, empty="No drops yet."
+            ),
+            Section(
+                "Empty containers",
+                empties_headers,
+                empties,
+                empty="No containers moved on this load.",
+                numeric_from=1,
+            ),
+            Section(
+                "Shortages",
+                ["Shortage", "Kind", "Item", "Quantity", "Amount", "Status"],
+                shortages,
+                empty="No shortages.",
+            ),
+            Section(
+                "Stock movements",
+                ["Movement", "Type", "Location", "Notes"],
+                movements,
+                empty="No stock moved yet.",
+            ),
+        ]
+
+    def document_actions(self):
+        load, user, actions = self.object, self.request.user, []
+        status = load.status
+        if status == LoadStatus.DRAFT and user.has_perm("route_sales.change_salesmanload"):
+            actions.append(
+                Action(
+                    "Edit", reverse("route_sales:load_update", args=[load.pk]), method="get", style="outline"
+                )
+            )
+        if status in LOADING_STATUSES and user.has_perm("route_sales.issue_salesmanload"):
+            label = "Issue stock" if status == LoadStatus.DRAFT else "Top up stock"
+            actions.append(Action(label, reverse("route_sales:load_issue", args=[load.pk]), method="get"))
+        if status in LOADING_STATUSES and user.has_perm("route_sales.change_salesmanload"):
+            actions.append(
+                Action(
+                    "Add pre-booked order",
+                    reverse("route_sales:load_plan_order", args=[load.pk]),
+                    method="get",
+                    style="outline",
+                )
+            )
+        if status == LoadStatus.ISSUED and load.salesman.user_id == user.pk:
+            actions.append(
+                Action("Accept load and start route", reverse("route_sales:load_accept", args=[load.pk]))
+            )
+        if status == LoadStatus.ON_ROUTE and user.has_perm("route_sales.add_delivery"):
+            actions.append(
+                Action("Record drop", reverse("route_sales:drop_create", args=[load.pk]), method="get")
+            )
+        if status in (LoadStatus.ISSUED, LoadStatus.ON_ROUTE) and user.has_perm(
+            "route_sales.check_in_salesmanload"
+        ):
+            actions.append(
+                Action(
+                    "Check in returned stock",
+                    reverse("route_sales:load_check_in", args=[load.pk]),
+                    method="get",
+                    style="outline",
+                )
+            )
+        if status == LoadStatus.CHECKED_IN and user.has_perm("route_sales.settle_salesmanload"):
+            actions.append(
+                Action("Settle cash", reverse("route_sales:load_settle", args=[load.pk]), method="get")
+            )
+        if status == LoadStatus.DRAFT and user.has_perm("route_sales.change_salesmanload"):
+            actions.append(
+                Action(
+                    "Cancel load",
+                    reverse("route_sales:load_cancel", args=[load.pk]),
+                    style="danger",
+                    needs_reason=True,
+                    reason_label="Reason for cancelling",
+                )
+            )
+        return actions
+
+
+class LoadActionView(VisibleLoadMixin, DocumentActionView):
+    model = SalesmanLoad
+    errors = (RouteError,)
+    detail_url_name = "route_sales:load_detail"
+
+    def post(self, request, pk):
+        self.visible_load(pk)
+        return super().post(request, pk)
+
+
+class AcceptLoadView(LoadActionView):
+    permission_required = "route_sales.view_salesmanload"
+    success_message = "Load {document.load_number} accepted. You can now record drops."
+
+    def perform(self, document, reason):
+        return accept_load(document, user=self.request.user, request=self.request)
+
+
+class CancelLoadView(LoadActionView):
+    permission_required = "route_sales.change_salesmanload"
+    success_message = "Load {document.load_number} cancelled."
+
+    def perform(self, document, reason):
+        return cancel_load(document, user=self.request.user, reason=reason, request=self.request)
+
+
+class LoadFormView(VisibleLoadMixin, LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
+    """Base for the posting screens of one load."""
+
+    template_name = "documents/posting_form.html"
+    allowed_statuses: tuple = ()
+    heading = ""
+    submit_label = "Post"
+    intro = ""
+
+    def detail_redirect(self):
+        return HttpResponseRedirect(reverse("route_sales:load_detail", args=[self.load.pk]))
+
+    def render_form(self, form, status=200):
+        return self.render_to_response(
+            {
+                "form": form,
+                "nav_key": "loads",
+                "heading": f"{self.heading}: {self.load.load_number}",
+                "intro": self.intro or f"{self.load.salesman.full_name}, {self.load.vehicle_location}.",
+                "back_url": reverse("route_sales:load_detail", args=[self.load.pk]),
+                "back_label": self.load.load_number,
+                "submit_label": self.submit_label,
+                "form_note": getattr(self, "form_note", ""),
+            },
+            status=status,
+        )
+
+    def closed_response(self):
+        messages.error(self.request, f"{self.load.load_number} is {self.load.get_status_display().lower()}.")
+        return self.detail_redirect()
+
+    def get(self, request, pk):
+        self.load = self.visible_load(pk)
+        if self.load.status not in self.allowed_statuses:
+            return self.closed_response()
+        return self.render_form(self.make_form())
+
+    def post(self, request, pk):
+        self.load = self.visible_load(pk)
+        if self.load.status not in self.allowed_statuses:
+            # For example a second click after the first submission already moved the load on.
+            return self.closed_response()
+        form = self.make_form()
+        if not form.is_valid():
+            return self.render_form(form, status=400)
+        try:
+            message = self.perform(form)
+        except RouteError as exc:
+            form.add_error(None, str(exc))
+            return self.render_form(form, status=400)
+        messages.success(request, message)
+        return self.success_redirect()
+
+    def success_redirect(self):
+        return self.detail_redirect()
+
+    def data(self):
+        return self.request.POST if self.request.method == "POST" else None
+
+
+class IssueStockView(LoadFormView):
+    permission_required = "route_sales.issue_salesmanload"
+    allowed_statuses = LOADING_STATUSES
+    heading = "Issue stock"
+    submit_label = "Issue stock"
+
+    def make_form(self):
+        loaded = {item.product_variant_id: item.loaded_qty for item in self.load.items.all()}
+        available = {
+            balance.product_variant_id: balance.quantity_on_hand
+            for balance in StockBalance.objects.filter(
+                warehouse=self.load.source_warehouse, product_variant__isnull=False, quantity_on_hand__gt=0
+            )
+        }
+        variants = ProductVariant.objects.filter(
+            Q(pk__in=available.keys(), active=True) | Q(pk__in=loaded.keys())
+        ).select_related("product", "capacity_unit")
+        rows = [(variant, available.get(variant.pk, 0), loaded.get(variant.pk, 0)) for variant in variants]
+        return IssueStockForm(self.data(), rows=rows)
+
+    def perform(self, form):
+        issue_stock(
+            self.load,
+            lines=[IssueLine(variant, qty) for variant, qty in form.lines()],
+            user=self.request.user,
+            request=self.request,
+        )
+        return f"Stock issued to {self.load.load_number}."
+
+
+class PlanOrderView(LoadFormView):
+    permission_required = "route_sales.change_salesmanload"
+    allowed_statuses = LOADING_STATUSES
+    template_name = "masterdata/form.html"
+    heading = "Add pre-booked order"
+
+    def make_form(self):
+        return PlanOrderForm(self.data())
+
+    def render_form(self, form, status=200):
+        return self.render_to_response(
+            {
+                "form": form,
+                "nav_key": "loads",
+                "heading": f"Add pre-booked order to {self.load.load_number}",
+                "list_url": reverse("route_sales:load_detail", args=[self.load.pk]),
+                "verbose_name_plural": self.load.load_number,
+                "form_note": "The order becomes a planned drop. The salesman posts it at the customer.",
+            },
+            status=status,
+        )
+
+    def perform(self, form):
+        drop = plan_order_drop(
+            self.load, form.cleaned_data["order"], user=self.request.user, request=self.request
+        )
+        return f"Order {drop.order.order_number} planned as drop {drop.delivery_number}."
+
+
+class CheckInView(LoadFormView):
+    permission_required = "route_sales.check_in_salesmanload"
+    allowed_statuses = (LoadStatus.ISSUED, LoadStatus.ON_ROUTE)
+    heading = "Check in returned stock"
+    submit_label = "Post check-in"
+    form_note = "Count what came back. Sold quantities and empties collected come from the posted drops."
+
+    def make_form(self):
+        items = list(
+            self.load.items.select_related("product_variant__product", "product_variant__capacity_unit")
+        )
+        return CheckInForm(self.data(), items=items, containers=container_summary(self.load))
+
+    def perform(self, form):
+        check_in_load(
+            self.load,
+            counts={pk: ReturnCount(*values) for pk, values in form.counts().items()},
+            container_counts={pk: ReturnCount(*values) for pk, values in form.container_counts().items()},
+            damaged_location=form.cleaned_data["damaged_location"],
+            user=self.request.user,
+            notes=form.cleaned_data["notes"],
+            request=self.request,
+        )
+        return f"{self.load.load_number} checked in. The cash can now be settled."
+
+
+class SettleCashView(LoadFormView):
+    permission_required = "route_sales.settle_salesmanload"
+    allowed_statuses = (LoadStatus.CHECKED_IN,)
+    heading = "Settle cash"
+    submit_label = "Settle load"
+
+    def make_form(self):
+        cash, non_cash = load_collections(self.load)
+        return SettleCashForm(self.data(), cash=cash, non_cash=non_cash)
+
+    def perform(self, form):
+        settlement = settle_cash(
+            self.load,
+            cash_handed_over=form.cleaned_data["cash_handed_over"],
+            user=self.request.user,
+            notes=form.cleaned_data["notes"],
+            request=self.request,
+        )
+        if settlement.cash_difference < 0:
+            shortfall = money(-settlement.cash_difference)
+            return f"{self.load.load_number} settled with a cash shortage of {shortfall}."
+        return f"{self.load.load_number} settled."
+
+
+# ---- Drops ----------------------------------------------------------------------------------------
+
+
+class DropFormView(LoadFormView):
+    permission_required = "route_sales.add_delivery"
+    allowed_statuses = (LoadStatus.ON_ROUTE,)
+    submit_label = "Post drop"
+
+    def vehicle_stock(self):
+        return {
+            item.product_variant_id: item
+            for item in self.load.items.select_related(
+                "product_variant__product", "product_variant__capacity_unit"
+            )
+        }
+
+    def make_form(self):
+        return DropForm(self.data(), product_rows=self.product_rows(), planned=self.planned_drop is not None)
+
+    def perform(self, form):
+        data = form.cleaned_data
+        amount = data["amount_received"]
+        drop = post_drop(
+            self.load,
+            customer=data.get("customer"),
+            planned_drop=self.planned_drop,
+            lines=[
+                DropLine(variant, *values, order_item=order_item)
+                for variant, order_item, values in form.lines()
+            ],
+            empties=form.empties(),
+            payment=PaymentInput(amount, data["method"], data["reference"]) if amount else None,
+            receiver_name=data["receiver_name"],
+            notes=data["notes"],
+            user=self.request.user,
+            submission_key=data["submission_key"],
+            request=self.request,
+        )
+        self.drop = drop
+        return f"Drop {drop.delivery_number} posted."
+
+    def success_redirect(self):
+        return HttpResponseRedirect(reverse("route_sales:drop_detail", args=[self.drop.pk]))
+
+
+class SpotDropView(DropFormView):
+    heading = "Record drop"
+    planned_drop = None
+    form_note = "For a customer without a pre-booked order. Prices come from the customer's price list."
+
+    def product_rows(self):
+        rows = []
+        for item in self.vehicle_stock().values():
+            if item.on_vehicle_qty <= 0:
+                continue
+            rows.append(
+                (item.product_variant_id, item.product_variant, None, [quantity(item.on_vehicle_qty)])
+            )
+        return rows
+
+
+class PlannedDropView(DropFormView):
+    heading = "Post planned drop"
+
+    def get(self, request, pk):
+        self.setup_drop(pk)
+        if self.planned_drop.status != DropStatus.PLANNED:
+            raise Http404
+        return super().get(request, self.planned_drop.load_id)
+
+    def post(self, request, pk):
+        # A drop already posted is not refused here: a repeated submission returns the posted drop,
+        # and any other submission is rejected by the service.
+        self.setup_drop(pk)
+        return super().post(request, self.planned_drop.load_id)
+
+    def setup_drop(self, pk):
+        self.planned_drop = get_object_or_404(Delivery.objects.select_related("order", "customer"), pk=pk)
+        if self.planned_drop.order_id is None:
+            raise Http404
+        self.intro = f"{self.planned_drop.customer}, order {self.planned_drop.order.order_number}."
+
+    def product_rows(self):
+        stock = self.vehicle_stock()
+        rows = []
+        for order_item in self.planned_drop.order.items.select_related(
+            "product_variant__product", "product_variant__capacity_unit"
+        ):
+            if order_item.outstanding_qty <= 0:
+                continue
+            on_vehicle = (
+                stock[order_item.product_variant_id].on_vehicle_qty
+                if order_item.product_variant_id in stock
+                else 0
+            )
+            rows.append(
+                (
+                    order_item.pk,
+                    order_item.product_variant,
+                    order_item,
+                    [
+                        quantity(order_item.quantity),
+                        quantity(order_item.outstanding_qty),
+                        quantity(on_vehicle),
+                    ],
+                )
+            )
+        return rows
+
+
+class DropListView(RecordListView):
+    model = Delivery
+    url_namespace = "route_sales"
+    url_prefix = "drop"
+    nav_key = "drops"
+    title = "Drops"
+    description = "Customer visits on salesman loads. Drops are recorded from the load."
+    row_opens_detail = True
+    create_allowed = False
+    columns = (
+        Column("Drop", "delivery_number"),
+        Column("Load", "load.load_number"),
+        Column("Customer", "customer.name"),
+        Column("Status", "get_status_display"),
+        Column("Delivered at", lambda drop: when(drop.delivered_at)),
+        Column("Received by", "received_by_name"),
+    )
+    search_fields = ("delivery_number", "load__load_number", "customer__name")
+    select_related = ("load", "customer")
+    filters = (
+        ListFilter(
+            name="status",
+            label="Status",
+            options=(("", "All"), *DropStatus.choices),
+            lookups={value: Q(status=value) for value in DropStatus.values},
+        ),
+    )
+
+    def base_queryset(self):
+        user = self.request.user
+        if user.has_perm(MANAGE_ALL):
+            return Delivery.objects.all()
+        return Delivery.objects.filter(Q(load__salesman__user=user) | Q(load__driver__user=user))
+
+
+class DropDetailView(VisibleLoadMixin, DocumentDetailView):
+    model = Delivery
+    nav_key = "drops"
+    list_url_name = "route_sales:drop_list"
+
+    def get_object(self, queryset=None):
+        drop = get_object_or_404(
+            Delivery.objects.select_related("load", "customer", "invoice", "payment", "order"),
+            pk=self.kwargs["pk"],
+        )
+        self.visible_load(drop.load_id)
+        return drop
+
+    def status(self):
+        tones = {
+            DropStatus.PLANNED: "warn",
+            DropStatus.DELIVERED: "ok",
+            DropStatus.NOT_DELIVERED: "muted",
+            DropStatus.CANCELLED: "danger",
+        }
+        return self.object.get_status_display(), tones[self.object.status]
+
+    def document_fields(self):
+        drop = self.object
+        return [
+            ("Load", link(drop.load.load_number, reverse("route_sales:load_detail", args=[drop.load_id]))),
+            ("Customer", str(drop.customer)),
+            (
+                "Order",
+                link(drop.order.order_number, reverse("sales:order_detail", args=[drop.order_id]))
+                if drop.order_id
+                else "Spot sale",
+            ),
+            (
+                "Invoice",
+                link(drop.invoice.invoice_number, reverse("sales:invoice_detail", args=[drop.invoice_id]))
+                if drop.invoice_id
+                else "",
+            ),
+            (
+                "Payment collected",
+                link(
+                    f"{drop.payment.payment_number} ({money(drop.payment.amount)}, "
+                    f"{drop.payment.get_method_display()})",
+                    reverse("payments:payment_detail", args=[drop.payment_id]),
+                )
+                if drop.payment_id
+                else "",
+            ),
+            ("Received by", drop.received_by_name),
+            ("Delivered at", when(drop.delivered_at)),
+            ("Posted by", str(drop.posted_by) if drop.posted_by else ""),
+            ("Notes", drop.notes),
+        ]
+
+    def document_sections(self):
+        items = [
+            [
+                str(item.product_variant),
+                quantity(item.dispatched_qty),
+                quantity(item.delivered_qty),
+                quantity(item.returned_qty),
+                quantity(item.undelivered_qty),
+            ]
+            for item in self.object.items.select_related(
+                "product_variant__product", "product_variant__capacity_unit"
+            )
+        ]
+        containers = [
+            [
+                row.container_type.name,
+                row.get_transaction_type_display(),
+                str(row.quantity),
+                str(row.balance_after),
+            ]
+            for row in self.object.container_transactions.select_related("container_type")
+        ]
+        if self.object.invoice_id:
+            containers = [
+                [
+                    row.container_type.name,
+                    row.get_transaction_type_display(),
+                    str(row.quantity),
+                    str(row.balance_after),
+                ]
+                for row in self.object.invoice.container_transactions.select_related("container_type")
+            ] + containers
+        return [
+            Section(
+                "Goods",
+                ["Product", "Taken to customer", "Delivered", "Refused at door", "Not delivered"],
+                items,
+                empty="No goods on this drop.",
+                numeric_from=1,
+            ),
+            Section(
+                "Containers",
+                ["Container", "Movement", "Quantity", "Customer holds after"],
+                containers,
+                empty="No containers moved.",
+                numeric_from=2,
+            ),
+        ]
+
+    def document_actions(self):
+        drop, user, actions = self.object, self.request.user, []
+        if drop.status == DropStatus.PLANNED:
+            if drop.load.status == LoadStatus.ON_ROUTE and user.has_perm("route_sales.add_delivery"):
+                actions.append(
+                    Action("Post drop", reverse("route_sales:drop_post", args=[drop.pk]), method="get")
+                )
+            if user.has_perm("route_sales.change_salesmanload"):
+                actions.append(
+                    Action(
+                        "Cancel planned drop",
+                        reverse("route_sales:drop_cancel", args=[drop.pk]),
+                        style="danger",
+                        needs_reason=True,
+                        reason_label="Reason for cancelling",
+                    )
+                )
+        return actions
+
+
+class CancelDropView(VisibleLoadMixin, DocumentActionView):
+    model = Delivery
+    permission_required = "route_sales.change_salesmanload"
+    errors = (RouteError,)
+    success_message = "Planned drop {document.delivery_number} cancelled."
+    detail_url_name = "route_sales:drop_detail"
+
+    def perform(self, document, reason):
+        self.visible_load(document.load_id)
+        return cancel_planned_drop(document, user=self.request.user, reason=reason, request=self.request)
+
+
+# ---- Shortages ------------------------------------------------------------------------------------
+
+
+class ShortageListView(RecordListView):
+    model = EmployeeShortage
+    url_namespace = "route_sales"
+    url_prefix = "shortage"
+    nav_key = "shortages"
+    title = "Salesman shortages"
+    description = "Stock, empties and cash missing at settlement, charged to the salesman."
+    row_opens_detail = True
+    create_allowed = False
+    columns = (
+        Column("Shortage", "shortage_number"),
+        Column("Salesman", "employee.full_name"),
+        Column("Load", "load.load_number"),
+        Column("Kind", "get_shortage_type_display"),
+        Column("Quantity", "quantity"),
+        Column("Amount", "amount", money),
+        Column("Status", "get_status_display"),
+    )
+    search_fields = ("shortage_number", "employee__full_name", "load__load_number")
+    select_related = ("employee", "load")
+    filters = (
+        ListFilter(
+            name="status",
+            label="Status",
+            options=(("open", "Open"), ("waived", "Waived"), ("all", "All")),
+            lookups={"open": Q(status=ShortageStatus.OPEN), "waived": Q(status=ShortageStatus.WAIVED)},
+            default="open",
+        ),
+    )
+
+
+class ShortageDetailView(DocumentDetailView):
+    model = EmployeeShortage
+    nav_key = "shortages"
+    list_url_name = "route_sales:shortage_list"
+
+    def status(self):
+        return (
+            self.object.get_status_display(),
+            "warn" if self.object.status == ShortageStatus.OPEN else "muted",
+        )
+
+    def document_fields(self):
+        shortage = self.object
+        return [
+            ("Salesman", str(shortage.employee)),
+            (
+                "Load",
+                link(shortage.load.load_number, reverse("route_sales:load_detail", args=[shortage.load_id])),
+            ),
+            ("Settlement", shortage.settlement.settlement_number),
+            ("Kind", shortage.get_shortage_type_display()),
+            ("Item", str(shortage.product_variant or shortage.container_type or "")),
+            ("Quantity", quantity(shortage.quantity) if shortage.quantity is not None else ""),
+            ("Amount", money(shortage.amount)),
+            (
+                "Waived by",
+                f"{shortage.waived_by} on {when(shortage.waived_at)}" if shortage.waived_by else "",
+            ),
+            ("Waiver reason", shortage.waiver_reason),
+        ]
+
+    def document_actions(self):
+        if self.object.status == ShortageStatus.OPEN and self.request.user.has_perm(
+            "route_sales.waive_employeeshortage"
+        ):
+            return [
+                Action(
+                    "Waive shortage",
+                    reverse("route_sales:shortage_waive", args=[self.object.pk]),
+                    style="danger",
+                    needs_reason=True,
+                    reason_label="Reason for the waiver",
+                )
+            ]
+        return []
+
+
+class WaiveShortageView(DocumentActionView):
+    model = EmployeeShortage
+    permission_required = "route_sales.waive_employeeshortage"
+    errors = (RouteError,)
+    success_message = "Shortage {document.shortage_number} waived."
+    detail_url_name = "route_sales:shortage_detail"
+
+    def perform(self, document, reason):
+        return waive_shortage(document, user=self.request.user, reason=reason, request=self.request)
