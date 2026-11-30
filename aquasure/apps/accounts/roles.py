@@ -25,6 +25,7 @@ CATALOG = (
     "catalog.productcategory",
     "catalog.product",
     "catalog.productvariant",
+    "catalog.containertype",
 )
 PRICES = ("catalog.productprice",)
 MATERIALS = ("materials.rawmaterialcategory", "materials.rawmaterial")
@@ -65,6 +66,40 @@ VIEW_STOCK = ("inventory.view_stockbalance", "inventory.view_stockmovement")
 # workflow exists.
 ADJUST_STOCK = ("inventory.add_stockmovement", "inventory.reverse_stockmovement")
 
+# Sprint 4: sales, customer payments, containers and route sales.
+SALES_ORDERS = ("sales.salesorder",)
+VIEW_INVOICES = ("sales.view_salesinvoice",)
+COUNTER_SALES = ("sales.add_salesinvoice",)
+VIEW_RETURNS = ("sales.view_salesreturn",)
+POST_RETURNS = ("sales.add_salesreturn",)
+VIEW_PAYMENTS = ("payments.view_customerpayment",)
+# Recording receipts and applying credits to invoices.
+POST_PAYMENTS = ("payments.add_customerpayment",)
+VIEW_CONTAINERS = ("containers.view_customercontainerbalance", "containers.view_containertransaction")
+ADJUST_CONTAINERS = ("containers.add_containertransaction",)
+LOADS = ("route_sales.salesmanload",)
+ALL_LOADS = ("route_sales.manage_all_loads",)
+ISSUE_LOADS = ("route_sales.issue_salesmanload",)
+CHECK_IN_LOADS = ("route_sales.check_in_salesmanload",)
+SETTLE_LOADS = ("route_sales.settle_salesmanload",)
+VIEW_DROPS = ("route_sales.view_delivery",)
+# Crew record drops on their own loads only; the manage-all permission widens that to every load.
+RECORD_DROPS = ("route_sales.add_delivery",)
+VIEW_SHORTAGES = ("route_sales.view_employeeshortage",)
+WAIVE_SHORTAGES = ("route_sales.waive_employeeshortage",)
+# What route crew need: their loads and drops, and the invoices and receipts the drops create.
+ROUTE_CREW = (*view(*LOADS), *VIEW_DROPS, *RECORD_DROPS, *VIEW_INVOICES, *VIEW_PAYMENTS)
+VIEW_ALL_SALES = (
+    *view(*SALES_ORDERS, *LOADS),
+    *VIEW_INVOICES,
+    *VIEW_RETURNS,
+    *VIEW_PAYMENTS,
+    *VIEW_CONTAINERS,
+    *ALL_LOADS,
+    *VIEW_DROPS,
+    *VIEW_SHORTAGES,
+)
+
 ROLE_PERMISSIONS: dict[str, tuple[str, ...]] = {
     OWNER_ADMIN: (
         "accounts.view_user",
@@ -83,17 +118,36 @@ ROLE_PERMISSIONS: dict[str, tuple[str, ...]] = {
         *POST_RECEIPTS,
         *VIEW_STOCK,
         *ADJUST_STOCK,
+        *VIEW_ALL_SALES,
+        *manage(*SALES_ORDERS, *LOADS),
+        *COUNTER_SALES,
+        *POST_RETURNS,
+        *POST_PAYMENTS,
+        *ADJUST_CONTAINERS,
+        *ISSUE_LOADS,
+        *CHECK_IN_LOADS,
+        *SETTLE_LOADS,
+        *RECORD_DROPS,
+        *WAIVE_SHORTAGES,
     ),
     PRODUCTION_SUPERVISOR: (
         *view(*CATALOG, *MATERIALS, *WAREHOUSES, *QUALITY_PARAMETERS),
         *manage(*RECIPES, *BATCHES),
         *VIEW_STOCK,
     ),
+    # The storekeeper creates loads, issues and tops up stock, and checks in what comes back.
     STOREKEEPER: (
-        *view(*CATALOG, *MATERIALS, *WAREHOUSES, *VEHICLES, *PURCHASE_ORDERS, *BATCHES),
+        *view(*CATALOG, *MATERIALS, *WAREHOUSES, *VEHICLES, *PURCHASE_ORDERS, *BATCHES, *SALES_ORDERS),
         *VIEW_RECEIPTS,
         *POST_RECEIPTS,
         *VIEW_STOCK,
+        *manage(*LOADS),
+        *ALL_LOADS,
+        *ISSUE_LOADS,
+        *CHECK_IN_LOADS,
+        *VIEW_DROPS,
+        *VIEW_CONTAINERS,
+        *VIEW_SHORTAGES,
     ),
     PURCHASING_OFFICER: (
         *manage(*SUPPLIERS, *MATERIALS, *PURCHASE_ORDERS),
@@ -102,18 +156,32 @@ ROLE_PERMISSIONS: dict[str, tuple[str, ...]] = {
         "inventory.view_stockbalance",
     ),
     # Website enquiries are sales leads.
+    # The sales officer takes orders, makes counter sales and plans orders onto loads.
     SALES_OFFICER: (
         "website.view_enquiry",
         "website.change_enquiry",
         *manage(*CUSTOMERS),
         *view(*CATALOG, *PRICES),
+        *manage(*SALES_ORDERS, *LOADS),
+        *COUNTER_SALES,
+        *VIEW_INVOICES,
+        *VIEW_RETURNS,
+        *VIEW_PAYMENTS,
+        *VIEW_CONTAINERS,
+        *ALL_LOADS,
+        *VIEW_DROPS,
     ),
-    SALESMAN: view(*CUSTOMERS, *CATALOG, *PRICES),
-    DRIVER: view(*CUSTOMERS, *VEHICLES),
+    SALESMAN: (*view(*CUSTOMERS, *CATALOG, *PRICES), *ROUTE_CREW),
+    DRIVER: (*view(*CUSTOMERS, *VEHICLES), *ROUTE_CREW),
+    # The accountant (or cashier) records receipts, posts returns and settles route cash.
     ACCOUNTANT: (
         *view(*CUSTOMERS, *SUPPLIERS, *CATALOG, *PRICES, *PURCHASE_ORDERS, *RECIPES, *BATCHES),
         *VIEW_RECEIPTS,
         *VIEW_STOCK,
+        *VIEW_ALL_SALES,
+        *POST_RETURNS,
+        *POST_PAYMENTS,
+        *SETTLE_LOADS,
     ),
     HR_PAYROLL: manage(*EMPLOYEES),
     AUDITOR: (
@@ -122,5 +190,6 @@ ROLE_PERMISSIONS: dict[str, tuple[str, ...]] = {
         *view(*ALL_MASTER_DATA, *PURCHASE_ORDERS, *RECIPES, *BATCHES, *QUALITY_PARAMETERS),
         *VIEW_RECEIPTS,
         *VIEW_STOCK,
+        *VIEW_ALL_SALES,
     ),
 }

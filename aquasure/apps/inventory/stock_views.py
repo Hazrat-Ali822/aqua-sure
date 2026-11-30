@@ -21,6 +21,9 @@ SOURCE_DETAIL_URLS = {
     "purchases.purchasereceipt": "purchases:receipt_detail",
     "production.productionbatch": "production:batch_detail",
     "inventory.stockmovement": "inventory:movement_detail",
+    "sales.salesinvoice": "sales:invoice_detail",
+    "sales.salesreturn": "sales:return_detail",
+    "route_sales.salesmanload": "route_sales:load_detail",
 }
 
 
