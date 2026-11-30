@@ -1,0 +1,53 @@
+{% extends "app/shell.html" %}
+
+{% block title %}{{ heading }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <p class="breadcrumb"><a href="{{ list_url }}">{{ verbose_name_plural|capfirst }}</a></p>
+    <h1>{{ heading }}</h1>
+  </div>
+</div>
+
+<form method="post" class="panel form-panel" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}
+  <div class="alert alert-error" role="alert">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+  {% endif %}
+  {% if form_note %}<div class="alert alert-info" role="note">{{ form_note }}</div>{% endif %}
+
+  <div class="form-grid">
+    {% for field in form.visible_fields %}{% include "app/_form_field.html" %}{% endfor %}
+  </div>
+  {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+
+  {% if formset %}
+  <section class="subforms" aria-labelledby="subforms-title">
+    <h2 id="subforms-title">{{ formset_title }}</h2>
+    {{ formset.management_form }}
+    {% if formset.non_form_errors %}
+    <div class="alert alert-error" role="alert">{% for error in formset.non_form_errors %}<p>{{ error }}</p>{% endfor %}</div>
+    {% endif %}
+    {% for subform in formset %}
+    <fieldset class="subform">
+      <legend>{% if subform.instance.pk %}{{ subform.instance }}{% else %}New {{ formset_item_name }}{% endif %}</legend>
+      {% if subform.non_field_errors %}
+      <div class="alert alert-error" role="alert">{% for error in subform.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+      {% endif %}
+      {% for hidden in subform.hidden_fields %}{{ hidden }}{% endfor %}
+      <div class="form-grid">
+        {% for field in subform.visible_fields %}{% include "app/_form_field.html" %}{% endfor %}
+      </div>
+    </fieldset>
+    {% endfor %}
+    <p class="form-hint">To add more {{ formset_item_name }}s, save and edit again; one blank row is offered each time.</p>
+  </section>
+  {% endif %}
+
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">Save</button>
+    <a class="btn btn-outline" href="{{ list_url }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

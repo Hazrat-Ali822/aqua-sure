@@ -124,6 +124,12 @@ body.app {
   padding: 4px 8px 20px;
 }
 
+.app-sidebar nav {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
 .app-sidebar .brand-mark {
   width: 34px;
   height: 34px;
@@ -426,4 +432,108 @@ body.app {
 .pagination-links {
   display: flex;
   gap: 8px;
+}
+
+/* ---------- Master-data screens ---------- */
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.list-filters {
+  margin-bottom: 20px;
+}
+
+.breadcrumb {
+  margin: 0 0 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.form-panel {
+  max-width: 980px;
+}
+
+.form-panel .form-grid {
+  margin-top: 0;
+}
+
+.form-panel .alert {
+  margin: 0 0 20px;
+}
+
+.alert-info {
+  background: var(--ice);
+  color: var(--ocean);
+}
+
+.alert p + p {
+  margin-top: 6px;
+}
+
+.field-help {
+  margin-top: 6px;
+  font-size: 0.8125rem;
+  color: var(--slate-muted);
+}
+
+.field-checkbox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  align-self: end;
+  min-height: 48px;
+}
+
+.field-checkbox input {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--aqua-700);
+}
+
+.field-checkbox label {
+  margin: 0;
+}
+
+.field-checkbox .field-help,
+.field-checkbox .field-error {
+  flex-basis: 100%;
+  margin-top: 0;
+}
+
+.subforms {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
+.subforms h2 {
+  margin-bottom: 16px;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.subform {
+  margin: 0 0 16px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: #fbfdfe;
+}
+
+.subform legend {
+  padding: 0 6px;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  color: var(--ocean);
+}
+
+.form-hint {
+  font-size: 0.875rem;
+  color: var(--slate-muted);
 }

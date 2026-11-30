@@ -1,9 +1,10 @@
+{% comment %}``extra`` must already be URL-encoded (validated filter values or QueryDict.urlencode()).{% endcomment %}
 {% if is_paginated %}
 <nav class="pagination" aria-label="Pagination">
   <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }} &middot; {{ page_obj.paginator.count }} records</span>
   <span class="pagination-links">
-    {% if page_obj.has_previous %}<a class="btn btn-outline btn-sm" href="?page={{ page_obj.previous_page_number }}&amp;{{ extra|urlencode:'=&' }}">Previous</a>{% endif %}
-    {% if page_obj.has_next %}<a class="btn btn-outline btn-sm" href="?page={{ page_obj.next_page_number }}&amp;{{ extra|urlencode:'=&' }}">Next</a>{% endif %}
+    {% if page_obj.has_previous %}<a class="btn btn-outline btn-sm" href="?page={{ page_obj.previous_page_number }}&amp;{{ extra }}">Previous</a>{% endif %}
+    {% if page_obj.has_next %}<a class="btn btn-outline btn-sm" href="?page={{ page_obj.next_page_number }}&amp;{{ extra }}">Next</a>{% endif %}
   </span>
 </nav>
 {% endif %}

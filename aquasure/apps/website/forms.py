@@ -1,14 +1,9 @@
 from django import forms
-from django.core.validators import RegexValidator
 
 from apps.core.forms import AccessibleErrorsMixin
+from apps.core.validators import phone_validator
 
 from .models import Enquiry
-
-phone_validator = RegexValidator(
-    regex=r"^\+?[0-9][0-9 \-]{6,18}$",
-    message="Enter a valid phone number, for example 0300 1234567 or +92 300 1234567.",
-)
 
 
 class EnquiryForm(AccessibleErrorsMixin, forms.ModelForm):

@@ -1,0 +1,60 @@
+{% extends "app/shell.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ title }}</h1>
+    {% if description %}<p>{{ description }}</p>{% endif %}
+  </div>
+  <div class="header-actions">
+    {% for link in related_links %}<a class="btn btn-outline btn-sm" href="{{ link.url }}">{{ link.label }}</a>{% endfor %}
+    {% if can_add %}<a class="btn btn-primary btn-sm" href="{{ create_url }}">Add {{ verbose_name }}</a>{% endif %}
+  </div>
+</div>
+
+{% if has_search or filter_controls %}
+<form method="get" class="filter-bar list-filters" role="search">
+  {% if has_search %}
+  <div class="field">
+    <label for="list-search">Search</label>
+    <input id="list-search" type="search" name="q" value="{{ query }}" maxlength="100">
+  </div>
+  {% endif %}
+  {% for control in filter_controls %}
+  <div class="field">
+    <label for="filter-{{ control.filter.name }}">{{ control.filter.label }}</label>
+    <select id="filter-{{ control.filter.name }}" name="{{ control.filter.name }}">
+      {% for value, label in control.filter.options %}
+      <option value="{{ value }}"{% if value == control.selected %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  {% endfor %}
+  <button class="btn btn-outline btn-sm" type="submit">Apply</button>
+</form>
+{% endif %}
+
+<div class="table-wrap">
+  <table class="data-table">
+    <thead>
+      <tr>
+        {% for label in column_labels %}<th scope="col">{{ label }}</th>{% endfor %}
+        {% if can_change %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        {% for cell in row.cells %}<td>{{ cell }}</td>{% endfor %}
+        {% if can_change %}<td class="nowrap"><a href="{{ row.edit_url }}">Edit<span class="visually-hidden"> {{ row.object }}</span></a></td>{% endif %}
+      </tr>
+      {% empty %}
+      <tr><td colspan="{{ column_count }}"><div class="empty-state">No {{ verbose_name_plural }} found.</div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "app/_pagination.html" with extra=filter_query %}
+{% endblock %}

@@ -28,6 +28,8 @@ class AuditEvent(models.Model):
         LOGOUT = "auth.logout", "Signed out"
         PASSWORD_CHANGED = "auth.password_changed", "Password changed"
         ROLES_SYNCED = "rbac.roles_synced", "Roles synchronised"
+        RECORD_CREATED = "record.created", "Record created"
+        RECORD_UPDATED = "record.updated", "Record updated"
 
     occurred_at = models.DateTimeField(default=timezone.now, db_index=True, editable=False)
     actor = models.ForeignKey(

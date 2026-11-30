@@ -1,0 +1,320 @@
+"""Generic, permission-checked list/create/edit views for master-data records.
+
+Records are never deleted from these screens; they are deactivated so history and
+references stay intact. Every create and edit is written to the audit log.
+"""
+
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from decimal import Decimal
+
+from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+from django.core.exceptions import ObjectDoesNotExist
+from django.db import IntegrityError, models, transaction
+from django.db.models import Q
+from django.http import HttpResponseRedirect
+from django.urls import reverse
+from django.views.generic import CreateView, ListView, UpdateView
+
+from apps.audit.models import AuditEvent
+from apps.audit.services import record_event
+
+SEARCH_MAX_LENGTH = 100
+CONFLICT_MESSAGE = (
+    "This record conflicts with a change saved at the same time. Review the values and try again."
+)
+
+
+def money(value) -> str:
+    return "" if value is None else f"PKR {value:,.2f}"
+
+
+def quantity(value) -> str:
+    if value is None:
+        return ""
+    text = f"{value:,.3f}".rstrip("0").rstrip(".")
+    return text or "0"
+
+
+def display_value(value) -> str:
+    if value is None or value == "":
+        return "—"
+    if isinstance(value, bool):
+        return "Yes" if value else "No"
+    if isinstance(value, Decimal):
+        return quantity(value)
+    return str(value)
+
+
+@dataclass(frozen=True)
+class Column:
+    label: str
+    accessor: str | Callable
+    formatter: Callable | None = None
+
+    def value(self, obj) -> str:
+        if callable(self.accessor):
+            raw = self.accessor(obj)
+        else:
+            raw = obj
+            for part in self.accessor.split("."):
+                raw = getattr(raw, part, None) if raw is not None else None
+            if callable(raw):
+                raw = raw()
+        if self.formatter is not None and raw is not None:
+            return self.formatter(raw)
+        return display_value(raw)
+
+
+@dataclass(frozen=True)
+class ListFilter:
+    """A select filter on the list page. ``lookups`` maps each option value to a Q object."""
+
+    name: str
+    label: str
+    options: tuple[tuple[str, str], ...]
+    lookups: dict = field(default_factory=dict)
+    default: str = ""
+
+    def selected(self, params) -> str:
+        value = params.get(self.name, self.default)
+        valid = {option for option, _ in self.options}
+        return value if value in valid else self.default
+
+    def apply(self, queryset, params):
+        condition = self.lookups.get(self.selected(params))
+        return queryset.filter(condition) if condition is not None else queryset
+
+
+ACTIVE_FILTER = ListFilter(
+    name="status",
+    label="Status",
+    options=(("active", "Active"), ("inactive", "Inactive"), ("all", "All")),
+    lookups={"active": Q(active=True), "inactive": Q(active=False)},
+    default="active",
+)
+
+
+class RecordViewMixin:
+    model: type[models.Model]
+    nav_key = ""
+    url_namespace = ""
+    url_prefix = ""
+
+    def permission_name(self, action: str) -> str:
+        opts = self.model._meta
+        return f"{opts.app_label}.{action}_{opts.model_name}"
+
+    def url_name(self, suffix: str) -> str:
+        return f"{self.url_namespace}:{self.url_prefix}_{suffix}"
+
+    def base_context(self) -> dict:
+        opts = self.model._meta
+        return {
+            "nav_key": self.nav_key,
+            "verbose_name": opts.verbose_name,
+            "verbose_name_plural": opts.verbose_name_plural,
+            "list_url": reverse(self.url_name("list")),
+        }
+
+
+class RecordListView(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMixin, ListView):
+    template_name = "masterdata/list.html"
+    paginate_by = 50
+    title = ""
+    description = ""
+    columns: tuple[Column, ...] = ()
+    search_fields: tuple[str, ...] = ()
+    select_related: tuple[str, ...] = ()
+    filters: tuple[ListFilter, ...] = ()
+    # (label, url name, permission) shown as header buttons, e.g. links to lookup tables.
+    related_links: tuple[tuple[str, str, str], ...] = ()
+
+    def get_permission_required(self):
+        return (self.permission_name("view"),)
+
+    def search_query(self) -> str:
+        return self.request.GET.get("q", "").strip()[:SEARCH_MAX_LENGTH]
+
+    def get_queryset(self):
+        queryset = self.model._default_manager.all()
+        if self.select_related:
+            queryset = queryset.select_related(*self.select_related)
+        query = self.search_query()
+        if query and self.search_fields:
+            condition = Q()
+            for name in self.search_fields:
+                condition |= Q(**{f"{name}__icontains": query})
+            queryset = queryset.filter(condition)
+        for list_filter in self.filters:
+            queryset = list_filter.apply(queryset, self.request.GET)
+        return queryset
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+        can_change = user.has_perm(self.permission_name("change"))
+        context.update(self.base_context())
+        context.update(
+            {
+                "title": self.title or self.model._meta.verbose_name_plural.capitalize(),
+                "description": self.description,
+                "column_labels": [column.label for column in self.columns],
+                "column_count": len(self.columns) + (1 if can_change else 0),
+                "rows": [
+                    {
+                        "object": obj,
+                        "cells": [column.value(obj) for column in self.columns],
+                        "edit_url": reverse(self.url_name("update"), args=[obj.pk]) if can_change else "",
+                    }
+                    for obj in context["object_list"]
+                ],
+                "can_add": user.has_perm(self.permission_name("add")),
+                "can_change": can_change,
+                "create_url": reverse(self.url_name("create")),
+                "query": self.search_query(),
+                "has_search": bool(self.search_fields),
+                "filter_controls": [
+                    {"filter": f, "selected": f.selected(self.request.GET)} for f in self.filters
+                ],
+                "related_links": [
+                    {"label": label, "url": reverse(url_name)}
+                    for label, url_name, permission in self.related_links
+                    if user.has_perm(permission)
+                ],
+                "filter_query": self.filter_query(),
+            }
+        )
+        return context
+
+    def filter_query(self) -> str:
+        params = self.request.GET.copy()
+        params.pop("page", None)
+        return params.urlencode()
+
+
+def snapshot(instance: models.Model, field_names) -> dict[str, str]:
+    """Readable values of the given fields, for before/after audit details."""
+    values = {}
+    for name in field_names:
+        try:
+            value = getattr(instance, name)
+        except ObjectDoesNotExist:
+            value = None
+        values[name] = "" if value is None else str(value)
+    return values
+
+
+class RecordFormMixin(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMixin):
+    """Shared create/edit behaviour: optional inline formset, atomic save, audit event."""
+
+    template_name = "masterdata/form.html"
+    formset_class = None
+    formset_title = ""
+    formset_item_name = "item"
+    permission_action = ""
+    audit_action = ""
+
+    def get_permission_required(self):
+        return (self.permission_name(self.permission_action),)
+
+    def get_formset(self):
+        if self.formset_class is None:
+            return None
+        instance = self.object if self.object is not None else self.model()
+        data = self.request.POST if self.request.method == "POST" else None
+        return self.formset_class(data=data, instance=instance, prefix="items")
+
+    def get_context_data(self, **kwargs):
+        kwargs.setdefault("formset", self.get_formset())
+        context = super().get_context_data(**kwargs)
+        context.update(self.base_context())
+        context.update(
+            {
+                "formset_title": self.formset_title,
+                "formset_item_name": self.formset_item_name,
+                "heading": self.heading(),
+                "form_note": self.form_note(context["form"]),
+            }
+        )
+        return context
+
+    def heading(self) -> str:
+        return ""
+
+    def form_note(self, form) -> str:
+        return getattr(form, "note", "")
+
+    def post(self, request, *args, **kwargs):
+        self.object = self.load_object()
+        form = self.get_form()
+        self.before = snapshot(self.object, form.fields) if self.object is not None else {}
+        formset = self.get_formset()
+        if form.is_valid() and (formset is None or formset.is_valid()):
+            return self.save_all(form, formset)
+        return self.render_invalid(form, formset)
+
+    def load_object(self):
+        return None
+
+    def render_invalid(self, form, formset):
+        return self.render_to_response(self.get_context_data(form=form, formset=formset), status=400)
+
+    def save_all(self, form, formset):
+        creating = self.object is None
+        try:
+            with transaction.atomic():
+                self.object = form.save()
+                details = {}
+                if formset is not None:
+                    formset.instance = self.object
+                    formset.save()
+                    details["items"] = {
+                        "added": len(formset.new_objects),
+                        "changed": len(formset.changed_objects),
+                    }
+                if not creating:
+                    after = snapshot(self.object, form.fields)
+                    details["changes"] = {
+                        name: [self.before.get(name, ""), value]
+                        for name, value in after.items()
+                        if self.before.get(name, "") != value
+                    }
+                record_event(
+                    self.audit_action,
+                    actor=self.request.user,
+                    request=self.request,
+                    obj=self.object,
+                    details=details,
+                )
+        except IntegrityError:
+            if creating:
+                form.instance.pk = None
+                form.instance._state.adding = True
+                self.object = None
+            form.add_error(None, CONFLICT_MESSAGE)
+            return self.render_invalid(form, formset)
+        verb = "added" if creating else "updated"
+        label = self.model._meta.verbose_name.capitalize()
+        messages.success(self.request, f"{label} “{self.object}” {verb}.")
+        return HttpResponseRedirect(reverse(self.url_name("list")))
+
+
+class RecordCreateView(RecordFormMixin, CreateView):
+    permission_action = "add"
+    audit_action = AuditEvent.Action.RECORD_CREATED
+
+    def heading(self) -> str:
+        return f"Add {self.model._meta.verbose_name}"
+
+
+class RecordUpdateView(RecordFormMixin, UpdateView):
+    permission_action = "change"
+    audit_action = AuditEvent.Action.RECORD_UPDATED
+
+    def load_object(self):
+        return self.get_object()
+
+    def heading(self) -> str:
+        return f"Edit {self.model._meta.verbose_name}: {self.object}"
