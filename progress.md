@@ -89,3 +89,46 @@ Browser preview, using the throwaway scratchpad database:
 
 - Committed Sprint 2 as one commit per change.
 - Created the private GitHub repository `Hazrat-Ali822/aqua-sure` and pushed `main` (remote `origin`).
+
+## 2026-11-30 — Sprint 3 (purchasing, stock ledger, production)
+
+### What was built
+
+- **Core:**
+  - gap-free document numbers (`DocumentSequence`)
+  - decimal rounding helpers
+  - an immutable-model base
+  - PostgreSQL append-only triggers
+  - generic document detail and action views
+- **Apps:**
+  - `inventory`: stock ledger and balances, plus their screens
+  - `purchases`: purchase orders and goods receipts
+  - `production`: quality parameters, recipes, batches and quality checks
+- **Roles and sidebar:** Purchasing, Production and Inventory sections.
+
+### Verification
+
+| Check | Result |
+| --- | --- |
+| Tests | 180: OK, 4 skipped (PostgreSQL-only: concurrency, triggers, price overlap) |
+| `ruff check` and `ruff format --check` | Clean |
+| `makemigrations --check` | Clean |
+
+Browser preview, using the throwaway scratchpad database:
+
+1. Created purchase order PO-000001 (total PKR 4,450.00 calculated on the server) and approved it.
+2. Received 600 accepted and 40 rejected; the receipt cost was PKR 2.40 per unit.
+3. Created and approved a recipe.
+4. Planned and completed a batch of 200 (195 accepted, 5 rejected). Material cost was PKR 484.80, or PKR 2.4862 per accepted unit.
+5. Checked the stock on hand screen.
+
+### Fixed during the sprint
+
+- **`CodeField` migrations.** `CodeField(unique=False)` was serialised without `unique`, which made recipe codes unique in the database. `deconstruct()` now always records `unique`.
+- **Stock value rounding.**
+  - Deriving value as quantity × rounded average cost left a 1-paisa difference: PKR 1,440.01 against PKR 1,440.00 actually spent.
+  - Balances now store their exact total value, and the preview shows PKR 1,440.00.
+- **Table styling.** Row headings inside table bodies showed in upper case; they are now styled as normal text.
+### Version control
+
+- Committed Sprint 3 as one commit per change and pushed `main` to the private GitHub repository.

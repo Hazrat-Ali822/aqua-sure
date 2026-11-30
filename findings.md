@@ -84,6 +84,29 @@ These are written generically on the site and must not be published as claims un
   - HR manages employees.
   - The Storekeeper can view warehouses but not change them.
 
+## Sprint 3 decisions (purchasing, stock, production)
+
+- **Costing is perpetual weighted average**, as SRS section 11 proposes; it still needs accountant approval.
+  - Stock going out is valued at the current average.
+  - Each balance keeps its exact PKR value, and issuing the last units takes the remaining value. Stock value therefore always equals the sum of the posted line totals, which keeps reconciliation with accounting (Sprint 5) exact.
+- **Purchase cost excludes tax.** It is the unit price less the line discount spread over the ordered quantity. Tax is recorded on the order but left out of stock cost until the accountant decides the tax treatment (BR-010).
+- **Rejected goods do not reduce what is still on order.** The supplier may replace them. Only accepted quantities count against the ordered quantity.
+- **Batch cost is the actual material cost only.**
+  - Overhead is excluded until the owner and accountant decide how to allocate it (SRS section 11).
+  - The cost of rejected units is carried by the accepted units.
+- **Quality checks are recorded, not enforced.** A failed check is flagged on the batch, but the person completing it decides the accepted quantity. The release policy for failed checks is the owner's decision.
+- **Recipe supersession:** approving a new version ends the previous approved version the day before the new one starts. A recipe cannot start on or before an approved recipe that starts later.
+- **Corrections:**
+  - Only stock adjustments can be reversed in this sprint.
+  - Reversing a receipt or a batch needs document-level rules (purchase order status, recosting) and is left for a later sprint.
+  - Stock transfers between warehouses come with salesman loads (Sprint 4).
+
+## Sprint 3 assumptions the owner should confirm
+
+- **Who approves.** Only the Owner approves purchase orders and recipes. There is no rule yet stopping someone from approving their own order.
+- **Stock adjustments are Owner-only.** This includes opening stock, count corrections, damage and loss. Storekeepers can view stock but not adjust it.
+- **The Storekeeper posts goods receipts.** Purchasing Officers create orders but cannot receive them.
+
 ## PostgreSQL setup (for the user)
 
 Create a development role and database, then put the URL in `aquasure/.env`:

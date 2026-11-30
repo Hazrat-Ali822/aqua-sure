@@ -77,7 +77,33 @@ Exit condition from SRS section 12: validated CRUD, unique codes, effective-date
 - [ ] Run on PostgreSQL. This covers the price exclusion constraint and the audit trigger tests.
 - [ ] Owner decisions: see "Sprint 2 assumptions" in `findings.md`.
 
-### Phase 4 — Sprint 3: purchasing, inventory and production (not started)
+### Phase 4 — Sprint 3: purchasing, inventory and production (code complete)
+
+Exit condition from SRS section 12: purchase-to-stock and production-to-stock integration tests pass.
+
+- [x] Stock ledger (`inventory/services.py`), the only code that changes stock:
+  - Posted movements and their lines are immutable: the model rejects changes, and on PostgreSQL a trigger also blocks UPDATE and DELETE.
+  - Balances are locked in a fixed order while they change, and on-hand stock cannot go negative.
+  - Costing is perpetual weighted average. Each balance stores its exact total value, so stock value reconciles to the posted line totals to the paisa.
+  - Document numbers are gap-free, and a repeated form submission does not post twice.
+  - Stock adjustments can be reversed.
+- [x] Purchasing:
+  - Purchase orders are created as drafts, with totals calculated on the server; an approved order is locked.
+  - Goods receipts can be partial. Accepted quantities enter stock at net cost (excluding tax); rejected goods stay on order.
+  - Over-receipt is blocked, and the order status updates automatically.
+- [x] Production:
+  - Quality parameters, with limits only when the owner sets them.
+  - Versioned recipes: an approved recipe is locked, and a newer approved version ends the previous one.
+  - Batches are planned on the recipe in effect, with wastage added to planned material use.
+  - Completing a batch posts the actual consumption, puts only accepted output into stock at the exact material cost, and records quality checks.
+- [x] Screens:
+  - stock on hand (with total value and below-minimum filter), stock movements and adjustments
+  - purchase orders, goods receipts
+  - recipes, batches, quality parameters
+- [x] Roles: the Owner approves orders and recipes and adjusts stock. The Storekeeper posts receipts. The Production Supervisor runs recipes and batches.
+- [x] Checks pass: 180 tests (4 PostgreSQL-only skipped), ruff, migrations. The full flow was run in the browser preview.
+- [ ] Run the tests on PostgreSQL, including the concurrent "last units" test (AT-12) and the trigger tests.
+- [ ] Owner and accountant decisions: see "Sprint 3 assumptions" in `findings.md`.
 
 ### Phase 5 — Sprint 4: sales and routes (not started)
 
