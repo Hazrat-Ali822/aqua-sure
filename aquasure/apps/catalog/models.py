@@ -150,6 +150,24 @@ class PackagingType(models.TextChoices):
     OTHER = "other", "Other"
 
 
+class ContainerType(TimeStampedModel):
+    """A returnable container, for example the 19-litre bottle (FR-043 to FR-046, ERD 4.8).
+
+    Customer holdings of each type are kept in the container ledger (``containers`` app),
+    separate from water stock (BR-008). Containers are counted, not serialised.
+    """
+
+    code = CodeField()
+    name = models.CharField(max_length=80, help_text="For example 19 L bottle.")
+    active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self) -> str:
+        return f"{self.name} ({self.code})"
+
+
 class ProductVariant(TimeStampedModel):
     """A sellable size/packaging of a product (FR-006, FR-007). Sizes are data, never hardcoded."""
 
@@ -166,6 +184,14 @@ class ProductVariant(TimeStampedModel):
     is_returnable = models.BooleanField(
         "returnable container", default=False, help_text="Customers return the empty container for reuse."
     )
+    container_type = models.ForeignKey(
+        ContainerType,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="variants",
+        help_text="The returnable container this size is filled in. Required for returnable sizes.",
+    )
     min_stock = models.DecimalField(
         "minimum stock", **QUANTITY, default=Decimal("0"), validators=NON_NEGATIVE
     )
@@ -180,11 +206,21 @@ class ProductVariant(TimeStampedModel):
             models.CheckConstraint(
                 condition=Q(min_stock__gte=0), name="catalog_variant_min_stock_non_negative"
             ),
+            models.CheckConstraint(
+                condition=Q(container_type__isnull=True) | Q(is_returnable=True),
+                name="catalog_variant_container_only_if_returnable",
+            ),
         ]
 
     def __str__(self) -> str:
         size = f"{plain_number(self.capacity_value)} {self.capacity_unit.symbol}"
         return f"{self.product.name} {size} ({self.sku})"
+
+    def clean(self):
+        if self.is_returnable and not self.container_type_id:
+            raise ValidationError({"container_type": "Choose the container type of a returnable size."})
+        if self.container_type_id and not self.is_returnable:
+            raise ValidationError({"container_type": "Only returnable sizes have a container type."})
 
 
 class PriceType(models.TextChoices):

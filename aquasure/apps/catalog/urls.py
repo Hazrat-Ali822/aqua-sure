@@ -20,4 +20,11 @@ urlpatterns = [
     path("unit-conversions/", views.ConversionListView.as_view(), name="conversion_list"),
     path("unit-conversions/new/", views.ConversionCreateView.as_view(), name="conversion_create"),
     path("unit-conversions/<int:pk>/edit/", views.ConversionUpdateView.as_view(), name="conversion_update"),
+    path("container-types/", views.ContainerTypeListView.as_view(), name="container_type_list"),
+    path("container-types/new/", views.ContainerTypeCreateView.as_view(), name="container_type_create"),
+    path(
+        "container-types/<int:pk>/edit/",
+        views.ContainerTypeUpdateView.as_view(),
+        name="container_type_update",
+    ),
 ]

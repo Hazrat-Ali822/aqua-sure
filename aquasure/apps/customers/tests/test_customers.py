@@ -13,6 +13,7 @@ def customer_post(addresses, *, initial=0, **overrides):
         "customer_code": "c-100",
         "name": "Test Clinic",
         "customer_type": "business",
+        "price_type": "retail",
         "phone": "0300 1234567",
         "email": "",
         "credit_limit": "5000.00",

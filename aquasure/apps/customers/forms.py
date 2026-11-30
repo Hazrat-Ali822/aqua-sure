@@ -15,6 +15,7 @@ class CustomerForm(MasterDataForm):
             "customer_code",
             "name",
             "customer_type",
+            "price_type",
             "phone",
             "email",
             "credit_limit",

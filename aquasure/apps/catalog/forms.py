@@ -7,7 +7,15 @@ from django.utils import timezone
 
 from apps.core.forms import MasterDataForm
 
-from .models import Product, ProductCategory, ProductPrice, ProductVariant, Unit, UnitConversion
+from .models import (
+    ContainerType,
+    Product,
+    ProductCategory,
+    ProductPrice,
+    ProductVariant,
+    Unit,
+    UnitConversion,
+)
 
 
 class UnitForm(MasterDataForm):
@@ -25,6 +33,12 @@ class UnitConversionForm(MasterDataForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.limit_to_active("from_unit", "to_unit")
+
+
+class ContainerTypeForm(MasterDataForm):
+    class Meta:
+        model = ContainerType
+        fields = ["code", "name", "active"]
 
 
 class ProductCategoryForm(MasterDataForm):
@@ -61,12 +75,13 @@ class VariantForm(MasterDataForm):
             "packaging_type",
             "min_stock",
             "is_returnable",
+            "container_type",
             "active",
         ]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.limit_to_active("capacity_unit")
+        self.limit_to_active("capacity_unit", "container_type")
 
     def clean_barcode(self):
         # Store "no barcode" as NULL so the unique constraint allows many variants without one.

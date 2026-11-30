@@ -13,6 +13,7 @@ from apps.core.crud import (
 )
 
 from .forms import (
+    ContainerTypeForm,
     ProductCategoryForm,
     ProductForm,
     ProductPriceForm,
@@ -20,12 +21,22 @@ from .forms import (
     UnitForm,
     VariantFormSet,
 )
-from .models import PriceType, Product, ProductCategory, ProductPrice, ProductVariant, Unit, UnitConversion
+from .models import (
+    ContainerType,
+    PriceType,
+    Product,
+    ProductCategory,
+    ProductPrice,
+    ProductVariant,
+    Unit,
+    UnitConversion,
+)
 
 SETTINGS_LINKS = (
     ("Categories", "catalog:category_list", "catalog.view_productcategory"),
     ("Units", "catalog:unit_list", "catalog.view_unit"),
     ("Unit conversions", "catalog:conversion_list", "catalog.view_unitconversion"),
+    ("Container types", "catalog:container_type_list", "catalog.view_containertype"),
 )
 
 
@@ -107,6 +118,32 @@ class CategoryCreateView(CategoryViewMixin, RecordCreateView):
 
 
 class CategoryUpdateView(CategoryViewMixin, RecordUpdateView):
+    pass
+
+
+# ---- Returnable container types ---------------------------------------------
+
+
+class ContainerTypeViewMixin(CatalogViewMixin):
+    model = ContainerType
+    form_class = ContainerTypeForm
+    url_prefix = "container_type"
+
+
+class ContainerTypeListView(ContainerTypeViewMixin, RecordListView):
+    description = (
+        "Returnable containers such as the 19 L bottle. Each returnable size names its container type."
+    )
+    columns = (Column("Code", "code"), Column("Name", "name"), Column("Active", "active"))
+    search_fields = ("code", "name")
+    filters = (ACTIVE_FILTER,)
+
+
+class ContainerTypeCreateView(ContainerTypeViewMixin, RecordCreateView):
+    pass
+
+
+class ContainerTypeUpdateView(ContainerTypeViewMixin, RecordUpdateView):
     pass
 
 
