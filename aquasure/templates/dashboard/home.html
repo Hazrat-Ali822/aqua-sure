@@ -1,0 +1,37 @@
+{% extends "app/shell.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Welcome, {{ user.first_name|default:user.get_username }}</h1>
+    <p>{% now "l, j F Y" %}</p>
+  </div>
+</div>
+
+{% if tiles %}
+<div class="tile-grid">
+  {% for tile in tiles %}
+  <a class="tile" href="{% url tile.url_name %}">
+    <span class="tile-value">{{ tile.value }}</span>
+    <span class="tile-label">{{ tile.label }}</span>
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+
+<section class="panel" aria-labelledby="access-title">
+  <h2 id="access-title">Your access</h2>
+  {% if roles %}
+  <p>You can use the modules assigned to these roles:</p>
+  <ul class="chip-list">
+    {% for role in roles %}<li class="chip">{{ role }}</li>{% endfor %}
+  </ul>
+  {% elif user.is_superuser %}
+  <p>You are a system administrator with full access.</p>
+  {% else %}
+  <p>No role is assigned to your account yet. Ask an administrator to assign one.</p>
+  {% endif %}
+</section>
+{% endblock %}

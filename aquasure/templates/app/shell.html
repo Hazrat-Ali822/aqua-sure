@@ -1,0 +1,46 @@
+{% extends "app/base.html" %}
+
+{% block body %}
+{% with ns=request.resolver_match.namespace %}
+<div class="app-shell">
+  <aside class="app-sidebar" aria-label="Application">
+    <a class="brand" href="{% url 'dashboard:home' %}" aria-label="AQUA SURE dashboard">
+      {% include "website/_logo_mark.html" %}
+      <span class="brand-name">AQUA<span> SURE</span></span>
+    </a>
+    <nav aria-label="Modules">
+      <ul class="app-nav">
+        <li><a href="{% url 'dashboard:home' %}"{% if ns == "dashboard" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="grid" %}Dashboard</a></li>
+        {% if perms.website.view_enquiry %}
+        <li><a href="{% url 'website_staff:enquiry_list' %}"{% if ns == "website_staff" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="inbox" %}Website enquiries</a></li>
+        {% endif %}
+        {% if perms.audit.view_auditevent %}
+        <li><a href="{% url 'audit:event_list' %}"{% if ns == "audit" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="list" %}Audit log</a></li>
+        {% endif %}
+        {% if user.is_staff %}
+        <li class="app-nav-label">Administration</li>
+        <li><a href="{% url 'admin:index' %}">{% include "website/_icon.html" with name="user" %}Users and settings</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+    <div class="app-sidebar-foot">
+      <div class="app-user">
+        <strong>{{ user.get_full_name|default:user.get_username }}</strong>
+        <span>{{ user.get_username }}</span>
+      </div>
+      <a class="link-button" href="{% url 'accounts:password_change' %}">{% include "website/_icon.html" with name="key" %}Change password</a>
+      <form method="post" action="{% url 'accounts:logout' %}">
+        {% csrf_token %}
+        <button class="link-button" type="submit">{% include "website/_icon.html" with name="logout" %}Sign out</button>
+      </form>
+    </div>
+  </aside>
+  <main class="app-main" id="main" tabindex="-1">
+    {% if messages %}
+      {% for message in messages %}<div class="alert alert-success" role="status">{{ message }}</div>{% endfor %}
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% endwith %}
+{% endblock %}
