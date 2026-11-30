@@ -1,0 +1,106 @@
+"""Read-only detail pages and state-changing actions for posted business documents.
+
+Actions (approve, cancel, reverse) are POST-only, permission-checked on the server, and call a
+service function that enforces the business rules inside a transaction.
+"""
+
+from dataclasses import dataclass, field
+
+from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+from django.http import HttpResponseRedirect
+from django.shortcuts import get_object_or_404
+from django.urls import reverse
+from django.views import View
+from django.views.generic import DetailView
+
+REASON_MAX_LENGTH = 500
+
+
+@dataclass
+class Action:
+    label: str
+    url: str
+    method: str = "post"
+    style: str = "primary"
+    needs_reason: bool = False
+    reason_label: str = "Reason"
+
+
+@dataclass
+class Section:
+    title: str
+    headers: list[str]
+    rows: list[list] = field(default_factory=list)
+    empty: str = "Nothing to show."
+    footer: list | None = None
+    numeric_from: int | None = None  # index of the first right-aligned (numeric) column
+
+
+class DocumentDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):
+    template_name = "documents/detail.html"
+    nav_key = ""
+    list_url_name = ""
+
+    def get_permission_required(self):
+        opts = self.model._meta
+        return (f"{opts.app_label}.view_{opts.model_name}",)
+
+    def document_fields(self) -> list[tuple[str, object]]:
+        return []
+
+    def document_sections(self) -> list[Section]:
+        return []
+
+    def document_actions(self) -> list[Action]:
+        return []
+
+    def status(self) -> tuple[str, str]:
+        """(label, tone) where tone is ok, warn, muted or danger."""
+        return "", "muted"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        status_label, status_tone = self.status()
+        context.update(
+            {
+                "nav_key": self.nav_key,
+                "list_url": reverse(self.list_url_name),
+                "verbose_name_plural": self.model._meta.verbose_name_plural,
+                "heading": str(self.object),
+                "status_label": status_label,
+                "status_tone": status_tone,
+                "fields": self.document_fields(),
+                "sections": self.document_sections(),
+                "actions": self.document_actions(),
+            }
+        )
+        return context
+
+
+class DocumentActionView(LoginRequiredMixin, PermissionRequiredMixin, View):
+    """POST-only action on one document. Subclasses implement ``perform``."""
+
+    http_method_names = ["post"]
+    model = None
+    permission_required = ""
+    errors: tuple[type[Exception], ...] = ()
+    success_message = ""
+    detail_url_name = ""
+
+    def post(self, request, pk):
+        document = get_object_or_404(self.model, pk=pk)
+        reason = request.POST.get("reason", "").strip()[:REASON_MAX_LENGTH]
+        try:
+            result = self.perform(document, reason)
+        except self.errors as exc:
+            messages.error(request, str(exc))
+            return HttpResponseRedirect(reverse(self.detail_url_name, args=[document.pk]))
+        messages.success(request, self.success_message.format(document=result or document))
+        return HttpResponseRedirect(self.success_url(result or document))
+
+    def perform(self, document, reason: str):
+        raise NotImplementedError
+
+    def success_url(self, document) -> str:
+        return reverse(self.detail_url_name, args=[document.pk])

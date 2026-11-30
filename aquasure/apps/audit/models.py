@@ -30,6 +30,10 @@ class AuditEvent(models.Model):
         ROLES_SYNCED = "rbac.roles_synced", "Roles synchronised"
         RECORD_CREATED = "record.created", "Record created"
         RECORD_UPDATED = "record.updated", "Record updated"
+        RECORD_APPROVED = "record.approved", "Record approved"
+        RECORD_CANCELLED = "record.cancelled", "Record cancelled"
+        RECORD_POSTED = "record.posted", "Document posted"
+        RECORD_REVERSED = "record.reversed", "Document reversed"
 
     occurred_at = models.DateTimeField(default=timezone.now, db_index=True, editable=False)
     actor = models.ForeignKey(

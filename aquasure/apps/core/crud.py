@@ -130,6 +130,11 @@ class RecordListView(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMixi
     filters: tuple[ListFilter, ...] = ()
     # (label, url name, permission) shown as header buttons, e.g. links to lookup tables.
     related_links: tuple[tuple[str, str, str], ...] = ()
+    # Documents (orders, batches, movements) open a detail page instead of an edit form.
+    row_opens_detail = False
+    # False where records are created from another screen (receipts from an order).
+    create_allowed = True
+    add_label = ""
 
     def get_permission_required(self):
         return (self.permission_name("view"),)
@@ -151,28 +156,43 @@ class RecordListView(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMixi
             queryset = list_filter.apply(queryset, self.request.GET)
         return queryset
 
+    def row_link(self, obj, can_change: bool) -> tuple[str, str]:
+        """(label, url) for the link at the end of each row; documents open their detail page."""
+        if self.row_opens_detail:
+            return "Open", reverse(self.url_name("detail"), args=[obj.pk])
+        if can_change:
+            return "Edit", reverse(self.url_name("update"), args=[obj.pk])
+        return "", ""
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         user = self.request.user
         can_change = user.has_perm(self.permission_name("change"))
+        can_add = user.has_perm(self.permission_name("add")) and self.create_allowed
+        rows = []
+        for obj in context["object_list"]:
+            link_label, link_url = self.row_link(obj, can_change)
+            rows.append(
+                {
+                    "object": obj,
+                    "cells": [column.value(obj) for column in self.columns],
+                    "link_label": link_label,
+                    "link_url": link_url,
+                }
+            )
+        has_links = self.row_opens_detail or can_change
         context.update(self.base_context())
         context.update(
             {
                 "title": self.title or self.model._meta.verbose_name_plural.capitalize(),
                 "description": self.description,
                 "column_labels": [column.label for column in self.columns],
-                "column_count": len(self.columns) + (1 if can_change else 0),
-                "rows": [
-                    {
-                        "object": obj,
-                        "cells": [column.value(obj) for column in self.columns],
-                        "edit_url": reverse(self.url_name("update"), args=[obj.pk]) if can_change else "",
-                    }
-                    for obj in context["object_list"]
-                ],
-                "can_add": user.has_perm(self.permission_name("add")),
-                "can_change": can_change,
-                "create_url": reverse(self.url_name("create")),
+                "column_count": len(self.columns) + (1 if has_links else 0),
+                "rows": rows,
+                "has_links": has_links,
+                "can_add": can_add,
+                "add_label": self.add_label or f"Add {self.model._meta.verbose_name}",
+                "create_url": reverse(self.url_name("create")) if can_add else "",
                 "query": self.search_query(),
                 "has_search": bool(self.search_fields),
                 "filter_controls": [
@@ -213,6 +233,7 @@ class RecordFormMixin(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMix
     formset_class = None
     formset_title = ""
     formset_item_name = "item"
+    formset_hint = ""
     permission_action = ""
     audit_action = ""
 
@@ -234,6 +255,9 @@ class RecordFormMixin(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMix
             {
                 "formset_title": self.formset_title,
                 "formset_item_name": self.formset_item_name,
+                "formset_hint": self.formset_hint
+                or f"To add more {self.formset_item_name}s, save and edit again; "
+                "one blank row is offered each time.",
                 "heading": self.heading(),
                 "form_note": self.form_note(context["form"]),
             }
@@ -248,6 +272,8 @@ class RecordFormMixin(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMix
 
     def post(self, request, *args, **kwargs):
         self.object = self.load_object()
+        if self.object is not None and not self.can_edit(self.object):
+            return self.locked_response()
         form = self.get_form()
         self.before = snapshot(self.object, form.fields) if self.object is not None else {}
         formset = self.get_formset()
@@ -258,6 +284,25 @@ class RecordFormMixin(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMix
     def load_object(self):
         return None
 
+    def can_edit(self, obj) -> bool:
+        """Override for documents that become read-only, for example after approval."""
+        return True
+
+    def locked_response(self):
+        messages.error(self.request, f"“{self.object}” can no longer be edited.")
+        return HttpResponseRedirect(self.get_success_url())
+
+    def prepare_instance(self, instance) -> None:
+        """Hook run inside the save transaction before the main record is saved."""
+
+    def after_save(self, formset) -> None:
+        """Hook run inside the save transaction after the record and its rows are saved."""
+
+    def get_success_url(self) -> str:
+        if self.object is not None and getattr(self, "success_to_detail", False):
+            return reverse(self.url_name("detail"), args=[self.object.pk])
+        return reverse(self.url_name("list"))
+
     def render_invalid(self, form, formset):
         return self.render_to_response(self.get_context_data(form=form, formset=formset), status=400)
 
@@ -265,6 +310,7 @@ class RecordFormMixin(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMix
         creating = self.object is None
         try:
             with transaction.atomic():
+                self.prepare_instance(form.instance)
                 self.object = form.save()
                 details = {}
                 if formset is not None:
@@ -273,7 +319,9 @@ class RecordFormMixin(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMix
                     details["items"] = {
                         "added": len(formset.new_objects),
                         "changed": len(formset.changed_objects),
+                        "removed": len(formset.deleted_objects),
                     }
+                self.after_save(formset)
                 if not creating:
                     after = snapshot(self.object, form.fields)
                     details["changes"] = {
@@ -298,7 +346,7 @@ class RecordFormMixin(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMix
         verb = "added" if creating else "updated"
         label = self.model._meta.verbose_name.capitalize()
         messages.success(self.request, f"{label} “{self.object}” {verb}.")
-        return HttpResponseRedirect(reverse(self.url_name("list")))
+        return HttpResponseRedirect(self.get_success_url())
 
 
 class RecordCreateView(RecordFormMixin, CreateView):
@@ -315,6 +363,12 @@ class RecordUpdateView(RecordFormMixin, UpdateView):
 
     def load_object(self):
         return self.get_object()
+
+    def get(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        if not self.can_edit(self.object):
+            return self.locked_response()
+        return self.render_to_response(self.get_context_data())
 
     def heading(self) -> str:
         return f"Edit {self.model._meta.verbose_name}: {self.object}"

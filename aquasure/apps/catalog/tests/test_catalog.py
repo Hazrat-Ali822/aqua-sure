@@ -79,7 +79,7 @@ class ProductViewTests(CatalogFixtures, TestCase):
         self.assertEqual(variant.sku, "TP-1-5L")
         self.assertIsNone(variant.barcode)
         event = AuditEvent.objects.get(action=AuditEvent.Action.RECORD_CREATED, object_type="catalog.product")
-        self.assertEqual(event.details["items"], {"added": 1, "changed": 0})
+        self.assertEqual(event.details["items"], {"added": 1, "changed": 0, "removed": 0})
 
     def test_product_codes_are_unique_case_insensitively(self):
         response = self.post_product(code="water")

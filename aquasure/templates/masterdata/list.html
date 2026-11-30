@@ -10,7 +10,7 @@
   </div>
   <div class="header-actions">
     {% for link in related_links %}<a class="btn btn-outline btn-sm" href="{{ link.url }}">{{ link.label }}</a>{% endfor %}
-    {% if can_add %}<a class="btn btn-primary btn-sm" href="{{ create_url }}">Add {{ verbose_name }}</a>{% endif %}
+    {% if can_add %}<a class="btn btn-primary btn-sm" href="{{ create_url }}">{{ add_label }}</a>{% endif %}
   </div>
 </div>
 
@@ -36,19 +36,21 @@
 </form>
 {% endif %}
 
+{% if summary %}<p class="list-summary">{{ summary }}</p>{% endif %}
+
 <div class="table-wrap">
   <table class="data-table">
     <thead>
       <tr>
         {% for label in column_labels %}<th scope="col">{{ label }}</th>{% endfor %}
-        {% if can_change %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}
+        {% if has_links %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}
       </tr>
     </thead>
     <tbody>
       {% for row in rows %}
       <tr>
         {% for cell in row.cells %}<td>{{ cell }}</td>{% endfor %}
-        {% if can_change %}<td class="nowrap"><a href="{{ row.edit_url }}">Edit<span class="visually-hidden"> {{ row.object }}</span></a></td>{% endif %}
+        {% if has_links %}<td class="nowrap">{% if row.link_url %}<a href="{{ row.link_url }}">{{ row.link_label }}<span class="visually-hidden"> {{ row.object }}</span></a>{% endif %}</td>{% endif %}
       </tr>
       {% empty %}
       <tr><td colspan="{{ column_count }}"><div class="empty-state">No {{ verbose_name_plural }} found.</div></td></tr>

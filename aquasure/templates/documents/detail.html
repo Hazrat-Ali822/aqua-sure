@@ -1,0 +1,75 @@
+{% extends "app/shell.html" %}
+
+{% block title %}{{ heading }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <p class="breadcrumb"><a href="{{ list_url }}">{{ verbose_name_plural|capfirst }}</a></p>
+    <h1>{{ heading }} {% if status_label %}<span class="status status-{{ status_tone }}">{{ status_label }}</span>{% endif %}</h1>
+  </div>
+  {% if actions %}
+  <div class="header-actions">
+    {% for action in actions %}
+      {% if action.method == "get" %}
+      <a class="btn btn-{{ action.style }} btn-sm" href="{{ action.url }}">{{ action.label }}</a>
+      {% elif not action.needs_reason %}
+      <form method="post" action="{{ action.url }}">
+        {% csrf_token %}
+        <button class="btn btn-{{ action.style }} btn-sm" type="submit">{{ action.label }}</button>
+      </form>
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+
+{% for action in actions %}{% if action.needs_reason %}
+<details class="panel action-panel">
+  <summary>{{ action.label }}</summary>
+  <form method="post" action="{{ action.url }}" class="stack">
+    {% csrf_token %}
+    <div class="field">
+      <label for="reason-{{ forloop.counter }}">{{ action.reason_label }} *</label>
+      <textarea id="reason-{{ forloop.counter }}" name="reason" rows="2" maxlength="500" required></textarea>
+    </div>
+    <div><button class="btn btn-{{ action.style }} btn-sm" type="submit">{{ action.label }}</button></div>
+  </form>
+</details>
+{% endif %}{% endfor %}
+
+{% if fields %}
+<section class="panel" aria-label="Details">
+  <dl class="detail-grid">
+    {% for label, value in fields %}
+    <div><dt>{{ label }}</dt><dd>{% if value.url %}<a href="{{ value.url }}">{{ value.text }}</a>{% else %}{{ value|default:"—" }}{% endif %}</dd></div>
+    {% endfor %}
+  </dl>
+</section>
+{% endif %}
+
+{% for section in sections %}
+<section class="detail-section" aria-labelledby="section-{{ forloop.counter }}">
+  <h2 id="section-{{ forloop.counter }}">{{ section.title }}</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>{% for header in section.headers %}<th scope="col"{% if section.numeric_from is not None and forloop.counter0 >= section.numeric_from %} class="num"{% endif %}>{{ header }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+        {% for row in section.rows %}
+        <tr>{% for cell in row %}<td{% if section.numeric_from is not None and forloop.counter0 >= section.numeric_from %} class="num"{% endif %}>{% if cell.url %}<a href="{{ cell.url }}">{{ cell.text }}</a>{% else %}{{ cell }}{% endif %}</td>{% endfor %}</tr>
+        {% empty %}
+        <tr><td colspan="{{ section.headers|length }}"><div class="empty-state">{{ section.empty }}</div></td></tr>
+        {% endfor %}
+      </tbody>
+      {% if section.footer %}
+      <tfoot>
+        <tr>{% for cell in section.footer %}<td{% if section.numeric_from is not None and forloop.counter0 >= section.numeric_from %} class="num"{% endif %}>{{ cell }}</td>{% endfor %}</tr>
+      </tfoot>
+      {% endif %}
+    </table>
+  </div>
+</section>
+{% endfor %}
+{% endblock %}

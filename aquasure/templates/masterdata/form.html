@@ -41,7 +41,7 @@
       </div>
     </fieldset>
     {% endfor %}
-    <p class="form-hint">To add more {{ formset_item_name }}s, save and edit again; one blank row is offered each time.</p>
+    {% if formset_hint %}<p class="form-hint">{{ formset_hint }}</p>{% endif %}
   </section>
   {% endif %}
 

@@ -395,8 +395,26 @@ body.app {
   white-space: nowrap;
 }
 
-.data-table tr:last-child td {
+.data-table tr:last-child td,
+.data-table tr:last-child th {
   border-bottom: 0;
+}
+
+/* Row headings inside the table body read as normal text, not column labels. */
+.data-table tbody th {
+  background: transparent;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: normal;
+  color: var(--ocean);
+}
+
+.list-summary {
+  margin-bottom: 12px;
+  font-weight: 600;
+  color: var(--ocean);
 }
 
 .nowrap {
@@ -536,4 +554,124 @@ body.app {
 .form-hint {
   font-size: 0.875rem;
   color: var(--slate-muted);
+}
+
+/* ---------- Documents ---------- */
+
+.status {
+  display: inline-flex;
+  margin-left: 8px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.status-ok {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.status-warn {
+  background: #fff4e0;
+  color: #8a5300;
+}
+
+.status-danger {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.status-muted {
+  background: var(--ice);
+  color: var(--slate-muted);
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 18px 24px;
+  margin: 0;
+}
+
+.detail-grid dt {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--slate-muted);
+}
+
+.detail-grid dd {
+  margin: 4px 0 0;
+  font-weight: 600;
+  color: var(--ocean);
+  overflow-wrap: anywhere;
+}
+
+.detail-section {
+  margin-top: 28px;
+}
+
+.detail-section h2 {
+  margin-bottom: 12px;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.data-table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.data-table tfoot td {
+  border-top: 2px solid var(--line);
+  font-weight: 700;
+  color: var(--ocean);
+}
+
+.action-panel {
+  margin-bottom: 20px;
+}
+
+.action-panel summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--ocean);
+}
+
+.action-panel form {
+  margin-top: 16px;
+  max-width: 560px;
+}
+
+.btn-danger {
+  background: var(--danger);
+  color: var(--white);
+}
+
+.btn-danger:hover {
+  background: #8c1d17;
+  color: var(--white);
+}
+
+.line-table input {
+  width: 100%;
+  min-width: 90px;
+  min-height: 40px;
+  padding: 0.45rem 0.6rem;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  text-align: right;
+}
+
+.line-table input:focus {
+  outline: none;
+  border-color: var(--aqua);
+  box-shadow: 0 0 0 4px rgba(7, 150, 199, 0.15);
+}
+
+.line-table [aria-invalid="true"] {
+  border-color: var(--danger);
 }
