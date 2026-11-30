@@ -17,7 +17,23 @@
         {% if perms.audit.view_auditevent %}
         <li><a href="{% url 'audit:event_list' %}"{% if ns == "audit" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="list" %}Audit log</a></li>
         {% endif %}
-        {% if perms.catalog or perms.materials or perms.suppliers or perms.customers or perms.employees or perms.delivery or perms.inventory %}
+        {% if perms.purchases.view_purchaseorder or perms.purchases.view_purchasereceipt %}
+        <li class="app-nav-label">Purchasing</li>
+        {% if perms.purchases.view_purchaseorder %}<li><a href="{% url 'purchases:purchase_list' %}"{% if nav_key == "purchase_orders" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="clipboard" %}Purchase orders</a></li>{% endif %}
+        {% if perms.purchases.view_purchasereceipt %}<li><a href="{% url 'purchases:receipt_list' %}"{% if nav_key == "receipts" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="inbox" %}Goods receipts</a></li>{% endif %}
+        {% endif %}
+        {% if perms.production %}
+        <li class="app-nav-label">Production</li>
+        {% if perms.production.view_productionbatch %}<li><a href="{% url 'production:batch_list' %}"{% if nav_key == "batches" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="sparkle" %}Batches</a></li>{% endif %}
+        {% if perms.production.view_recipe %}<li><a href="{% url 'production:recipe_list' %}"{% if nav_key == "recipes" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="list" %}Recipes</a></li>{% endif %}
+        {% if perms.production.view_qualityparameter %}<li><a href="{% url 'production:parameter_list' %}"{% if nav_key == "quality" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="shield" %}Quality parameters</a></li>{% endif %}
+        {% endif %}
+        {% if perms.inventory.view_stockbalance or perms.inventory.view_stockmovement %}
+        <li class="app-nav-label">Inventory</li>
+        {% if perms.inventory.view_stockbalance %}<li><a href="{% url 'inventory:balance_list' %}"{% if nav_key == "stock" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="layers" %}Stock on hand</a></li>{% endif %}
+        {% if perms.inventory.view_stockmovement %}<li><a href="{% url 'inventory:movement_list' %}"{% if nav_key == "movements" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="exchange" %}Stock movements</a></li>{% endif %}
+        {% endif %}
+        {% if perms.catalog or perms.materials or perms.suppliers or perms.customers or perms.employees or perms.delivery or perms.inventory.view_warehouse %}
         <li class="app-nav-label">Master data</li>
         {% if perms.catalog.view_product %}<li><a href="{% url 'catalog:product_list' %}"{% if nav_key == "products" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="layers" %}Products</a></li>{% endif %}
         {% if perms.catalog.view_productprice %}<li><a href="{% url 'catalog:price_list' %}"{% if nav_key == "prices" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="tag" %}Prices</a></li>{% endif %}

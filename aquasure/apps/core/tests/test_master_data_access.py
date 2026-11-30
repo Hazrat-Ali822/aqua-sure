@@ -75,6 +75,35 @@ class MasterDataAccessTests(TestCase):
                 self.client.force_login(make_user(f"user{index}", role))
                 self.assertEqual(self.client.get(reverse(url_name)).status_code, expected)
 
+    def test_sprint_three_screens_are_permission_checked(self):
+        lists = (
+            "purchases:purchase_list",
+            "purchases:receipt_list",
+            "production:batch_list",
+            "production:recipe_list",
+            "production:parameter_list",
+            "inventory:balance_list",
+            "inventory:movement_list",
+        )
+        creates = (
+            "purchases:purchase_create",
+            "production:batch_create",
+            "production:recipe_create",
+            "production:parameter_create",
+            "inventory:adjustment_create",
+        )
+        self.client.force_login(make_user("nobody"))
+        for name in lists + creates:
+            with self.subTest(user="nobody", url=name):
+                self.assertEqual(self.client.get(reverse(name)).status_code, 403)
+        self.client.force_login(make_user("auditor", roles.AUDITOR))
+        for name in lists:
+            with self.subTest(user="auditor", url=name):
+                self.assertEqual(self.client.get(reverse(name)).status_code, 200)
+        for name in creates:
+            with self.subTest(user="auditor", url=name):
+                self.assertEqual(self.client.get(reverse(name)).status_code, 403)
+
     def test_sidebar_shows_only_permitted_master_data(self):
         self.client.force_login(make_user("sales", roles.SALES_OFFICER))
         response = self.client.get(reverse("dashboard:home"))

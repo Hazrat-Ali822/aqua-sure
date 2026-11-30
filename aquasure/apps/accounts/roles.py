@@ -53,6 +53,18 @@ def manage(*models: str) -> tuple[str, ...]:
     return _permissions(("view", "add", "change"), models)
 
 
+# Sprint 3: purchasing, stock ledger and production.
+PURCHASE_ORDERS = ("purchases.purchaseorder",)
+RECIPES = ("production.recipe",)
+BATCHES = ("production.productionbatch",)
+QUALITY_PARAMETERS = ("production.qualityparameter",)
+VIEW_RECEIPTS = ("purchases.view_purchasereceipt",)
+POST_RECEIPTS = ("purchases.add_purchasereceipt",)
+VIEW_STOCK = ("inventory.view_stockbalance", "inventory.view_stockmovement")
+# Adjustments change stock value directly, so they stay with the owner until a count/approval
+# workflow exists.
+ADJUST_STOCK = ("inventory.add_stockmovement", "inventory.reverse_stockmovement")
+
 ROLE_PERMISSIONS: dict[str, tuple[str, ...]] = {
     OWNER_ADMIN: (
         "accounts.view_user",
@@ -64,10 +76,31 @@ ROLE_PERMISSIONS: dict[str, tuple[str, ...]] = {
         "website.change_enquiry",
         # Selling prices are set by the owner only.
         *manage(*ALL_MASTER_DATA),
+        *manage(*PURCHASE_ORDERS, *RECIPES, *BATCHES, *QUALITY_PARAMETERS),
+        "purchases.approve_purchaseorder",
+        "production.approve_recipe",
+        *VIEW_RECEIPTS,
+        *POST_RECEIPTS,
+        *VIEW_STOCK,
+        *ADJUST_STOCK,
     ),
-    PRODUCTION_SUPERVISOR: view(*CATALOG, *MATERIALS, *WAREHOUSES),
-    STOREKEEPER: view(*CATALOG, *MATERIALS, *WAREHOUSES, *VEHICLES),
-    PURCHASING_OFFICER: (*manage(*SUPPLIERS, *MATERIALS), *view(*CATALOG)),
+    PRODUCTION_SUPERVISOR: (
+        *view(*CATALOG, *MATERIALS, *WAREHOUSES, *QUALITY_PARAMETERS),
+        *manage(*RECIPES, *BATCHES),
+        *VIEW_STOCK,
+    ),
+    STOREKEEPER: (
+        *view(*CATALOG, *MATERIALS, *WAREHOUSES, *VEHICLES, *PURCHASE_ORDERS, *BATCHES),
+        *VIEW_RECEIPTS,
+        *POST_RECEIPTS,
+        *VIEW_STOCK,
+    ),
+    PURCHASING_OFFICER: (
+        *manage(*SUPPLIERS, *MATERIALS, *PURCHASE_ORDERS),
+        *view(*CATALOG),
+        *VIEW_RECEIPTS,
+        "inventory.view_stockbalance",
+    ),
     # Website enquiries are sales leads.
     SALES_OFFICER: (
         "website.view_enquiry",
@@ -77,7 +110,17 @@ ROLE_PERMISSIONS: dict[str, tuple[str, ...]] = {
     ),
     SALESMAN: view(*CUSTOMERS, *CATALOG, *PRICES),
     DRIVER: view(*CUSTOMERS, *VEHICLES),
-    ACCOUNTANT: view(*CUSTOMERS, *SUPPLIERS, *CATALOG, *PRICES),
+    ACCOUNTANT: (
+        *view(*CUSTOMERS, *SUPPLIERS, *CATALOG, *PRICES, *PURCHASE_ORDERS, *RECIPES, *BATCHES),
+        *VIEW_RECEIPTS,
+        *VIEW_STOCK,
+    ),
     HR_PAYROLL: manage(*EMPLOYEES),
-    AUDITOR: ("audit.view_auditevent", "website.view_enquiry", *view(*ALL_MASTER_DATA)),
+    AUDITOR: (
+        "audit.view_auditevent",
+        "website.view_enquiry",
+        *view(*ALL_MASTER_DATA, *PURCHASE_ORDERS, *RECIPES, *BATCHES, *QUALITY_PARAMETERS),
+        *VIEW_RECEIPTS,
+        *VIEW_STOCK,
+    ),
 }
