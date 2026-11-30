@@ -1,0 +1,35 @@
+{% extends "app/base.html" %}
+
+{% block title %}Sign in{% endblock %}
+
+{% block body %}
+<div class="auth-layout">
+  <section class="auth-brand" aria-label="AQUA SURE">
+    <a class="brand" href="{% url 'website:home' %}" aria-label="AQUA SURE website">
+      {% include "website/_logo_mark.html" %}
+      <span class="brand-name">AQUA<span> SURE</span></span>
+    </a>
+    <div>
+      <h1>Business management system</h1>
+      <p>Production, stock, routes, sales, and accounts in one place.</p>
+    </div>
+    <p><a href="{% url 'website:home' %}">Back to the website</a></p>
+  </section>
+  <main class="auth-main" id="main" tabindex="-1">
+    <div class="auth-card">
+      <h2>Sign in</h2>
+      <p>Use the account your administrator created for you.</p>
+      {% if form.non_field_errors %}
+      <div class="alert alert-error" role="alert">{% for error in form.non_field_errors %}{{ error }}{% endfor %}</div>
+      {% endif %}
+      <form method="post" action="{% url 'accounts:login' %}" class="stack" novalidate>
+        {% csrf_token %}
+        {% include "website/_field.html" with field=form.username %}
+        {% include "website/_field.html" with field=form.password %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+      </form>
+    </div>
+  </main>
+</div>
+{% endblock %}

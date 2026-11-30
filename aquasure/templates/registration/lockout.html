@@ -1,0 +1,24 @@
+{% extends "app/base.html" %}
+
+{% block title %}Sign-in locked{% endblock %}
+
+{% block body %}
+<div class="auth-layout">
+  <section class="auth-brand" aria-label="AQUA SURE">
+    <a class="brand" href="{% url 'website:home' %}" aria-label="AQUA SURE website">
+      {% include "website/_logo_mark.html" %}
+      <span class="brand-name">AQUA<span> SURE</span></span>
+    </a>
+    <div>
+      <h1>Business management system</h1>
+    </div>
+    <p><a href="{% url 'website:home' %}">Back to the website</a></p>
+  </section>
+  <main class="auth-main" id="main" tabindex="-1">
+    <div class="auth-card">
+      <h2>Too many sign-in attempts</h2>
+      <p>For your security, sign-in for this account is paused for 15 minutes. Please try again later, or ask your administrator to reset your access.</p>
+    </div>
+  </main>
+</div>
+{% endblock %}
