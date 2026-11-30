@@ -1,0 +1,465 @@
+from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+from django.db.models import Q
+from django.http import HttpResponseRedirect
+from django.shortcuts import get_object_or_404
+from django.urls import reverse
+from django.utils import timezone
+from django.views.generic import TemplateView
+
+from apps.core.crud import (
+    ACTIVE_FILTER,
+    Column,
+    ListFilter,
+    RecordCreateView,
+    RecordListView,
+    RecordUpdateView,
+    money,
+    quantity,
+)
+from apps.core.documents import Action, DocumentActionView, DocumentDetailView, Section
+from apps.inventory.services import available_quantity
+
+from .forms import BatchForm, CompleteBatchForm, QualityParameterForm, RecipeForm, RecipeItemFormSet
+from .models import BatchStatus, ProductionBatch, QualityParameter, Recipe, RecipeStatus
+from .services import (
+    CheckEntry,
+    ProductionError,
+    approve_recipe,
+    assign_recipe_version,
+    cancel_batch,
+    complete_batch,
+    new_recipe_version,
+    plan_batch,
+)
+
+
+def link(text, url):
+    return {"text": text, "url": url}
+
+
+def measurement(value) -> str:
+    if value is None:
+        return ""
+    text = format(value, "f")
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
+# ---- Quality parameters ------------------------------------------------------------------------------
+
+
+class ParameterViewMixin:
+    model = QualityParameter
+    form_class = QualityParameterForm
+    url_namespace = "production"
+    url_prefix = "parameter"
+    nav_key = "quality"
+
+
+class ParameterListView(ParameterViewMixin, RecordListView):
+    title = "Quality parameters"
+    description = (
+        "Limits must come from approved laboratory or regulatory requirements; leave them empty if unknown."
+    )
+    columns = (
+        Column("Code", "code"),
+        Column("Name", "name"),
+        Column("Unit", "unit"),
+        Column("Minimum", lambda p: measurement(p.min_value)),
+        Column("Maximum", lambda p: measurement(p.max_value)),
+        Column("Limit source", "limit_source"),
+        Column("Active", "active"),
+    )
+    search_fields = ("code", "name")
+    filters = (ACTIVE_FILTER,)
+
+
+class ParameterCreateView(ParameterViewMixin, RecordCreateView):
+    pass
+
+
+class ParameterUpdateView(ParameterViewMixin, RecordUpdateView):
+    pass
+
+
+# ---- Recipes ----------------------------------------------------------------------------------------------
+
+
+class RecipeViewMixin:
+    model = Recipe
+    form_class = RecipeForm
+    url_namespace = "production"
+    url_prefix = "recipe"
+    nav_key = "recipes"
+
+
+class RecipeListView(RecipeViewMixin, RecordListView):
+    title = "Recipes"
+    description = "Versioned bills of materials. Approved versions are locked; changes need a new version."
+    row_opens_detail = True
+    columns = (
+        Column("Recipe", lambda r: f"{r.recipe_code} v{r.version}"),
+        Column("Product", "product_variant"),
+        Column("Output", lambda r: quantity(r.output_qty)),
+        Column("Status", "get_status_display"),
+        Column("Effective from", "effective_from"),
+        Column("Effective to", "effective_to"),
+    )
+    search_fields = ("recipe_code", "product_variant__sku", "product_variant__product__name")
+    select_related = ("product_variant__product", "product_variant__capacity_unit")
+    filters = (
+        ListFilter(
+            name="status",
+            label="Status",
+            options=(("", "All"), *RecipeStatus.choices),
+            lookups={value: Q(status=value) for value in RecipeStatus.values},
+        ),
+    )
+
+
+class RecipeFormMixin(RecipeViewMixin):
+    formset_class = RecipeItemFormSet
+    formset_title = "Materials (quantities for the output above)"
+    formset_item_name = "material"
+    formset_hint = (
+        "Quantities are in each material's own unit. Leave unused rows empty; tick Delete to remove one."
+    )
+    success_to_detail = True
+
+
+class RecipeCreateView(RecipeFormMixin, RecordCreateView):
+    def prepare_instance(self, instance):
+        assign_recipe_version(instance)
+
+
+class RecipeUpdateView(RecipeFormMixin, RecordUpdateView):
+    def can_edit(self, obj):
+        return obj.is_editable
+
+
+class RecipeDetailView(DocumentDetailView):
+    model = Recipe
+    nav_key = "recipes"
+    list_url_name = "production:recipe_list"
+
+    def status(self):
+        return (
+            self.object.get_status_display(),
+            "ok" if self.object.status == RecipeStatus.APPROVED else "muted",
+        )
+
+    def document_fields(self):
+        recipe = self.object
+        return [
+            ("Product", str(recipe.product_variant)),
+            ("Output", quantity(recipe.output_qty)),
+            ("Effective from", f"{recipe.effective_from:%Y-%m-%d}"),
+            ("Effective to", f"{recipe.effective_to:%Y-%m-%d}" if recipe.effective_to else "Open-ended"),
+            (
+                "Approved by",
+                f"{recipe.approved_by} on {timezone.localtime(recipe.approved_at):%Y-%m-%d}"
+                if recipe.approved_by
+                else "",
+            ),
+            ("Notes", recipe.notes),
+        ]
+
+    def document_sections(self):
+        rows = [
+            [
+                str(item.raw_material),
+                f"{quantity(item.quantity_required)} {item.raw_material.unit.symbol}",
+                f"{measurement(item.wastage_percent)} %",
+            ]
+            for item in self.object.items.select_related("raw_material__unit")
+        ]
+        return [Section("Materials", ["Material", "Quantity", "Wastage allowance"], rows, numeric_from=1)]
+
+    def document_actions(self):
+        recipe, user, actions = self.object, self.request.user, []
+        if recipe.is_editable and user.has_perm("production.change_recipe"):
+            actions.append(
+                Action(
+                    "Edit",
+                    reverse("production:recipe_update", args=[recipe.pk]),
+                    method="get",
+                    style="outline",
+                )
+            )
+        if recipe.is_editable and user.has_perm("production.approve_recipe"):
+            actions.append(Action("Approve", reverse("production:recipe_approve", args=[recipe.pk])))
+        if recipe.status == RecipeStatus.APPROVED and user.has_perm("production.add_recipe"):
+            actions.append(
+                Action(
+                    "New version", reverse("production:recipe_new_version", args=[recipe.pk]), style="outline"
+                )
+            )
+        return actions
+
+
+class ApproveRecipeView(DocumentActionView):
+    model = Recipe
+    permission_required = "production.approve_recipe"
+    errors = (ProductionError,)
+    success_message = "Recipe {document} approved."
+    detail_url_name = "production:recipe_detail"
+
+    def perform(self, document, reason):
+        return approve_recipe(document, user=self.request.user, request=self.request)
+
+
+class NewRecipeVersionView(DocumentActionView):
+    model = Recipe
+    permission_required = "production.add_recipe"
+    errors = (ProductionError,)
+    success_message = "Draft {document} created. Review it and set its start date before approval."
+    detail_url_name = "production:recipe_detail"
+
+    def perform(self, document, reason):
+        return new_recipe_version(document, user=self.request.user, request=self.request)
+
+
+# ---- Batches ------------------------------------------------------------------------------------------
+
+
+BATCH_TONES = {BatchStatus.PLANNED: "muted", BatchStatus.COMPLETED: "ok", BatchStatus.CANCELLED: "danger"}
+
+
+class BatchListView(RecordListView):
+    model = ProductionBatch
+    url_namespace = "production"
+    url_prefix = "batch"
+    nav_key = "batches"
+    title = "Production batches"
+    row_opens_detail = True
+    add_label = "Plan batch"
+    columns = (
+        Column("Batch", "batch_number"),
+        Column("Date", "production_date"),
+        Column("Product", "product_variant"),
+        Column("Planned", lambda b: quantity(b.planned_qty)),
+        Column("Accepted", lambda b: quantity(b.accepted_qty) if b.accepted_qty is not None else ""),
+        Column("Status", "get_status_display"),
+    )
+    search_fields = ("batch_number", "product_variant__sku", "product_variant__product__name")
+    select_related = ("product_variant__product", "product_variant__capacity_unit")
+    filters = (
+        ListFilter(
+            name="status",
+            label="Status",
+            options=(("", "All"), *BatchStatus.choices),
+            lookups={value: Q(status=value) for value in BatchStatus.values},
+        ),
+    )
+
+
+class BatchCreateView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
+    permission_required = "production.add_productionbatch"
+    template_name = "masterdata/form.html"
+
+    def render_form(self, form, status=200):
+        return self.render_to_response(
+            {
+                "form": form,
+                "nav_key": "batches",
+                "heading": "Plan a production batch",
+                "list_url": reverse("production:batch_list"),
+                "verbose_name_plural": "production batches",
+                "form_note": "The batch uses the approved recipe in effect on the production date. "
+                "Material use is planned from it and confirmed when the batch is completed.",
+            },
+            status=status,
+        )
+
+    def get(self, request):
+        return self.render_form(BatchForm())
+
+    def post(self, request):
+        form = BatchForm(request.POST)
+        if not form.is_valid():
+            return self.render_form(form, status=400)
+        try:
+            batch = plan_batch(user=request.user, request=request, **form.cleaned_data)
+        except ProductionError as exc:
+            form.add_error(None, str(exc))
+            return self.render_form(form, status=400)
+        messages.success(request, f"Batch {batch.batch_number} planned.")
+        return HttpResponseRedirect(reverse("production:batch_detail", args=[batch.pk]))
+
+
+class BatchDetailView(DocumentDetailView):
+    model = ProductionBatch
+    nav_key = "batches"
+    list_url_name = "production:batch_list"
+
+    def status(self):
+        batch = self.object
+        if batch.status == BatchStatus.COMPLETED and batch.has_failed_checks:
+            return "Completed, quality check failed", "danger"
+        return batch.get_status_display(), BATCH_TONES[batch.status]
+
+    def document_fields(self):
+        b = self.object
+        fields = [
+            ("Product", str(b.product_variant)),
+            ("Recipe", link(str(b.recipe), reverse("production:recipe_detail", args=[b.recipe_id]))),
+            ("Warehouse", str(b.warehouse)),
+            ("Production date", f"{b.production_date:%Y-%m-%d}"),
+            ("Planned output", quantity(b.planned_qty)),
+            ("Supervisor", str(b.supervisor) if b.supervisor else ""),
+            ("Created by", str(b.created_by)),
+            ("Notes", b.notes),
+        ]
+        if b.status == BatchStatus.COMPLETED:
+            fields += [
+                ("Actual output", quantity(b.actual_qty)),
+                ("Accepted", quantity(b.accepted_qty)),
+                ("Rejected", quantity(b.rejected_qty)),
+                ("Material cost", money(b.material_cost)),
+                ("Cost per accepted unit", f"PKR {b.unit_cost:,.4f}" if b.unit_cost is not None else ""),
+                ("Completed by", f"{b.completed_by} on {timezone.localtime(b.completed_at):%Y-%m-%d %H:%M}"),
+            ]
+        return fields
+
+    def document_sections(self):
+        b = self.object
+        rows = []
+        for row in b.consumptions.select_related("raw_material__unit"):
+            unit = row.raw_material.unit.symbol
+            if b.status == BatchStatus.PLANNED:
+                available = available_quantity(b.warehouse, row.raw_material)
+                rows.append(
+                    [
+                        str(row.raw_material),
+                        f"{quantity(row.planned_qty)} {unit}",
+                        quantity(available),
+                        "Short" if available < row.planned_qty else "OK",
+                    ]
+                )
+            else:
+                rows.append(
+                    [
+                        str(row.raw_material),
+                        f"{quantity(row.planned_qty)} {unit}",
+                        quantity(row.actual_qty) if row.actual_qty is not None else "",
+                        f"{row.unit_cost:,.4f}" if row.unit_cost is not None else "",
+                        money(row.total_cost) if row.total_cost is not None else "",
+                    ]
+                )
+        if b.status == BatchStatus.PLANNED:
+            materials = Section(
+                "Materials", ["Material", "Planned", "Available now", "Availability"], rows, numeric_from=1
+            )
+        else:
+            materials = Section(
+                "Materials",
+                ["Material", "Planned", "Actual", "Unit cost", "Total"],
+                rows,
+                numeric_from=1,
+                footer=["Total", "", "", "", money(b.material_cost)] if b.material_cost is not None else None,
+            )
+        checks = [
+            [
+                c.parameter_name,
+                f"{measurement(c.measured_value)} {c.unit}".strip(),
+                f"{measurement(c.min_value) or '-'} to {measurement(c.max_value) or '-'}",
+                c.get_result_display(),
+                c.remarks,
+            ]
+            for c in b.quality_checks.all()
+        ]
+        return [
+            materials,
+            Section(
+                "Quality checks",
+                ["Parameter", "Measured", "Limits", "Result", "Remarks"],
+                checks,
+                empty="No quality checks recorded.",
+            ),
+        ]
+
+    def document_actions(self):
+        b, user, actions = self.object, self.request.user, []
+        if b.status == BatchStatus.PLANNED and user.has_perm("production.change_productionbatch"):
+            actions.append(
+                Action("Complete batch", reverse("production:batch_complete", args=[b.pk]), method="get")
+            )
+            actions.append(
+                Action(
+                    "Cancel batch",
+                    reverse("production:batch_cancel", args=[b.pk]),
+                    style="danger",
+                    needs_reason=True,
+                    reason_label="Reason for cancelling",
+                )
+            )
+        return actions
+
+
+class CompleteBatchView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
+    permission_required = "production.change_productionbatch"
+    template_name = "production/complete.html"
+
+    def setup_batch(self, pk):
+        self.batch = get_object_or_404(
+            ProductionBatch.objects.select_related("product_variant__product"), pk=pk
+        )
+
+    def make_form(self):
+        data = self.request.POST if self.request.method == "POST" else None
+        return CompleteBatchForm(
+            data, batch=self.batch, parameters=QualityParameter.objects.filter(active=True)
+        )
+
+    def render_form(self, form, status=200):
+        return self.render_to_response(
+            {
+                "form": form,
+                "batch": self.batch,
+                "nav_key": "batches",
+                "detail_url": reverse("production:batch_detail", args=[self.batch.pk]),
+            },
+            status=status,
+        )
+
+    def get(self, request, pk):
+        self.setup_batch(pk)
+        if self.batch.status != BatchStatus.PLANNED:
+            messages.error(request, f"Batch {self.batch.batch_number} is not open for completion.")
+            return HttpResponseRedirect(reverse("production:batch_detail", args=[self.batch.pk]))
+        return self.render_form(self.make_form())
+
+    def post(self, request, pk):
+        self.setup_batch(pk)
+        form = self.make_form()
+        if not form.is_valid():
+            return self.render_form(form, status=400)
+        data = form.cleaned_data
+        try:
+            batch = complete_batch(
+                self.batch,
+                actual_qty=data["actual_qty"],
+                accepted_qty=data["accepted_qty"],
+                rejected_qty=data["rejected_qty"],
+                consumption=form.consumption(),
+                checks=[CheckEntry(p, value, remarks) for p, value, remarks in form.measurements()],
+                user=request.user,
+                completion_key=data["completion_key"],
+                request=request,
+            )
+        except ProductionError as exc:
+            form.add_error(None, str(exc))
+            return self.render_form(form, status=400)
+        messages.success(request, f"Batch {batch.batch_number} completed and posted to stock.")
+        return HttpResponseRedirect(reverse("production:batch_detail", args=[batch.pk]))
+
+
+class CancelBatchView(DocumentActionView):
+    model = ProductionBatch
+    permission_required = "production.change_productionbatch"
+    errors = (ProductionError,)
+    success_message = "Batch {document.batch_number} cancelled."
+    detail_url_name = "production:batch_detail"
+
+    def perform(self, document, reason):
+        return cancel_batch(document, user=self.request.user, reason=reason, request=self.request)

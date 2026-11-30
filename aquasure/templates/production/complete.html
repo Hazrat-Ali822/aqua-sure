@@ -1,0 +1,84 @@
+{% extends "app/shell.html" %}
+
+{% block title %}Complete batch {{ batch.batch_number }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <p class="breadcrumb"><a href="{{ detail_url }}">{{ batch.batch_number }}</a></p>
+    <h1>Complete batch {{ batch.batch_number }}</h1>
+    <p>{{ batch.product_variant }}. Posting takes the materials out of stock and puts only the accepted output into stock.</p>
+  </div>
+</div>
+
+<form method="post" class="panel form-panel" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}
+  <div class="alert alert-error" role="alert">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+  {% endif %}
+  <div class="form-grid">
+    {% include "app/_form_field.html" with field=form.actual_qty %}
+    {% include "app/_form_field.html" with field=form.accepted_qty %}
+    {% include "app/_form_field.html" with field=form.rejected_qty %}
+  </div>
+  {{ form.completion_key }}
+
+  <section class="subforms" aria-labelledby="materials-title">
+    <h2 id="materials-title">Materials actually used</h2>
+    <div class="table-wrap">
+      <table class="data-table line-table">
+        <thead><tr><th scope="col">Material</th><th scope="col" class="num">Planned</th><th scope="col" class="num">Used</th></tr></thead>
+        <tbody>
+          {% for row in form.material_rows %}
+          <tr>
+            <th scope="row">{{ row.material }}</th>
+            <td class="num">{{ row.planned }}</td>
+            <td>
+              <label class="visually-hidden" for="{{ row.field.id_for_label }}">{{ row.field.label }}</label>
+              {{ row.field }}
+              {% if row.field.errors %}<p class="field-error" id="{{ row.field.auto_id }}-error">{{ row.field.errors|join:" " }}</p>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="subforms" aria-labelledby="checks-title">
+    <h2 id="checks-title">Quality checks</h2>
+    {% if form.check_rows %}
+    <div class="table-wrap">
+      <table class="data-table line-table">
+        <thead><tr><th scope="col">Parameter</th><th scope="col" class="num">Limits</th><th scope="col" class="num">Measured</th><th scope="col">Remarks</th></tr></thead>
+        <tbody>
+          {% for row in form.check_rows %}
+          <tr>
+            <th scope="row">{{ row.parameter }}</th>
+            <td class="num">{{ row.limits }}</td>
+            <td>
+              <label class="visually-hidden" for="{{ row.measured.id_for_label }}">{{ row.measured.label }}</label>
+              {{ row.measured }}
+              {% if row.measured.errors %}<p class="field-error" id="{{ row.measured.auto_id }}-error">{{ row.measured.errors|join:" " }}</p>{% endif %}
+            </td>
+            <td>
+              <label class="visually-hidden" for="{{ row.remarks.id_for_label }}">{{ row.remarks.label }}</label>
+              {{ row.remarks }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="form-hint">Leave a measurement empty if it was not tested for this batch.</p>
+    {% else %}
+    <p class="form-hint">No quality parameters are set up yet.</p>
+    {% endif %}
+  </section>
+
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">Complete and post</button>
+    <a class="btn btn-outline" href="{{ detail_url }}">Back</a>
+  </div>
+</form>
+{% endblock %}
