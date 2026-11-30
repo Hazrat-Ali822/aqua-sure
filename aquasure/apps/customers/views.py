@@ -1,0 +1,61 @@
+from django.db.models import Q
+
+from apps.core.crud import (
+    ACTIVE_FILTER,
+    Column,
+    ListFilter,
+    RecordCreateView,
+    RecordListView,
+    RecordUpdateView,
+    money,
+)
+
+from .forms import AddressFormSet, CustomerForm
+from .models import Customer, CustomerType
+
+
+class CustomerViewMixin:
+    model = Customer
+    form_class = CustomerForm
+    url_namespace = "customers"
+    url_prefix = "customer"
+    nav_key = "customers"
+    formset_class = AddressFormSet
+    formset_title = "Delivery addresses"
+    formset_item_name = "address"
+
+
+class CustomerListView(CustomerViewMixin, RecordListView):
+    columns = (
+        Column("Code", "customer_code"),
+        Column("Name", "name"),
+        Column("Type", "get_customer_type_display"),
+        Column("Phone", "phone"),
+        Column("Credit limit", "credit_limit", money),
+        Column("Terms (days)", "payment_terms_days"),
+        Column("Salesman", "assigned_salesman"),
+        Column("Active", "active"),
+    )
+    search_fields = ("customer_code", "name", "phone", "addresses__area", "addresses__city")
+    select_related = ("assigned_salesman",)
+    filters = (
+        ACTIVE_FILTER,
+        ListFilter(
+            name="type",
+            label="Customer type",
+            options=(("", "All types"), *CustomerType.choices),
+            lookups={value: Q(customer_type=value) for value in CustomerType.values},
+        ),
+    )
+
+    def get_queryset(self):
+        # Searching by address can match several addresses of one customer.
+        return super().get_queryset().distinct()
+
+
+class CustomerCreateView(CustomerViewMixin, RecordCreateView):
+    pass
+
+
+class CustomerUpdateView(CustomerViewMixin, RecordUpdateView):
+    pass
