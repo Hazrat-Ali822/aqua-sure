@@ -186,6 +186,74 @@ def post_movement(
     return movement
 
 
+@dataclass(frozen=True)
+class TransferLine:
+    item: ProductVariant | RawMaterial
+    quantity: Decimal
+
+
+@transaction.atomic
+def transfer_stock(
+    *,
+    from_warehouse: Warehouse,
+    to_warehouse: Warehouse,
+    lines: list[TransferLine],
+    user,
+    movement_date: date | None = None,
+    source: models.Model | None = None,
+    source_number: str = "",
+    notes: str = "",
+) -> tuple[StockMovement, StockMovement]:
+    """Move stock between two locations as a pair of movements: out of one, into the other.
+
+    Stock arrives at exactly the value it left with, so a transfer never changes total stock
+    value (ERD section 8). Returns ``(movement_out, movement_in)``.
+    """
+    if from_warehouse.pk == to_warehouse.pk:
+        raise StockError("A transfer needs two different locations.")
+    if not lines:
+        raise StockError("A transfer needs at least one line.")
+    for line in lines:
+        if line.quantity <= 0:
+            raise StockError(f"{line.item}: the transfer quantity must be positive.")
+    # Lock both sides in one global order so transfers in opposite directions cannot deadlock.
+    keys = sorted(
+        {
+            (warehouse.pk, _item_key(line.item))
+            for warehouse in (from_warehouse, to_warehouse)
+            for line in lines
+        }
+    )
+    items = {_item_key(line.item): line.item for line in lines}
+    warehouses = {from_warehouse.pk: from_warehouse, to_warehouse.pk: to_warehouse}
+    for warehouse_pk, item_key in keys:
+        _lock_balance(warehouses[warehouse_pk], items[item_key])
+
+    common = {
+        "user": user,
+        "movement_date": movement_date,
+        "source": source,
+        "source_number": source_number,
+        "notes": notes,
+    }
+    movement_out = post_movement(
+        movement_type=MovementType.TRANSFER_OUT,
+        warehouse=from_warehouse,
+        lines=[StockLine(item=line.item, qty_out=line.quantity) for line in lines],
+        **common,
+    )
+    movement_in = post_movement(
+        movement_type=MovementType.TRANSFER_IN,
+        warehouse=to_warehouse,
+        lines=[
+            StockLine(item=line.item, qty_in=line.qty_out, total_cost=line.total_cost)
+            for line in movement_out.lines.select_related("product_variant", "raw_material").order_by("id")
+        ],
+        **common,
+    )
+    return movement_out, movement_in
+
+
 @transaction.atomic
 def reverse_movement(movement: StockMovement, *, user, notes: str, request=None) -> StockMovement:
     """Post the exact opposite of ``movement`` (AT-10). Only stock adjustments are reversible here;

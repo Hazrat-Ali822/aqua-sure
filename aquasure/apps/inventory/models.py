@@ -100,6 +100,11 @@ class MovementType(models.TextChoices):
     PRODUCTION_OUTPUT = "production_output", "Production output"
     ADJUSTMENT = "adjustment", "Stock adjustment"
     REVERSAL = "reversal", "Reversal"
+    TRANSFER_OUT = "transfer_out", "Transfer out"
+    TRANSFER_IN = "transfer_in", "Transfer in"
+    SALE = "sale", "Sale"
+    SALES_RETURN = "sales_return", "Sales return"
+    SHORTAGE = "shortage", "Salesman shortage"
 
 
 class AdjustmentReason(models.TextChoices):
