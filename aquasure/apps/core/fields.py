@@ -36,6 +36,9 @@ class CodeField(models.CharField):
         name, path, args, kwargs = super().deconstruct()
         if kwargs.get("validators") == [code_validator]:
             del kwargs["validators"]
+        # Always record uniqueness: this field defaults to unique, unlike CharField, so an
+        # omitted value would be re-read as unique=True when migrations load.
+        kwargs["unique"] = self._unique
         return name, path, args, kwargs
 
     def to_python(self, value):
