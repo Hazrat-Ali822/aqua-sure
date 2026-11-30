@@ -38,7 +38,7 @@ Sprint 1 and the website first release are built and verified on SQLite. Two thi
 - [x] Security headers: CSP (no `unsafe-inline`), Permissions-Policy, X-Frame-Options DENY and nosniff.
 - [x] Checks pass: 65 tests, ruff, `check --deploy` (two deliberate HSTS warnings only) and the manifest static build.
 - [ ] Run the test suite on PostgreSQL. **Blocked:** needs the dev role and database (see `aquasure/README.md`). This also runs the audit trigger test, which is skipped on SQLite.
-- [ ] Set up CI to run the tests on every push. Waiting on a git repository and remote.
+- [ ] Set up CI to run the tests on every push. The local git repository exists (branch `main`); waiting on a remote.
 
 ### Phase 2 — Website first release (code complete)
 

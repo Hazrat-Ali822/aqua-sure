@@ -49,3 +49,9 @@ Browser preview:
 - Icon tiles were invisible on ice-blue sections.
 - The logo tile was invisible on dark backgrounds.
 - "Change password" was underlined in the ERP sidebar.
+
+### Version control
+
+- Initialized git on `main`, with a repository-local author identity (no global git config changed).
+- Committed the work as one commit per change: spec documents, governance files, project foundation, accounts, audit log, dashboard shell and website.
+- No remote has been added and nothing has been pushed.
