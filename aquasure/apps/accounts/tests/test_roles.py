@@ -16,16 +16,25 @@ def sync_roles():
 
 
 class SyncRolesTests(TestCase):
-    def test_creates_every_srs_role_with_its_permissions(self):
+    @staticmethod
+    def group_permissions(name):
+        group = Group.objects.get(name=name)
+        return {
+            f"{p.content_type.app_label}.{p.codename}"
+            for p in group.permissions.select_related("content_type")
+        }
+
+    def test_creates_every_srs_role_with_exactly_its_permissions(self):
         sync_roles()
         self.assertEqual(Group.objects.count(), len(roles.ROLE_PERMISSIONS))
-        owner = Group.objects.get(name=roles.OWNER_ADMIN)
-        owner_permissions = {
-            f"{p.content_type.app_label}.{p.codename}"
-            for p in owner.permissions.select_related("content_type")
-        }
-        self.assertEqual(owner_permissions, set(roles.ROLE_PERMISSIONS[roles.OWNER_ADMIN]))
-        self.assertFalse(Group.objects.get(name=roles.SALESMAN).permissions.exists())
+        for role, permissions in roles.ROLE_PERMISSIONS.items():
+            with self.subTest(role=role):
+                self.assertEqual(self.group_permissions(role), set(permissions))
+
+    def test_no_role_can_delete_records(self):
+        for role, permissions in roles.ROLE_PERMISSIONS.items():
+            with self.subTest(role=role):
+                self.assertFalse([p for p in permissions if ".delete_" in p])
 
     def test_is_idempotent_and_removes_permissions_not_in_the_mapping(self):
         sync_roles()
@@ -33,7 +42,7 @@ class SyncRolesTests(TestCase):
         salesman.permissions.add(Permission.objects.get(codename="view_auditevent"))
         sync_roles()
         self.assertEqual(Group.objects.count(), len(roles.ROLE_PERMISSIONS))
-        self.assertFalse(salesman.permissions.exists())
+        self.assertEqual(self.group_permissions(roles.SALESMAN), set(roles.ROLE_PERMISSIONS[roles.SALESMAN]))
 
     def test_is_audited(self):
         sync_roles()

@@ -28,6 +28,13 @@ INSTALLED_APPS = [
     "apps.audit",
     "apps.dashboard",
     "apps.website",
+    "apps.employees",
+    "apps.catalog",
+    "apps.materials",
+    "apps.suppliers",
+    "apps.customers",
+    "apps.delivery",
+    "apps.inventory",
 ]
 
 MIDDLEWARE = [

@@ -37,7 +37,7 @@ Then set `DATABASE_URL` in `.env`:
 DATABASE_URL=postgres://aquasure:choose-a-password@localhost:5432/aquasure
 ```
 
-The role needs `CREATEDB` so the test runner can create its test database. If `DATABASE_URL` is not set, a local SQLite file is used; use that only for quick experiments.
+The role needs `CREATEDB` so the test runner can create its test database. The migrations create the `btree_gist` extension, which blocks overlapping price periods. It is a trusted extension, so the database owner can create it. If the role is not the owner, a superuser must run `CREATE EXTENSION btree_gist;` once. If `DATABASE_URL` is not set, a local SQLite file is used; use that only for quick experiments.
 
 Create the tables and roles, create the first administrator, and start the server:
 

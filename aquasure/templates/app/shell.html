@@ -17,6 +17,17 @@
         {% if perms.audit.view_auditevent %}
         <li><a href="{% url 'audit:event_list' %}"{% if ns == "audit" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="list" %}Audit log</a></li>
         {% endif %}
+        {% if perms.catalog or perms.materials or perms.suppliers or perms.customers or perms.employees or perms.delivery or perms.inventory %}
+        <li class="app-nav-label">Master data</li>
+        {% if perms.catalog.view_product %}<li><a href="{% url 'catalog:product_list' %}"{% if nav_key == "products" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="layers" %}Products</a></li>{% endif %}
+        {% if perms.catalog.view_productprice %}<li><a href="{% url 'catalog:price_list' %}"{% if nav_key == "prices" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="tag" %}Prices</a></li>{% endif %}
+        {% if perms.materials.view_rawmaterial %}<li><a href="{% url 'materials:material_list' %}"{% if nav_key == "materials" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="flask" %}Raw materials</a></li>{% endif %}
+        {% if perms.customers.view_customer %}<li><a href="{% url 'customers:customer_list' %}"{% if nav_key == "customers" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="users" %}Customers</a></li>{% endif %}
+        {% if perms.suppliers.view_supplier %}<li><a href="{% url 'suppliers:supplier_list' %}"{% if nav_key == "suppliers" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="store" %}Suppliers</a></li>{% endif %}
+        {% if perms.employees.view_employee %}<li><a href="{% url 'employees:employee_list' %}"{% if nav_key == "employees" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="user" %}Employees</a></li>{% endif %}
+        {% if perms.delivery.view_vehicle %}<li><a href="{% url 'delivery:vehicle_list' %}"{% if nav_key == "vehicles" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="truck" %}Vehicles</a></li>{% endif %}
+        {% if perms.inventory.view_warehouse %}<li><a href="{% url 'inventory:warehouse_list' %}"{% if nav_key == "warehouses" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="building" %}Warehouses</a></li>{% endif %}
+        {% endif %}
         {% if user.is_staff %}
         <li class="app-nav-label">Administration</li>
         <li><a href="{% url 'admin:index' %}">{% include "website/_icon.html" with name="user" %}Users and settings</a></li>
