@@ -52,9 +52,30 @@ Sprint 1 and the website first release are built and verified on SQLite. Two thi
 - [ ] Owner confirms the business facts listed in `findings.md`.
 - [ ] Owner provides the contact details for `.env`.
 
-### Phase 3 — Sprint 2: master data (next)
+### Phase 3 — Sprint 2: master data (code complete)
 
-Units, products and variants, materials, suppliers, customers, employees, vehicles and warehouses. Warehouses include the vehicle type from SRS v1.1.
+Exit condition from SRS section 12: validated CRUD, unique codes, effective-dated prices.
+
+- [x] Shared CRUD framework (`apps/core/crud.py`):
+  - list, add and edit screens with search, filters and pagination
+  - server-side view/add/change permissions
+  - an atomic save of a form plus its inline rows, with every create and edit audited (before/after values)
+  - no delete; records are deactivated instead
+- [x] Unique business codes: stored upper-case, so uniqueness is case-insensitive; format is checked.
+- [x] `catalog`: units, unit conversions (same unit type only), product categories, products with inline variants (SKU, barcode, capacity, packaging, returnable flag), and effective-dated prices.
+  - Overlapping price periods are rejected by validation, and on PostgreSQL also by an exclusion constraint.
+  - A price that has already taken effect is locked except its end date.
+  - `get_effective_price()` returns the price in effect on a date; a customer-specific price wins.
+- [x] `materials`: material categories and raw materials.
+- [x] `suppliers`: supplier records with terms and tax number.
+- [x] `customers`: customer records with credit limit, terms and assigned salesman, plus delivery addresses (one default per customer).
+- [x] `employees`: employee records, with an optional link to a sign-in account.
+- [x] `delivery`: vehicles, company-owned or employee-owned (the owner is required for employee-owned).
+- [x] `inventory`: warehouses of type main, vehicle or damaged. A vehicle location needs a vehicle, and there is one default warehouse, which must be an active main warehouse.
+- [x] Role permissions for master data in `roles.py`. No role has delete permissions.
+- [x] Checks pass: 124 tests (2 PostgreSQL-only skipped), ruff, migrations. Checked in the browser preview.
+- [ ] Run on PostgreSQL. This covers the price exclusion constraint and the audit trigger tests.
+- [ ] Owner decisions: see "Sprint 2 assumptions" in `findings.md`.
 
 ### Phase 4 — Sprint 3: purchasing, inventory and production (not started)
 

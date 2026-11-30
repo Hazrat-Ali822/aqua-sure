@@ -60,6 +60,30 @@ These are written generically on the site and must not be published as claims un
 - Service areas, delivery days and minimum orders.
 - Contact phone, WhatsApp, email and address. These come from `.env` (`BUSINESS_PHONE`, `BUSINESS_EMAIL`, `BUSINESS_ADDRESS`, `BUSINESS_WHATSAPP`) and are hidden when empty.
 
+## Sprint 2 decisions (master data)
+
+- **Master data is edited only in the ERP screens, not in the Django admin.** Those screens enforce the audit log, the price lock and the permission checks; the admin would bypass them.
+- **No deletes.** Records are deactivated, and choice lists offer only active records while keeping the value already saved on a record.
+- **Opening balances are not on the customer and supplier records.** The ERD requires them to be journal-backed, so they will be entered as an opening journal in Sprint 5 (accounting).
+- **Employee salary fields are deferred to payroll (Sprint 5).** Salary is sensitive and needs its own permissions. Salary structures are already effective-dated in the ERD.
+- **Unit conversions have no effective dates**, a deviation from the ERD. Standard unit conversions do not change over time, and only one direction of each pair is stored.
+- **Price rules:**
+  - The end date is inclusive.
+  - Periods for the same variant, price type and customer cannot overlap.
+  - A price that has taken effect can only be ended (yesterday at the earliest); to change an amount, add a new price.
+- **On PostgreSQL, the price exclusion constraint needs the `btree_gist` extension.** It is a trusted extension, so a database owner can create it. Otherwise a superuser must run `CREATE EXTENSION btree_gist;` once.
+
+## Sprint 2 assumptions the owner should confirm
+
+- **Who may set selling prices.** Currently only the Owner role can add or change prices. Sales, Accountant and Salesman can view them.
+- **Customer types:** household, office/business, retailer, distributor, walk-in and other.
+- **Vehicle types:** pickup, van, truck, loader rickshaw, motorcycle and other.
+- **Packaging types:** bottle, dispenser bottle, jug, carton/pack and other.
+- **Role access to master data**, as listed in `apps/accounts/roles.py`. For example:
+  - Purchasing manages suppliers and materials.
+  - HR manages employees.
+  - The Storekeeper can view warehouses but not change them.
+
 ## PostgreSQL setup (for the user)
 
 Create a development role and database, then put the URL in `aquasure/.env`:

@@ -55,3 +55,37 @@ Browser preview:
 - Initialized git on `main`, with a repository-local author identity (no global git config changed).
 - Committed the work as one commit per change: spec documents, governance files, project foundation, accounts, audit log, dashboard shell and website.
 - No remote has been added and nothing has been pushed.
+
+## 2026-11-30 — Sprint 2 (master data)
+
+### What was built
+
+- Shared CRUD framework (`apps/core/crud.py`, `apps/core/forms.py`), a code field, validators and generic templates.
+- Seven new apps: `catalog`, `materials`, `suppliers`, `customers`, `employees`, `delivery` and `inventory`.
+- A PostgreSQL exclusion constraint against overlapping prices.
+- Master-data permissions in `roles.py`, and a "Master data" section in the sidebar.
+- `phone_validator` moved from `website/forms.py` to `core/validators.py`, so customers, suppliers and employees reuse it.
+
+### Verification
+
+| Check | Result |
+| --- | --- |
+| Tests | 124: OK, 2 skipped (PostgreSQL-only) |
+| `ruff check` and `ruff format --check` | Clean |
+| `makemigrations --check` | Clean |
+
+Browser preview, using the throwaway scratchpad database:
+
+- Created a unit.
+- Created a product with a variant, then edited it with the blank extra row present.
+- Created a price; an overlapping price was rejected with a clear message.
+- The started price showed as locked.
+- The audit log showed the create and update events.
+
+### Fixes during the sprint
+
+- **Role tests.** They assumed the Salesman role had no permissions. They now check that every role has exactly its mapping, and that no role can delete.
+### Version control
+
+- Committed Sprint 2 as one commit per change.
+- Created the private GitHub repository `Hazrat-Ali822/aqua-sure` and pushed `main` (remote `origin`).
