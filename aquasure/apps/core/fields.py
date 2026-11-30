@@ -11,6 +11,8 @@ from .validators import code_validator
 MONEY = {"max_digits": 14, "decimal_places": 2}
 # Stock and capacity quantities: three decimal places covers litres, kilograms and counts.
 QUANTITY = {"max_digits": 14, "decimal_places": 3}
+# Unit costs: four decimal places so many cheap units (caps, labels) still total correctly.
+UNIT_COST = {"max_digits": 16, "decimal_places": 4}
 NON_NEGATIVE = [MinValueValidator(Decimal("0"))]
 
 
