@@ -1,0 +1,451 @@
+from decimal import Decimal
+
+from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+from django.db.models import DecimalField, F, OuterRef, Q, Subquery, Sum, Value
+from django.db.models.functions import Coalesce
+from django.http import HttpResponseRedirect
+from django.shortcuts import get_object_or_404
+from django.urls import reverse
+from django.utils import timezone
+from django.views.generic import TemplateView
+
+from apps.containers.models import CustomerContainerBalance
+from apps.core.crud import Column, ListFilter, RecordListView, money
+from apps.core.documents import Action, DocumentDetailView, Section, link
+from apps.customers.models import Customer
+from apps.sales.models import SalesInvoice, SalesReturn
+
+from .forms import ApplyCreditForm, CustomerChoiceForm, PaymentForm
+from .models import CustomerPayment, PaymentMethod
+from .services import PaymentError, PaymentInput, allocate, customer_balance, open_invoices, record_payment
+
+AMOUNT = DecimalField(max_digits=14, decimal_places=2)
+VIEW_PAYMENTS = "payments.view_customerpayment"
+
+
+def date_text(value) -> str:
+    return f"{value:%Y-%m-%d}" if value else ""
+
+
+def when(value) -> str:
+    return f"{timezone.localtime(value):%Y-%m-%d %H:%M}" if value else ""
+
+
+def _per_customer(queryset, total_field: str, applied_field: str):
+    return Coalesce(
+        Subquery(
+            queryset.filter(customer=OuterRef("pk"))
+            .order_by()
+            .values("customer")
+            .annotate(value=Sum(F(total_field) - F(applied_field)))
+            .values("value"),
+            output_field=AMOUNT,
+        ),
+        Value(Decimal("0")),
+        output_field=AMOUNT,
+    )
+
+
+# ---- Payments -------------------------------------------------------------------------------------
+
+
+class PaymentListView(RecordListView):
+    model = CustomerPayment
+    url_namespace = "payments"
+    url_prefix = "payment"
+    nav_key = "payments"
+    title = "Customer payments"
+    row_opens_detail = True
+    add_label = "Record payment"
+    columns = (
+        Column("Receipt", "payment_number"),
+        Column("Date", "payment_date"),
+        Column("Customer", "customer.name"),
+        Column("Paid by", "get_method_display"),
+        Column("Amount", "amount", money),
+        Column("Unapplied", "unapplied_amount", money),
+        Column("Collected by", "collected_by"),
+    )
+    search_fields = ("payment_number", "reference", "customer__name", "customer__customer_code")
+    select_related = ("customer", "collected_by")
+    filters = (
+        ListFilter(
+            name="method",
+            label="Paid by",
+            options=(("", "All"), *PaymentMethod.choices),
+            lookups={value: Q(method=value) for value in PaymentMethod.values},
+        ),
+    )
+
+
+class PaymentCreateView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
+    """Choose the customer first, then enter the payment and how to apply it."""
+
+    permission_required = "payments.add_customerpayment"
+    template_name = "documents/posting_form.html"
+
+    def customer_from(self, params):
+        chooser = CustomerChoiceForm(params)
+        return chooser.cleaned_data["customer"] if chooser.is_valid() else None
+
+    def render_chooser(self):
+        chooser = CustomerChoiceForm(self.request.GET or None)
+        return self.response_class(
+            request=self.request,
+            template=["payments/choose_customer.html"],
+            context={"form": chooser, "nav_key": "payments", "back_url": reverse("payments:payment_list")},
+        )
+
+    def make_form(self, customer):
+        data = self.request.POST if self.request.method == "POST" else None
+        return PaymentForm(data, invoices=list(open_invoices(customer)))
+
+    def render_form(self, form, customer, status=200):
+        return self.render_to_response(
+            {
+                "form": form,
+                "nav_key": "payments",
+                "heading": f"Record payment: {customer.name}",
+                "intro": f"Balance now {money(customer_balance(customer))}.",
+                "back_url": reverse("payments:payment_list"),
+                "back_label": "Customer payments",
+                "submit_label": "Record payment",
+            },
+            status=status,
+        )
+
+    def get(self, request):
+        customer = self.customer_from(request.GET) if "customer" in request.GET else None
+        if customer is None:
+            return self.render_chooser()
+        return self.render_form(self.make_form(customer), customer)
+
+    def post(self, request):
+        customer = self.customer_from(request.GET)
+        if customer is None:
+            return self.render_chooser()
+        form = self.make_form(customer)
+        if not form.is_valid():
+            return self.render_form(form, customer, status=400)
+        data = form.cleaned_data
+        try:
+            payment = record_payment(
+                customer=customer,
+                payment=PaymentInput(data["amount"], data["method"], data["reference"]),
+                payment_date=data["payment_date"],
+                user=request.user,
+                notes=data["notes"],
+                allocations=form.allocations(),
+                submission_key=data["submission_key"],
+                request=request,
+            )
+        except PaymentError as exc:
+            form.add_error(None, str(exc))
+            return self.render_form(form, customer, status=400)
+        messages.success(request, f"Payment {payment.payment_number} recorded.")
+        return HttpResponseRedirect(reverse("payments:payment_detail", args=[payment.pk]))
+
+
+class PaymentDetailView(DocumentDetailView):
+    model = CustomerPayment
+    nav_key = "payments"
+    list_url_name = "payments:payment_list"
+
+    def status(self):
+        payment = self.object
+        if payment.unapplied_amount > 0:
+            return "Partly unapplied", "warn"
+        return "Applied", "ok"
+
+    def document_fields(self):
+        payment = self.object
+        drop = getattr(payment, "drop", None)
+        return [
+            (
+                "Customer",
+                link(str(payment.customer), reverse("payments:account_detail", args=[payment.customer_id])),
+            ),
+            ("Payment date", date_text(payment.payment_date)),
+            ("Amount", money(payment.amount)),
+            ("Paid by", payment.get_method_display()),
+            ("Reference", payment.reference),
+            ("Collected by", str(payment.collected_by) if payment.collected_by else ""),
+            (
+                "Route drop",
+                link(drop.delivery_number, reverse("route_sales:drop_detail", args=[drop.pk]))
+                if drop
+                else "",
+            ),
+            ("Applied", money(payment.allocated_amount)),
+            ("Unapplied", money(payment.unapplied_amount)),
+            ("Recorded by", f"{payment.received_by} on {when(payment.posted_at)}"),
+            ("Notes", payment.notes),
+        ]
+
+    def document_sections(self):
+        rows = [
+            [
+                link(
+                    allocation.invoice.invoice_number,
+                    reverse("sales:invoice_detail", args=[allocation.invoice_id]),
+                ),
+                when(allocation.allocated_at),
+                money(allocation.amount),
+            ]
+            for allocation in self.object.allocations.select_related("invoice")
+        ]
+        return [
+            Section(
+                "Applied to",
+                ["Invoice", "Applied on", "Amount"],
+                rows,
+                empty="Not applied yet.",
+                numeric_from=2,
+            )
+        ]
+
+    def document_actions(self):
+        if self.object.unapplied_amount > 0 and self.request.user.has_perm("payments.add_customerpayment"):
+            return [
+                Action(
+                    "Apply to invoices",
+                    reverse("payments:payment_apply", args=[self.object.pk]),
+                    method="get",
+                )
+            ]
+        return []
+
+
+class ApplyCreditView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
+    """Apply what is left of a payment or a return credit to open invoices (FR-035)."""
+
+    permission_required = "payments.add_customerpayment"
+    template_name = "documents/posting_form.html"
+    credit_model = None
+    detail_url_name = ""
+
+    def setup_credit(self, pk):
+        self.credit = get_object_or_404(self.credit_model.objects.select_related("customer"), pk=pk)
+        self.invoices = list(open_invoices(self.credit.customer))
+
+    def make_form(self):
+        data = self.request.POST if self.request.method == "POST" else None
+        return ApplyCreditForm(
+            data,
+            invoices=self.invoices,
+            available=self.credit.unapplied_amount,
+            initial={"expected_allocated": self.credit.allocated_amount},
+        )
+
+    def render_form(self, form, status=200):
+        return self.render_to_response(
+            {
+                "form": form,
+                "nav_key": self.nav_key,
+                "heading": f"Apply {self.credit}",
+                "intro": f"{money(self.credit.unapplied_amount)} is still unapplied.",
+                "back_url": reverse(self.detail_url_name, args=[self.credit.pk]),
+                "back_label": str(self.credit),
+                "submit_label": "Apply",
+            },
+            status=status,
+        )
+
+    def get(self, request, pk):
+        self.setup_credit(pk)
+        return self.render_form(self.make_form())
+
+    def post(self, request, pk):
+        self.setup_credit(pk)
+        form = self.make_form()
+        if not form.is_valid():
+            return self.render_form(form, status=400)
+        try:
+            allocate(
+                self.credit,
+                form.allocations(),
+                user=request.user,
+                request=request,
+                expected_allocated=form.cleaned_data["expected_allocated"],
+            )
+        except PaymentError as exc:
+            form.add_error(None, str(exc))
+            return self.render_form(form, status=400)
+        messages.success(request, f"{self.credit} applied.")
+        return HttpResponseRedirect(reverse(self.detail_url_name, args=[self.credit.pk]))
+
+
+class ApplyPaymentView(ApplyCreditView):
+    credit_model = CustomerPayment
+    detail_url_name = "payments:payment_detail"
+    nav_key = "payments"
+
+
+class ApplyReturnCreditView(ApplyCreditView):
+    credit_model = SalesReturn
+    detail_url_name = "sales:return_detail"
+    nav_key = "returns"
+
+
+# ---- Customer accounts (receivables) ----------------------------------------------------------
+
+
+class AccountListView(RecordListView):
+    model = Customer
+    url_namespace = "payments"
+    url_prefix = "account"
+    nav_key = "accounts"
+    title = "Customer accounts"
+    description = "What each customer owes. Credit is unapplied payments and return credits."
+    row_opens_detail = True
+    create_allowed = False
+    columns = (
+        Column("Code", "customer_code"),
+        Column("Customer", "name"),
+        Column("Credit limit", "credit_limit", money),
+        Column("Open invoices", "owed", money),
+        Column("Credit", "credit", money),
+        Column("Balance", "balance", money),
+    )
+    search_fields = ("customer_code", "name", "phone")
+    filters = (
+        ListFilter(
+            name="show",
+            label="Show",
+            options=(("open", "With a balance or credit"), ("over", "Over credit limit"), ("all", "All")),
+            lookups={
+                "open": Q(owed__gt=0) | Q(credit__gt=0),
+                "over": Q(balance__gt=F("credit_limit")),
+            },
+            default="open",
+        ),
+    )
+
+    def get_permission_required(self):
+        return (VIEW_PAYMENTS,)
+
+    def base_queryset(self):
+        return Customer.objects.annotate(
+            owed=_per_customer(SalesInvoice.objects, "total", "settled_amount"),
+            credit=_per_customer(CustomerPayment.objects, "amount", "allocated_amount")
+            + _per_customer(SalesReturn.objects, "credit_amount", "allocated_amount"),
+        ).annotate(balance=F("owed") - F("credit"))
+
+
+class AccountDetailView(DocumentDetailView):
+    model = Customer
+    nav_key = "accounts"
+    list_url_name = "payments:account_list"
+    list_label = "customer accounts"
+
+    def get_permission_required(self):
+        return (VIEW_PAYMENTS,)
+
+    def status(self):
+        balance = customer_balance(self.object)
+        if balance > self.object.credit_limit:
+            return "Over credit limit", "danger"
+        if balance > 0:
+            return "Owes", "warn"
+        return ("In credit", "ok") if balance < 0 else ("Clear", "ok")
+
+    def document_fields(self):
+        customer = self.object
+        return [
+            ("Balance", money(customer_balance(customer))),
+            ("Credit limit", money(customer.credit_limit)),
+            ("Payment terms", f"{customer.payment_terms_days} days"),
+            ("Price list", customer.get_price_type_display()),
+            ("Salesman", str(customer.assigned_salesman) if customer.assigned_salesman else ""),
+            ("Phone", customer.phone),
+        ]
+
+    def document_sections(self):
+        customer = self.object
+        today = timezone.localdate()
+        invoices = [
+            [
+                link(invoice.invoice_number, reverse("sales:invoice_detail", args=[invoice.pk])),
+                date_text(invoice.invoice_date),
+                date_text(invoice.due_date) + (" (overdue)" if invoice.is_overdue(today) else ""),
+                money(invoice.total),
+                money(invoice.balance_due),
+            ]
+            for invoice in open_invoices(customer)
+        ]
+        credits = [
+            [
+                link(payment.payment_number, reverse("payments:payment_detail", args=[payment.pk])),
+                "Payment",
+                date_text(payment.payment_date),
+                money(payment.unapplied_amount),
+            ]
+            for payment in CustomerPayment.objects.filter(customer=customer, allocated_amount__lt=F("amount"))
+        ] + [
+            [
+                link(credit.return_number, reverse("sales:return_detail", args=[credit.pk])),
+                "Return credit",
+                date_text(credit.return_date),
+                money(credit.unapplied_amount),
+            ]
+            for credit in SalesReturn.objects.filter(
+                customer=customer, allocated_amount__lt=F("credit_amount")
+            )
+        ]
+        holdings = [
+            [row.container_type.name, str(row.quantity)]
+            for row in CustomerContainerBalance.objects.filter(customer=customer).select_related(
+                "container_type"
+            )
+        ]
+        payments = [
+            [
+                link(payment.payment_number, reverse("payments:payment_detail", args=[payment.pk])),
+                date_text(payment.payment_date),
+                payment.get_method_display(),
+                money(payment.amount),
+            ]
+            for payment in CustomerPayment.objects.filter(customer=customer)[:20]
+        ]
+        return [
+            Section(
+                "Open invoices",
+                ["Invoice", "Date", "Due", "Total", "Balance"],
+                invoices,
+                empty="No open invoices.",
+                numeric_from=3,
+            ),
+            Section(
+                "Unapplied credit",
+                ["Document", "Kind", "Date", "Unapplied"],
+                credits,
+                empty="No unapplied credit.",
+                numeric_from=3,
+            ),
+            Section(
+                "Containers held",
+                ["Container", "Quantity"],
+                holdings,
+                empty="No containers recorded.",
+                numeric_from=1,
+            ),
+            Section(
+                "Recent payments",
+                ["Receipt", "Date", "Paid by", "Amount"],
+                payments,
+                empty="No payments yet.",
+                numeric_from=3,
+            ),
+        ]
+
+    def document_actions(self):
+        if self.request.user.has_perm("payments.add_customerpayment"):
+            return [
+                Action(
+                    "Record payment",
+                    f"{reverse('payments:payment_create')}?customer={self.object.pk}",
+                    method="get",
+                )
+            ]
+        return []

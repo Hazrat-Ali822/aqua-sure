@@ -1,0 +1,26 @@
+{% extends "app/shell.html" %}
+
+{% block title %}Record payment{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <p class="breadcrumb"><a href="{{ back_url }}">Customer payments</a></p>
+    <h1>Record payment</h1>
+    <p>Choose the customer who paid. Their open invoices are listed on the next step.</p>
+  </div>
+</div>
+
+<form method="get" class="panel form-panel" novalidate>
+  {% if form.non_field_errors %}
+  <div class="alert alert-error" role="alert">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+  {% endif %}
+  <div class="form-grid">
+    {% include "app/_form_field.html" with field=form.customer %}
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">Continue</button>
+    <a class="btn btn-outline" href="{{ back_url }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}
