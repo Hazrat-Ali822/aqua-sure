@@ -1,0 +1,27 @@
+from django.db.models import Q
+
+from apps.core.forms import MasterDataForm
+from apps.employees.models import WORKING_STATUSES
+
+from .models import Warehouse
+
+
+class WarehouseForm(MasterDataForm):
+    class Meta:
+        model = Warehouse
+        fields = [
+            "code",
+            "name",
+            "warehouse_type",
+            "vehicle",
+            "custodian_employee",
+            "address",
+            "is_default",
+            "active",
+        ]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Active vehicles that do not already have a stock location.
+        self.limit_choices("vehicle", Q(active=True, stock_location__isnull=True))
+        self.limit_choices("custodian_employee", Q(employment_status__in=WORKING_STATUSES))
