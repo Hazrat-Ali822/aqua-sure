@@ -1,0 +1,123 @@
+import uuid
+from decimal import Decimal
+
+from django import forms
+from django.db.models import Q
+from django.forms import BaseInlineFormSet, inlineformset_factory
+from django.utils import timezone
+
+from apps.core.crud import quantity
+from apps.core.forms import AccessibleErrorsMixin, MasterDataForm
+from apps.inventory.models import Warehouse, WarehouseType
+
+from .models import PurchaseOrder, PurchaseOrderItem
+
+
+class PurchaseOrderForm(MasterDataForm):
+    class Meta:
+        model = PurchaseOrder
+        fields = ["supplier", "warehouse", "order_date", "expected_date", "notes"]
+        widgets = {"notes": forms.Textarea(attrs={"rows": 2})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.limit_to_active("supplier")
+        self.limit_choices("warehouse", Q(active=True, warehouse_type=WarehouseType.MAIN))
+        if not self.instance.pk:
+            self.initial.setdefault("order_date", timezone.localdate())
+            default = Warehouse.objects.filter(is_default=True).first()
+            if default is not None:
+                self.initial.setdefault("warehouse", default.pk)
+
+
+class PurchaseItemForm(MasterDataForm):
+    class Meta:
+        model = PurchaseOrderItem
+        fields = ["raw_material", "ordered_qty", "unit_price", "discount", "tax"]
+        labels = {"unit_price": "Unit price (PKR)"}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.limit_to_active("raw_material")
+        self.fields["raw_material"].queryset = self.fields["raw_material"].queryset.select_related("unit")
+
+
+class BasePurchaseItemFormSet(BaseInlineFormSet):
+    def clean(self):
+        super().clean()
+        if any(self.errors):
+            return
+        kept = [
+            form
+            for form in self.forms
+            if (form.instance.pk or form.has_changed()) and not self._should_delete_form(form)
+        ]
+        if not kept:
+            raise forms.ValidationError("Add at least one item to the purchase order.")
+        materials = [form.cleaned_data.get("raw_material") for form in kept]
+        if len(materials) != len(set(materials)):
+            raise forms.ValidationError("Each material can appear only once; combine the quantities.")
+
+
+PurchaseItemFormSet = inlineformset_factory(
+    PurchaseOrder,
+    PurchaseOrderItem,
+    form=PurchaseItemForm,
+    formset=BasePurchaseItemFormSet,
+    extra=3,
+    can_delete=True,
+)
+
+
+class ReceiptForm(AccessibleErrorsMixin, forms.Form):
+    """Header of a goods receipt plus accepted/rejected inputs for each outstanding order line."""
+
+    warehouse = forms.ModelChoiceField(
+        queryset=Warehouse.objects.filter(active=True, warehouse_type=WarehouseType.MAIN)
+    )
+    received_date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
+    notes = forms.CharField(
+        max_length=1000,
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 2}),
+        help_text="For example the supplier's delivery note number.",
+    )
+    submission_key = forms.UUIDField(widget=forms.HiddenInput, initial=uuid.uuid4)
+
+    def __init__(self, *args, items, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.items = items
+        for item in items:
+            for kind in ("accepted", "rejected"):
+                self.fields[f"{kind}_{item.pk}"] = forms.DecimalField(
+                    label=f"{kind.capitalize()} {item.raw_material}",
+                    max_digits=14,
+                    decimal_places=3,
+                    min_value=Decimal("0"),
+                    required=False,
+                )
+
+    def clean_received_date(self):
+        value = self.cleaned_data["received_date"]
+        if value > timezone.localdate():
+            raise forms.ValidationError("The receipt date cannot be in the future.")
+        return value
+
+    def line_rows(self):
+        """Bound fields per order line, for the template."""
+        return [
+            {
+                "item": item,
+                "ordered": f"{quantity(item.ordered_qty)} {item.raw_material.unit.symbol}",
+                "outstanding": quantity(item.outstanding_qty),
+                "accepted": self[f"accepted_{item.pk}"],
+                "rejected": self[f"rejected_{item.pk}"],
+            }
+            for item in self.items
+        ]
+
+    def quantities(self):
+        for item in self.items:
+            accepted = self.cleaned_data.get(f"accepted_{item.pk}") or Decimal("0")
+            rejected = self.cleaned_data.get(f"rejected_{item.pk}") or Decimal("0")
+            yield item, accepted, rejected

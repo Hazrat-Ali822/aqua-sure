@@ -1,0 +1,69 @@
+{% extends "app/shell.html" %}
+
+{% block title %}Receive goods: {{ purchase.purchase_number }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <p class="breadcrumb"><a href="{{ detail_url }}">{{ purchase.purchase_number }}</a></p>
+    <h1>Receive goods</h1>
+    <p>{{ purchase.supplier }}. Only accepted quantities enter stock; rejected goods stay on order for the supplier to replace.</p>
+  </div>
+</div>
+
+<form method="post" class="panel form-panel" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}
+  <div class="alert alert-error" role="alert">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+  {% endif %}
+  <div class="form-grid">
+    {% include "app/_form_field.html" with field=form.warehouse %}
+    {% include "app/_form_field.html" with field=form.received_date %}
+    {% include "app/_form_field.html" with field=form.notes %}
+  </div>
+  {{ form.submission_key }}
+
+  <section class="subforms" aria-labelledby="lines-title">
+    <h2 id="lines-title">Quantities received</h2>
+    <div class="table-wrap">
+      <table class="data-table line-table">
+        <thead>
+          <tr>
+            <th scope="col">Material</th>
+            <th scope="col" class="num">Ordered</th>
+            <th scope="col" class="num">Outstanding</th>
+            <th scope="col" class="num">Accepted</th>
+            <th scope="col" class="num">Rejected</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in form.line_rows %}
+          <tr>
+            <th scope="row">{{ row.item.raw_material }}</th>
+            <td class="num">{{ row.ordered }}</td>
+            <td class="num">{{ row.outstanding }}</td>
+            <td>
+              <label class="visually-hidden" for="{{ row.accepted.id_for_label }}">{{ row.accepted.label }}</label>
+              {{ row.accepted }}
+              {% if row.accepted.errors %}<p class="field-error" id="{{ row.accepted.auto_id }}-error">{{ row.accepted.errors|join:" " }}</p>{% endif %}
+            </td>
+            <td>
+              <label class="visually-hidden" for="{{ row.rejected.id_for_label }}">{{ row.rejected.label }}</label>
+              {{ row.rejected }}
+              {% if row.rejected.errors %}<p class="field-error" id="{{ row.rejected.auto_id }}-error">{{ row.rejected.errors|join:" " }}</p>{% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5"><div class="empty-state">Nothing is outstanding on this order.</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">Post goods receipt</button>
+    <a class="btn btn-outline" href="{{ detail_url }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,198 @@
+"""Purchase screens over HTTP: create, approve, receive, permissions and locking."""
+
+from datetime import date
+from decimal import Decimal
+
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from apps.accounts import roles
+from apps.audit.models import AuditEvent
+from apps.core.tests import factories
+from apps.core.tests.helpers import formset_data, make_user, sync_roles
+from apps.inventory.models import StockBalance
+from apps.purchases.models import PurchaseOrder, PurchaseReceipt, PurchaseStatus
+
+D = Decimal
+
+
+class PurchaseScreenTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        sync_roles()
+        cls.main = factories.warehouse(is_default=True)
+        cls.cap = factories.material()
+        cls.supplier = factories.supplier()
+        cls.buyer = make_user("buyer", roles.PURCHASING_OFFICER)
+        cls.owner = make_user("owner", roles.OWNER_ADMIN)
+        cls.store = make_user("store", roles.STOREKEEPER)
+
+    def create_order(self, rows=None):
+        rows = rows or [
+            {
+                "raw_material": str(self.cap.pk),
+                "ordered_qty": "1000",
+                "unit_price": "2.50",
+                "discount": "0",
+                "tax": "0",
+            }
+        ]
+        data = {
+            "supplier": str(self.supplier.pk),
+            "warehouse": str(self.main.pk),
+            "order_date": "2026-11-01",
+            "expected_date": "",
+            "notes": "",
+        }
+        data.update(formset_data(rows))
+        self.client.force_login(self.buyer)
+        return self.client.post(reverse("purchases:purchase_create"), data)
+
+    def approve(self, purchase):
+        self.client.force_login(self.owner)
+        return self.client.post(reverse("purchases:purchase_approve", args=[purchase.pk]))
+
+    def test_buyer_creates_order_with_server_side_totals(self):
+        response = self.create_order()
+        purchase = PurchaseOrder.objects.get()
+        self.assertRedirects(response, reverse("purchases:purchase_detail", args=[purchase.pk]))
+        self.assertEqual(purchase.purchase_number, "PO-000001")
+        self.assertEqual(purchase.total, D("2500.00"))
+        self.assertEqual(purchase.created_by, self.buyer)
+
+    def test_order_needs_items_and_unique_materials(self):
+        self.assertEqual(self.create_order(rows=[{}]).status_code, 400)
+        duplicate = {
+            "raw_material": str(self.cap.pk),
+            "ordered_qty": "1",
+            "unit_price": "1",
+            "discount": "0",
+            "tax": "0",
+        }
+        response = self.create_order(rows=[duplicate, duplicate])
+        self.assertContains(response, "only once", status_code=400)
+        self.assertFalse(PurchaseOrder.objects.exists())
+
+    def test_discount_cannot_exceed_line_amount(self):
+        response = self.create_order(
+            rows=[
+                {
+                    "raw_material": str(self.cap.pk),
+                    "ordered_qty": "10",
+                    "unit_price": "1",
+                    "discount": "11",
+                    "tax": "0",
+                }
+            ]
+        )
+        self.assertContains(response, "cannot exceed the line amount", status_code=400)
+
+    def test_buyer_cannot_approve_but_owner_can(self):
+        self.create_order()
+        purchase = PurchaseOrder.objects.get()
+        self.assertEqual(
+            self.client.post(reverse("purchases:purchase_approve", args=[purchase.pk])).status_code, 403
+        )
+        self.approve(purchase)
+        purchase.refresh_from_db()
+        self.assertEqual(purchase.status, PurchaseStatus.APPROVED)
+        self.assertEqual(purchase.approved_by, self.owner)
+        self.assertTrue(AuditEvent.objects.filter(action=AuditEvent.Action.RECORD_APPROVED).exists())
+
+    def test_approved_order_is_locked_for_editing(self):
+        self.create_order()
+        purchase = PurchaseOrder.objects.get()
+        self.approve(purchase)
+        self.client.force_login(self.buyer)
+        response = self.client.get(reverse("purchases:purchase_update", args=[purchase.pk]))
+        self.assertRedirects(response, reverse("purchases:purchase_detail", args=[purchase.pk]))
+        response = self.client.post(
+            reverse("purchases:purchase_update", args=[purchase.pk]), {"supplier": "x"}
+        )
+        self.assertRedirects(response, reverse("purchases:purchase_detail", args=[purchase.pk]))
+
+    def test_actions_require_post(self):
+        self.create_order()
+        purchase = PurchaseOrder.objects.get()
+        self.client.force_login(self.owner)
+        self.assertEqual(
+            self.client.get(reverse("purchases:purchase_approve", args=[purchase.pk])).status_code, 405
+        )
+
+    def test_storekeeper_receives_goods_into_stock(self):
+        self.create_order()
+        purchase = PurchaseOrder.objects.get()
+        self.approve(purchase)
+        item = purchase.items.get()
+        self.client.force_login(self.store)
+        form = self.client.get(reverse("purchases:receipt_create", args=[purchase.pk])).context["form"]
+        key = form["submission_key"].value()
+        data = {
+            "warehouse": str(self.main.pk),
+            "received_date": timezone.localdate().isoformat(),
+            "notes": "DN-77",
+            "submission_key": str(key),
+            f"accepted_{item.pk}": "400",
+            f"rejected_{item.pk}": "10",
+        }
+        response = self.client.post(reverse("purchases:receipt_create", args=[purchase.pk]), data)
+        receipt = PurchaseReceipt.objects.get()
+        self.assertRedirects(response, reverse("purchases:receipt_detail", args=[receipt.pk]))
+        self.assertEqual(StockBalance.objects.get(raw_material=self.cap).quantity_on_hand, D("400"))
+        # The same form submitted again does not post a second receipt.
+        self.client.post(reverse("purchases:receipt_create", args=[purchase.pk]), data)
+        self.assertEqual(PurchaseReceipt.objects.count(), 1)
+        self.assertEqual(StockBalance.objects.get(raw_material=self.cap).quantity_on_hand, D("400"))
+        self.assertContains(self.client.get(reverse("purchases:receipt_detail", args=[receipt.pk])), "DN-77")
+
+    def test_over_receipt_shows_error(self):
+        self.create_order()
+        purchase = PurchaseOrder.objects.get()
+        self.approve(purchase)
+        item = purchase.items.get()
+        self.client.force_login(self.store)
+        data = {
+            "warehouse": str(self.main.pk),
+            "received_date": timezone.localdate().isoformat(),
+            "submission_key": "6f1c2b8e-1d2a-4f5b-9c3d-123456789abc",
+            f"accepted_{item.pk}": "1001",
+        }
+        response = self.client.post(reverse("purchases:receipt_create", args=[purchase.pk]), data)
+        self.assertContains(response, "still on order", status_code=400)
+        self.assertFalse(PurchaseReceipt.objects.exists())
+
+    def test_future_receipt_date_is_rejected(self):
+        self.create_order()
+        purchase = PurchaseOrder.objects.get()
+        self.approve(purchase)
+        item = purchase.items.get()
+        self.client.force_login(self.store)
+        data = {
+            "warehouse": str(self.main.pk),
+            "received_date": date(2099, 1, 1).isoformat(),
+            "submission_key": "6f1c2b8e-1d2a-4f5b-9c3d-123456789abd",
+            f"accepted_{item.pk}": "1",
+        }
+        response = self.client.post(reverse("purchases:receipt_create", args=[purchase.pk]), data)
+        self.assertEqual(response.status_code, 400)
+
+    def test_draft_order_cannot_be_received(self):
+        self.create_order()
+        purchase = PurchaseOrder.objects.get()
+        self.client.force_login(self.store)
+        response = self.client.get(reverse("purchases:receipt_create", args=[purchase.pk]))
+        self.assertRedirects(response, reverse("purchases:purchase_detail", args=[purchase.pk]))
+
+    def test_cancel_with_reason(self):
+        self.create_order()
+        purchase = PurchaseOrder.objects.get()
+        self.client.force_login(self.buyer)
+        self.client.post(reverse("purchases:purchase_cancel", args=[purchase.pk]), {"reason": ""})
+        purchase.refresh_from_db()
+        self.assertEqual(purchase.status, PurchaseStatus.DRAFT)
+        self.client.post(
+            reverse("purchases:purchase_cancel", args=[purchase.pk]), {"reason": "Duplicate order"}
+        )
+        purchase.refresh_from_db()
+        self.assertEqual(purchase.status, PurchaseStatus.CANCELLED)

@@ -1,0 +1,396 @@
+from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+from django.db.models import Q
+from django.http import HttpResponseRedirect
+from django.shortcuts import get_object_or_404
+from django.urls import reverse
+from django.utils import timezone
+from django.views.generic import TemplateView
+
+from apps.core.crud import (
+    Column,
+    ListFilter,
+    RecordCreateView,
+    RecordListView,
+    RecordUpdateView,
+    money,
+    quantity,
+)
+from apps.core.documents import Action, DocumentActionView, DocumentDetailView, Section
+
+from .forms import PurchaseItemFormSet, PurchaseOrderForm, ReceiptForm
+from .models import RECEIVABLE_STATUSES, PurchaseOrder, PurchaseReceipt, PurchaseStatus
+from .services import (
+    PurchaseError,
+    ReceiptLine,
+    approve_purchase,
+    assign_purchase_number,
+    cancel_purchase,
+    outstanding_items,
+    receive_goods,
+)
+
+STATUS_TONES = {
+    PurchaseStatus.DRAFT: "muted",
+    PurchaseStatus.APPROVED: "ok",
+    PurchaseStatus.PARTIALLY_RECEIVED: "warn",
+    PurchaseStatus.RECEIVED: "ok",
+    PurchaseStatus.CANCELLED: "danger",
+}
+
+
+def link(text, url):
+    return {"text": text, "url": url}
+
+
+# ---- Purchase orders -------------------------------------------------------------------------------
+
+
+class PurchaseViewMixin:
+    model = PurchaseOrder
+    form_class = PurchaseOrderForm
+    url_namespace = "purchases"
+    url_prefix = "purchase"
+    nav_key = "purchase_orders"
+
+
+class PurchaseListView(PurchaseViewMixin, RecordListView):
+    title = "Purchase orders"
+    row_opens_detail = True
+    columns = (
+        Column("Number", "purchase_number"),
+        Column("Supplier", "supplier.name"),
+        Column("Order date", "order_date"),
+        Column("Expected", "expected_date"),
+        Column("Status", "get_status_display"),
+        Column("Total", "total", money),
+    )
+    search_fields = ("purchase_number", "supplier__name", "supplier__supplier_code")
+    select_related = ("supplier",)
+    filters = (
+        ListFilter(
+            name="status",
+            label="Status",
+            options=(("open", "Open"), *PurchaseStatus.choices, ("all", "All")),
+            lookups={
+                "open": Q(status__in=[PurchaseStatus.DRAFT, *RECEIVABLE_STATUSES]),
+                **{value: Q(status=value) for value in PurchaseStatus.values},
+            },
+            default="open",
+        ),
+    )
+
+
+class PurchaseFormMixin(PurchaseViewMixin):
+    formset_class = PurchaseItemFormSet
+    formset_title = "Items"
+    formset_item_name = "item"
+    formset_hint = (
+        "Leave unused rows empty. Totals are calculated when you save. Tick Delete to remove a line."
+    )
+    success_to_detail = True
+
+    def after_save(self, formset):
+        for item in self.object.items.all():
+            item.calculate()
+            item.save(update_fields=["line_total"])
+        self.object.recalculate_totals()
+        self.object.save(update_fields=["subtotal", "discount_total", "tax_total", "total", "updated_at"])
+
+
+class PurchaseCreateView(PurchaseFormMixin, RecordCreateView):
+    def prepare_instance(self, instance):
+        assign_purchase_number(instance)
+        instance.created_by = self.request.user
+
+
+class PurchaseUpdateView(PurchaseFormMixin, RecordUpdateView):
+    def can_edit(self, obj):
+        return obj.is_editable
+
+
+class PurchaseDetailView(DocumentDetailView):
+    model = PurchaseOrder
+    nav_key = "purchase_orders"
+    list_url_name = "purchases:purchase_list"
+
+    def status(self):
+        return self.object.get_status_display(), STATUS_TONES[self.object.status]
+
+    def document_fields(self):
+        po = self.object
+        return [
+            ("Supplier", str(po.supplier)),
+            ("Receive into", str(po.warehouse)),
+            ("Order date", f"{po.order_date:%Y-%m-%d}"),
+            ("Expected", f"{po.expected_date:%Y-%m-%d}" if po.expected_date else ""),
+            ("Total", money(po.total)),
+            ("Created by", str(po.created_by)),
+            (
+                "Approved by",
+                f"{po.approved_by} on {timezone.localtime(po.approved_at):%Y-%m-%d}"
+                if po.approved_by
+                else "",
+            ),
+            ("Notes", po.notes),
+        ]
+
+    def document_sections(self):
+        po = self.object
+        items = po.items.select_related("raw_material__unit")
+        rows = [
+            [
+                str(item.raw_material),
+                f"{quantity(item.ordered_qty)} {item.raw_material.unit.symbol}",
+                quantity(item.accepted_qty),
+                quantity(item.rejected_qty),
+                quantity(item.outstanding_qty),
+                f"{item.unit_price:,.4f}",
+                money(item.discount),
+                money(item.tax),
+                money(item.line_total),
+            ]
+            for item in items
+        ]
+        footer = [
+            "Totals",
+            "",
+            "",
+            "",
+            "",
+            money(po.subtotal),
+            money(po.discount_total),
+            money(po.tax_total),
+            money(po.total),
+        ]
+        receipts = [
+            [
+                link(receipt.receipt_number, reverse("purchases:receipt_detail", args=[receipt.pk])),
+                f"{receipt.received_date:%Y-%m-%d}",
+                str(receipt.received_by),
+                str(receipt.warehouse),
+            ]
+            for receipt in po.receipts.select_related("received_by", "warehouse")
+        ]
+        return [
+            Section(
+                "Items",
+                [
+                    "Material",
+                    "Ordered",
+                    "Accepted",
+                    "Rejected",
+                    "Outstanding",
+                    "Unit price",
+                    "Discount",
+                    "Tax",
+                    "Line total",
+                ],
+                rows,
+                footer=footer,
+                numeric_from=1,
+            ),
+            Section(
+                "Goods receipts",
+                ["Receipt", "Date", "Received by", "Warehouse"],
+                receipts,
+                empty="Nothing received yet.",
+            ),
+        ]
+
+    def document_actions(self):
+        po, user, actions = self.object, self.request.user, []
+        if po.is_editable and user.has_perm("purchases.change_purchaseorder"):
+            actions.append(
+                Action(
+                    "Edit", reverse("purchases:purchase_update", args=[po.pk]), method="get", style="outline"
+                )
+            )
+        if po.is_editable and user.has_perm("purchases.approve_purchaseorder"):
+            actions.append(Action("Approve", reverse("purchases:purchase_approve", args=[po.pk])))
+        if po.status in RECEIVABLE_STATUSES and user.has_perm("purchases.add_purchasereceipt"):
+            actions.append(
+                Action("Receive goods", reverse("purchases:receipt_create", args=[po.pk]), method="get")
+            )
+        if (
+            po.status in (PurchaseStatus.DRAFT, PurchaseStatus.APPROVED)
+            and not po.receipts.exists()
+            and user.has_perm("purchases.change_purchaseorder")
+        ):
+            actions.append(
+                Action(
+                    "Cancel purchase order",
+                    reverse("purchases:purchase_cancel", args=[po.pk]),
+                    style="danger",
+                    needs_reason=True,
+                    reason_label="Reason for cancelling",
+                )
+            )
+        return actions
+
+
+class ApprovePurchaseView(DocumentActionView):
+    model = PurchaseOrder
+    permission_required = "purchases.approve_purchaseorder"
+    errors = (PurchaseError,)
+    success_message = "Purchase order {document.purchase_number} approved."
+    detail_url_name = "purchases:purchase_detail"
+
+    def perform(self, document, reason):
+        return approve_purchase(document, user=self.request.user, request=self.request)
+
+
+class CancelPurchaseView(DocumentActionView):
+    model = PurchaseOrder
+    permission_required = "purchases.change_purchaseorder"
+    errors = (PurchaseError,)
+    success_message = "Purchase order {document.purchase_number} cancelled."
+    detail_url_name = "purchases:purchase_detail"
+
+    def perform(self, document, reason):
+        return cancel_purchase(document, user=self.request.user, reason=reason, request=self.request)
+
+
+# ---- Goods receipts ----------------------------------------------------------------------------------
+
+
+class ReceiveGoodsView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
+    permission_required = "purchases.add_purchasereceipt"
+    template_name = "purchases/receive.html"
+
+    def setup_purchase(self, pk):
+        self.purchase = get_object_or_404(
+            PurchaseOrder.objects.select_related("supplier", "warehouse"), pk=pk
+        )
+        self.items = outstanding_items(self.purchase)
+
+    def make_form(self):
+        data = self.request.POST if self.request.method == "POST" else None
+        return ReceiptForm(
+            data,
+            items=self.items,
+            initial={"warehouse": self.purchase.warehouse_id, "received_date": timezone.localdate()},
+        )
+
+    def render_form(self, form, status=200):
+        return self.render_to_response(
+            {
+                "form": form,
+                "purchase": self.purchase,
+                "nav_key": "purchase_orders",
+                "detail_url": reverse("purchases:purchase_detail", args=[self.purchase.pk]),
+            },
+            status=status,
+        )
+
+    def closed_response(self):
+        messages.error(self.request, f"{self.purchase.purchase_number} is not open for receiving.")
+        return HttpResponseRedirect(reverse("purchases:purchase_detail", args=[self.purchase.pk]))
+
+    def get(self, request, pk):
+        self.setup_purchase(pk)
+        if self.purchase.status not in RECEIVABLE_STATUSES:
+            return self.closed_response()
+        return self.render_form(self.make_form())
+
+    def post(self, request, pk):
+        self.setup_purchase(pk)
+        form = self.make_form()
+        if not form.is_valid():
+            return self.render_form(form, status=400)
+        existing = PurchaseReceipt.objects.filter(submission_key=form.cleaned_data["submission_key"]).first()
+        if existing is None and self.purchase.status not in RECEIVABLE_STATUSES:
+            return self.closed_response()
+        try:
+            receipt = receive_goods(
+                self.purchase,
+                lines=[
+                    ReceiptLine(item, accepted, rejected) for item, accepted, rejected in form.quantities()
+                ],
+                warehouse=form.cleaned_data["warehouse"],
+                received_date=form.cleaned_data["received_date"],
+                user=request.user,
+                submission_key=form.cleaned_data["submission_key"],
+                notes=form.cleaned_data["notes"],
+                request=request,
+            )
+        except PurchaseError as exc:
+            form.add_error(None, str(exc))
+            return self.render_form(form, status=400)
+        messages.success(request, f"Goods receipt {receipt.receipt_number} posted.")
+        return HttpResponseRedirect(reverse("purchases:receipt_detail", args=[receipt.pk]))
+
+
+class ReceiptListView(RecordListView):
+    model = PurchaseReceipt
+    url_namespace = "purchases"
+    url_prefix = "receipt"
+    nav_key = "receipts"
+    title = "Goods receipts"
+    description = "Posted receipts. To receive goods, open an approved purchase order."
+    row_opens_detail = True
+    create_allowed = False
+    columns = (
+        Column("Receipt", "receipt_number"),
+        Column("Date", "received_date"),
+        Column("Purchase order", "purchase.purchase_number"),
+        Column("Supplier", "purchase.supplier.name"),
+        Column("Warehouse", "warehouse.name"),
+        Column("Received by", "received_by"),
+    )
+    search_fields = ("receipt_number", "purchase__purchase_number", "purchase__supplier__name")
+    select_related = ("purchase__supplier", "warehouse", "received_by")
+
+
+class ReceiptDetailView(DocumentDetailView):
+    model = PurchaseReceipt
+    nav_key = "receipts"
+    list_url_name = "purchases:receipt_list"
+
+    def status(self):
+        return "Posted", "ok"
+
+    def document_fields(self):
+        receipt = self.object
+        movement = receipt.stock_movement
+        return [
+            (
+                "Purchase order",
+                link(
+                    receipt.purchase.purchase_number,
+                    reverse("purchases:purchase_detail", args=[receipt.purchase_id]),
+                ),
+            ),
+            ("Supplier", str(receipt.purchase.supplier)),
+            ("Warehouse", str(receipt.warehouse)),
+            ("Received on", f"{receipt.received_date:%Y-%m-%d}"),
+            ("Received by", str(receipt.received_by)),
+            (
+                "Stock movement",
+                link(movement.movement_number, reverse("inventory:movement_detail", args=[movement.pk]))
+                if movement
+                else "None (nothing accepted)",
+            ),
+            ("Notes", receipt.notes),
+        ]
+
+    def document_sections(self):
+        rows = [
+            [
+                str(item.purchase_item.raw_material),
+                quantity(item.received_qty),
+                quantity(item.accepted_qty),
+                quantity(item.rejected_qty),
+                f"{item.unit_cost:,.4f}",
+                money(item.accepted_qty * item.unit_cost),
+            ]
+            for item in self.object.items.select_related("purchase_item__raw_material")
+        ]
+        return [
+            Section(
+                "Items",
+                ["Material", "Received", "Accepted", "Rejected", "Unit cost", "Accepted value"],
+                rows,
+                numeric_from=1,
+            )
+        ]
