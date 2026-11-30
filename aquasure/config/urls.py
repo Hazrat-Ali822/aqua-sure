@@ -1,0 +1,17 @@
+"""Root URL configuration: public website at /, ERP at /app/."""
+
+from django.conf import settings
+from django.contrib import admin
+from django.urls import include, path
+
+admin.site.site_header = "AQUA SURE administration"
+admin.site.site_title = "AQUA SURE admin"
+
+urlpatterns = [
+    path(settings.ADMIN_URL, admin.site.urls),
+    path("app/", include("apps.accounts.urls")),
+    path("app/", include("apps.dashboard.urls")),
+    path("app/audit/", include("apps.audit.urls")),
+    path("app/enquiries/", include("apps.website.staff_urls")),
+    path("", include("apps.website.urls")),
+]
