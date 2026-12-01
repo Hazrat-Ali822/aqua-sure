@@ -82,7 +82,12 @@ class StockBalanceListView(RecordListView):
         "raw_material__name",
         "raw_material__material_code",
     )
-    select_related = ("warehouse", "product_variant__product", "raw_material__unit")
+    select_related = (
+        "warehouse",
+        "product_variant__product",
+        "product_variant__capacity_unit",
+        "raw_material__unit",
+    )
 
     @property
     def filters(self):
