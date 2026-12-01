@@ -63,6 +63,153 @@ Create the tables and roles, create the first administrator, and start the serve
 - `apps/accounts/roles.py` is the single source of truth for which permissions each role has. `manage.py sync_roles` applies it, replacing each role's permissions with exactly what that file lists.
 - Changes made to a role in the admin are overwritten on the next sync. Change `roles.py` instead.
 
+## Test deployment on PythonAnywhere (free plan, SQLite)
+
+The testing phase runs on a PythonAnywhere free account with SQLite, using `config.settings.staging`.
+
+- **Same security as production.** DEBUG is off, cookies are secure, and the host and secret come from `.env`.
+- **Not for real data.** Put only synthetic test data on it:
+  - SQLite has no row-level locks.
+  - The append-only database triggers exist only on PostgreSQL.
+- **Moving to production.** When testing ends, the production deployment starts fresh on PostgreSQL (see the next section). Do not copy the test database across.
+
+In the steps below, replace `<username>` with your PythonAnywhere username.
+
+### 1. Get the code
+
+The GitHub repository is private.
+
+1. In GitHub, create a fine-grained personal access token:
+   - **Access:** read-only **Contents** access to this repository only.
+   - **Expiry:** a short one.
+2. In a PythonAnywhere **Bash console**, clone the repository:
+
+   ```bash
+   git clone https://github.com/Hazrat-Ali822/aqua-sure.git ~/aqua-sure
+   ```
+
+3. Enter your GitHub username, and paste the token when git asks for the password. Never put the token in the URL: git would save it in `.git/config`.
+
+### 2. Virtualenv and settings module
+
+```bash
+mkvirtualenv --python=/usr/bin/python3.10 aquasure
+pip install -r ~/aqua-sure/aquasure/requirements.txt
+echo 'export DJANGO_SETTINGS_MODULE=config.settings.staging' >> ~/.virtualenvs/aquasure/bin/postactivate
+deactivate && workon aquasure
+```
+
+### 3. The `.env` file
+
+1. Create the file:
+
+   ```bash
+   cd ~/aqua-sure/aquasure
+   python -c "import secrets; print(secrets.token_urlsafe(50))"
+   nano .env
+   ```
+
+2. Put this in `.env`, with the key the second command printed as the secret key:
+
+   ```
+   DJANGO_SECRET_KEY=<the key printed above>
+   DJANGO_ALLOWED_HOSTS=<username>.pythonanywhere.com
+   DJANGO_CSRF_TRUSTED_ORIGINS=https://<username>.pythonanywhere.com
+   NUM_PROXIES=1
+   DJANGO_ADMIN_URL=<a-private-path>/
+   ```
+
+   - **`DATABASE_URL`:** leave it out. The database is then `~/aqua-sure/aquasure/db.sqlite3`.
+   - **`DJANGO_ADMIN_URL`:** choose a path that is hard to guess, and end it with `/`.
+
+3. Make the file readable only by you: `chmod 600 .env`.
+
+### 4. Database, roles, static files and the first administrator
+
+```bash
+python manage.py migrate
+python manage.py createcachetable
+python manage.py sync_roles
+python manage.py collectstatic --noinput
+python manage.py check --deploy
+python manage.py createsuperuser
+```
+
+`check --deploy` shows two expected warnings:
+
+- **`security.W004` (HSTS):** HSTS is off on purpose, because the site is a test site on a shared host name.
+- **`security.W008` (SSL redirect):** HTTPS is forced by PythonAnywhere in step 5.
+
+### 5. The web app
+
+On the **Web** tab:
+
+1. **Add a new web app**, choosing **Manual Configuration** (not "Django") and **Python 3.10**.
+2. **Code:** set the source code directory to `/home/<username>/aqua-sure/aquasure`.
+3. **Virtualenv:** enter `aquasure`.
+4. **WSGI configuration file:** open the file linked in the **Code** section (`/var/www/<username>_pythonanywhere_com_wsgi.py`). Replace everything in it with:
+
+   ```python
+   import os
+   import sys
+
+   path = "/home/<username>/aqua-sure/aquasure"
+   if path not in sys.path:
+       sys.path.insert(0, path)
+
+   os.environ["DJANGO_SETTINGS_MODULE"] = "config.settings.staging"
+
+   from django.core.wsgi import get_wsgi_application
+
+   application = get_wsgi_application()
+   ```
+
+5. **Static files:** add URL `/static/` with directory `/home/<username>/aqua-sure/aquasure/staticfiles`.
+6. **Security:** switch on **Force HTTPS**.
+7. Click **Reload**.
+
+### 6. Check it
+
+1. Open `https://<username>.pythonanywhere.com/` and sign in at `/app/login/`.
+2. **Check the recorded IP address.** The sign-in lockout and the enquiry limit use it.
+   1. Open the ERP **Audit log** and check that your sign-in shows your own public IP address.
+   2. Check that a client cannot fake its address. In a PythonAnywhere Bash console, make one failed sign-in that claims a fake address:
+
+      ```bash
+      SITE=https://<username>.pythonanywhere.com
+      curl -s -c /tmp/jar -o /tmp/login.html "$SITE/app/login/"
+      TOKEN=$(grep -o 'name="csrfmiddlewaretoken" value="[^"]*"' /tmp/login.html | cut -d'"' -f4)
+      curl -s -b /tmp/jar -o /dev/null -w "%{http_code}\n" -H "Referer: $SITE/app/login/" \
+        -H "X-Forwarded-For: 203.0.113.9" --data-urlencode "csrfmiddlewaretoken=$TOKEN" \
+        -d "username=nobody&password=wrong-password" "$SITE/app/login/"
+      ```
+
+      It prints `200`, and the Audit log shows a new "Sign-in failed" event.
+   3. That event must not show `203.0.113.9`.
+   4. If every event shows the same internal address, or the fake address appears, set `NUM_PROXIES` to match what the host sends, then reload.
+
+### 7. Update after a push
+
+```bash
+cd ~/aqua-sure && git pull
+cd aquasure && workon aquasure
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py sync_roles
+python manage.py collectstatic --noinput
+```
+
+Then click **Reload** on the Web tab.
+
+### Notes
+
+- **Expiry.** Free web apps must be renewed from time to time; the Web tab shows the expiry date.
+- **Backups.** To keep a copy of the test data, run:
+
+  ```bash
+  sqlite3 db.sqlite3 ".backup db-backup.sqlite3"
+  ```
+
 ## Production deployment
 
 The target is a Linux VPS running Nginx in front of Gunicorn.
