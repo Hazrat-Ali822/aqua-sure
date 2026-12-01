@@ -6,6 +6,7 @@ from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.functional import cached_property
 from django.views.generic import TemplateView
 
 from apps.accounting.models import JournalEntry
@@ -260,9 +261,11 @@ class ExpensePayView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
     permission_required = "expenses.pay_expense"
     template_name = "documents/posting_form.html"
 
-    def dispatch(self, request, *args, **kwargs):
-        self.expense = get_object_or_404(Expense, pk=kwargs["pk"])
-        return super().dispatch(request, *args, **kwargs)
+    @cached_property
+    def expense(self) -> Expense:
+        # Loaded on first use, after the sign-in and permission checks, so a visitor without
+        # access cannot tell which expense numbers exist.
+        return get_object_or_404(Expense, pk=self.kwargs["pk"])
 
     def render_form(self, form, status=200):
         expense = self.expense

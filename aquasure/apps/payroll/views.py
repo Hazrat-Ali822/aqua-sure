@@ -5,6 +5,7 @@ from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.functional import cached_property
 from django.views.generic import TemplateView
 
 from apps.accounting.models import JournalEntry
@@ -518,11 +519,11 @@ class PayrollApproveView(DocumentActionView):
 
 
 class PayrollDocumentView(SimplePostingView):
-    def dispatch(self, request, *args, **kwargs):
-        self.payroll = get_object_or_404(
-            Payroll.objects.select_related("employee", "period"), pk=kwargs["pk"]
-        )
-        return super().dispatch(request, *args, **kwargs)
+    @cached_property
+    def payroll(self) -> Payroll:
+        # Loaded on first use, after the sign-in and permission checks, so a visitor without
+        # access cannot tell which payroll numbers exist.
+        return get_object_or_404(Payroll.objects.select_related("employee", "period"), pk=self.kwargs["pk"])
 
     def back(self):
         return reverse("payroll:payroll_detail", args=[self.payroll.pk]), self.payroll.payroll_number
