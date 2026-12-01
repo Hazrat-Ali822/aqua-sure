@@ -256,6 +256,17 @@ These are written generically on the site and must not be published as claims un
 - Year-end closing entries. Profit to date is shown in equity instead.
 - File uploads for expense receipts, which need their own security review. The bill number is recorded instead.
 
+## Hosting decision (2026-12-01)
+
+- **Testing** runs on a PythonAnywhere free account with SQLite, using `config.settings.staging`:
+  - **Same as production:** DEBUG off, secure cookies, environment secrets, the database cache and WhiteNoise.
+  - **Database:** SQLite runs each transaction with an immediate write lock, so concurrent postings queue instead of failing with "database is locked".
+  - **Refused databases:** MySQL is rejected because it is untested here.
+- **HTTPS** is forced by PythonAnywhere's "Force HTTPS" switch. The app's own redirect and HSTS stay off by default, because PythonAnywhere's help pages do not say whether `X-Forwarded-Proto` reaches the app. A wrong assumption here would cause a redirect loop.
+- **Client IP.** `NUM_PROXIES=1` is the starting value. The guide includes a check that the audit log shows real addresses and cannot be fooled by a client-sent `X-Forwarded-For`.
+- **Test data only.** SQLite has no row locks, and the append-only triggers need PostgreSQL. The test site holds synthetic data only.
+- **Production** later moves to proper hosting on PostgreSQL. `config.settings.production` still refuses any other database, and production starts with a fresh database.
+
 ## Known follow-ups
 
 - On a phone, the ERP shell shows the full sidebar above the page content (built in Sprint 1). Route staff would benefit from a collapsible mobile menu. The posting tables themselves now fit a 375 px screen.

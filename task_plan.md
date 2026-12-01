@@ -136,6 +136,12 @@ Exit condition from SRS section 12: balanced postings, payroll controls and fina
 - [ ] Run the tests on PostgreSQL.
 - [ ] Owner and accountant decisions: see "Sprint 5 assumptions" in `findings.md`.
 
+### Test deployment (owner testing)
+
+- [x] `config.settings.staging`: production security with SQLite, for PythonAnywhere's free plan.
+- [x] Step-by-step guide in `aquasure/README.md` ("Test deployment on PythonAnywhere").
+- [ ] The user deploys to PythonAnywhere and checks that the audit log records real client IP addresses.
+
 ### Phase 7 — Sprint 6: reports, security and performance testing, deployment (not started)
 
 ## Errors log

@@ -260,3 +260,16 @@ Three findings are policy questions and are recorded under "Sprint 5 assumptions
 
 - Committed Sprint 5 as one commit per change and pushed `main` to the private GitHub repository.
 
+### Test deployment preparation
+
+- Added `config.settings.staging` for the PythonAnywhere free plan on SQLite, and a step-by-step guide in `aquasure/README.md`.
+- Ran the guide's commands with the staging settings on a throwaway database:
+  - **Deploy steps:** `migrate`, `createcachetable`, `sync_roles` and `collectstatic` succeeded.
+  - **`check --deploy`:** only the two expected warnings (HSTS, and the HTTPS redirect left to the host).
+  - **Pages over HTTPS:**
+    - the website and the sign-in page returned 200
+    - an ERP page redirected to sign-in
+    - the hashed stylesheet loaded
+    - an unknown host name got 400
+- The full test suite also passes with SQLite's immediate transaction mode: 318 tests, 5 skipped.
+
