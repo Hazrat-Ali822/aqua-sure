@@ -291,3 +291,27 @@ class PeriodTests(TestCase):
             reopen_period(older, user=self.user, reason="Correction")
         reopen_period(newer, user=self.user, reason="Correction")
         reopen_period(older, user=self.user, reason="Correction")
+
+
+class CheckLedgerCommandTests(TestCase):
+    def test_reports_success_and_fails_on_a_difference(self):
+        from io import StringIO
+
+        from django.core.management import CommandError, call_command
+
+        out = StringIO()
+        call_command("check_ledger", stdout=out)
+        self.assertIn("All accounts reconcile.", out.getvalue())
+        # A stock balance changed without its journal is exactly what the check must catch.
+        user = factories.user()
+        from apps.inventory.models import MovementType
+        from apps.inventory.services import StockLine, post_movement
+
+        post_movement(
+            movement_type=MovementType.ADJUSTMENT,
+            warehouse=factories.warehouse(),
+            lines=[StockLine(factories.variant(), qty_in=Decimal("1"), unit_cost=Decimal("10"))],
+            user=user,
+        )
+        with self.assertRaisesMessage(CommandError, "Finished goods inventory"):
+            call_command("check_ledger", stdout=StringIO())
