@@ -272,9 +272,9 @@ class SettleCashForm(AccessibleErrorsMixin, forms.Form):
     )
     notes = forms.CharField(max_length=1000, required=False, widget=forms.Textarea(attrs={"rows": 2}))
 
-    def __init__(self, *args, cash, non_cash, **kwargs):
+    def __init__(self, *args, cash, non_cash, expenses, **kwargs):
         super().__init__(*args, **kwargs)
-        self.cash, self.non_cash = cash, non_cash
+        self.cash, self.non_cash, self.expenses = cash, non_cash, expenses
 
     def header_fields(self):
         return [self["cash_handed_over"], self["notes"]]
@@ -285,7 +285,9 @@ class SettleCashForm(AccessibleErrorsMixin, forms.Form):
                 "Collected on this load",
                 ["Kind", "Amount"],
                 [
-                    table_row("Cash (expected in hand)", [money(self.cash)]),
+                    table_row("Cash collected", [money(self.cash)]),
+                    table_row("Less approved route expenses paid from it", [money(self.expenses)]),
+                    table_row("Cash expected in hand", [money(self.cash - self.expenses)]),
                     table_row("Bank transfer, wallet and cheque (verify separately)", [money(self.non_cash)]),
                 ],
                 hint="A shortfall is recorded as a cash shortage against the salesman.",

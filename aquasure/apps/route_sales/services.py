@@ -20,6 +20,7 @@ from apps.core.models import next_document_number
 from apps.core.numbers import ZERO, round_money, round_quantity
 from apps.customers.models import Customer
 from apps.employees.models import WORKING_STATUSES
+from apps.expenses.services import approved_route_expenses, has_draft_route_expenses
 from apps.inventory.models import MovementType, WarehouseType
 from apps.inventory.services import StockError, StockLine, TransferLine, post_movement, transfer_stock
 from apps.payments.models import CustomerPayment, PaymentMethod
@@ -657,8 +658,8 @@ def settle_cash(
 ) -> SalesmanSettlement:
     """The cashier receives the salesman's cash and the load is settled (FR-077, FR-080, AT-17).
 
-    Expected cash is the cash collected on the load's drops; any shortfall is charged to the
-    salesman. Settling locks the load.
+    Expected cash is the cash collected on the load's drops less approved expenses paid from it;
+    any shortfall is charged to the salesman. Settling locks the load.
     """
     load = _locked(load)
     if load.status != LoadStatus.CHECKED_IN:
@@ -667,11 +668,16 @@ def settle_cash(
     handed = round_money(cash_handed_over)
     if handed < 0:
         raise RouteError("The cash handed over cannot be negative.")
+    if has_draft_route_expenses(load):
+        raise RouteError("Approve or cancel the draft route expenses on this load before settling its cash.")
     cash, non_cash = load_collections(load)
+    expenses = approved_route_expenses(load)
+    expected = cash - expenses
     settlement.cash_collected = cash
     settlement.non_cash_collected = non_cash
+    settlement.route_expenses = expenses
     settlement.cash_handed_over = handed
-    settlement.cash_difference = handed - cash
+    settlement.cash_difference = handed - expected
     settlement.cash_received_by = user
     settlement.settled_at = timezone.now()
     settlement.status = SettlementStatus.SETTLED
@@ -688,7 +694,7 @@ def settle_cash(
             amount=-settlement.cash_difference,
         )
     try:
-        post_cash_settlement(settlement, expected_cash=cash, entry_date=timezone.localdate(), user=user)
+        post_cash_settlement(settlement, expected_cash=expected, entry_date=timezone.localdate(), user=user)
     except AccountingError as exc:
         raise RouteError(str(exc)) from exc
     load.status = LoadStatus.SETTLED
@@ -699,7 +705,8 @@ def settle_cash(
         request=request,
         obj=settlement,
         details={
-            "expected_cash": str(cash),
+            "expected_cash": str(expected),
+            "route_expenses": str(expenses),
             "handed_over": str(handed),
             "difference": str(settlement.cash_difference),
         },

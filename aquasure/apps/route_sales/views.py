@@ -18,6 +18,7 @@ from apps.core.crud import (
     quantity,
 )
 from apps.core.documents import Action, DocumentActionView, DocumentDetailView, Section, link
+from apps.expenses.services import approved_route_expenses
 from apps.inventory.models import StockBalance, StockMovement
 from apps.payments.services import PaymentInput
 
@@ -182,6 +183,7 @@ class LoadDetailView(VisibleLoadMixin, DocumentDetailView):
             ]
             if settlement.settled_at:
                 fields += [
+                    ("Route expenses paid from cash", money(settlement.route_expenses)),
                     ("Cash handed over", money(settlement.cash_handed_over)),
                     ("Cash difference", money(settlement.cash_difference)),
                     ("Cash received by", f"{settlement.cash_received_by} on {when(settlement.settled_at)}"),
@@ -533,7 +535,9 @@ class SettleCashView(LoadFormView):
 
     def make_form(self):
         cash, non_cash = load_collections(self.load)
-        return SettleCashForm(self.data(), cash=cash, non_cash=non_cash)
+        return SettleCashForm(
+            self.data(), cash=cash, non_cash=non_cash, expenses=approved_route_expenses(self.load)
+        )
 
     def perform(self, form):
         settlement = settle_cash(

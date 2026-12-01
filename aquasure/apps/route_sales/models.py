@@ -308,6 +308,8 @@ class SalesmanSettlement(TimeStampedModel):
     # Cash part (FR-077). Expected cash is the cash collected on the load's drops.
     cash_collected = models.DecimalField(**MONEY, null=True, blank=True)
     non_cash_collected = models.DecimalField(**MONEY, null=True, blank=True)
+    # Approved expenses the salesman paid from the collected cash (FR-077).
+    route_expenses = models.DecimalField(**MONEY, null=True, blank=True)
     cash_handed_over = models.DecimalField(**MONEY, null=True, blank=True)
     cash_difference = models.DecimalField(**MONEY, null=True, blank=True)
     cash_received_by = models.ForeignKey(
@@ -328,10 +330,11 @@ class SalesmanSettlement(TimeStampedModel):
                 | Q(
                     cash_collected__isnull=False,
                     non_cash_collected__isnull=False,
+                    route_expenses__gte=0,
                     cash_handed_over__gte=0,
                     cash_received_by__isnull=False,
                     settled_at__isnull=False,
-                    cash_difference=F("cash_handed_over") - F("cash_collected"),
+                    cash_difference=F("cash_handed_over") - (F("cash_collected") - F("route_expenses")),
                 ),
                 name="route_settlement_cash_complete",
             ),

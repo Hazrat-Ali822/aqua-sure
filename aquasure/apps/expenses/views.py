@@ -1,0 +1,309 @@
+from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+from django.db import transaction
+from django.db.models import Q
+from django.http import HttpResponseRedirect
+from django.shortcuts import get_object_or_404
+from django.urls import reverse
+from django.utils import timezone
+from django.views.generic import TemplateView
+
+from apps.accounting.models import JournalEntry
+from apps.accounting.services import source_key
+from apps.core.crud import (
+    ACTIVE_FILTER,
+    Column,
+    ListFilter,
+    RecordCreateView,
+    RecordListView,
+    RecordUpdateView,
+    money,
+)
+from apps.core.documents import Action, DocumentActionView, DocumentDetailView, link
+
+from .forms import ExpenseCategoryForm, ExpenseForm, PayExpenseForm
+from .models import Expense, ExpenseCategory, ExpenseStatus, PaymentMode
+from .services import ExpenseError, approve_expense, assign_expense_number, cancel_expense, pay_expense
+
+
+def date_text(value) -> str:
+    return f"{value:%Y-%m-%d}" if value else ""
+
+
+def when(value) -> str:
+    return f"{timezone.localtime(value):%Y-%m-%d %H:%M}" if value else ""
+
+
+def journal_link(document, event: str = ""):
+    entry = JournalEntry.objects.filter(posting_key=source_key(document, event)).first()
+    return link(entry.entry_number, reverse("accounting:journal_detail", args=[entry.pk])) if entry else ""
+
+
+# ---- Categories --------------------------------------------------------------------
+
+
+class CategoryViewMixin:
+    model = ExpenseCategory
+    form_class = ExpenseCategoryForm
+    url_namespace = "expenses"
+    url_prefix = "category"
+    nav_key = "expenses"
+
+
+class CategoryListView(CategoryViewMixin, RecordListView):
+    columns = (
+        Column("Code", "code"),
+        Column("Name", "name"),
+        Column("Expense account", "expense_account"),
+        Column("Route cash", "allowed_on_route"),
+        Column("Active", "active"),
+    )
+    search_fields = ("code", "name")
+    select_related = ("expense_account",)
+    filters = (ACTIVE_FILTER,)
+
+
+class CategoryCreateView(CategoryViewMixin, RecordCreateView):
+    pass
+
+
+class CategoryUpdateView(CategoryViewMixin, RecordUpdateView):
+    pass
+
+
+# ---- Expenses --------------------------------------------------------------------
+
+
+def payment_text(expense: Expense) -> str:
+    if expense.payment_mode == PaymentMode.ROUTE_CASH and expense.load_id:
+        return f"Route cash, load {expense.load.load_number}"
+    if expense.payment_mode == PaymentMode.UNPAID:
+        return "Paid later" if expense.is_paid else "Payable"
+    return expense.get_payment_mode_display()
+
+
+class ExpenseViewMixin:
+    model = Expense
+    form_class = ExpenseForm
+    url_namespace = "expenses"
+    url_prefix = "expense"
+    nav_key = "expenses"
+    success_to_detail = True
+
+
+class ExpenseListView(ExpenseViewMixin, RecordListView):
+    row_opens_detail = True
+    add_label = "Record expense"
+    related_links = (("Categories", "expenses:category_list", "expenses.view_expensecategory"),)
+    columns = (
+        Column("Expense", "expense_number"),
+        Column("Date", "expense_date"),
+        Column("Category", "category.name"),
+        Column("Description", "description"),
+        Column("Amount", "amount", money),
+        Column("Payment", payment_text),
+        Column("Status", "get_status_display"),
+    )
+    search_fields = ("expense_number", "description", "payee", "receipt_reference")
+    select_related = ("category", "load")
+    filters = (
+        ListFilter(
+            name="status",
+            label="Status",
+            options=(("", "All"), *ExpenseStatus.choices, ("payable", "Approved, not yet paid")),
+            lookups={
+                **{value: Q(status=value) for value in ExpenseStatus.values},
+                "payable": Q(status=ExpenseStatus.APPROVED, is_paid=False),
+            },
+        ),
+    )
+
+
+class ExpenseCreateView(ExpenseViewMixin, RecordCreateView):
+    def prepare_instance(self, instance):
+        instance.created_by = self.request.user
+        assign_expense_number(instance)
+
+    def heading(self):
+        return "Record expense"
+
+
+class ExpenseUpdateView(ExpenseViewMixin, RecordUpdateView):
+    def can_edit(self, obj):
+        return obj.is_draft
+
+    def save_all(self, form, formset):
+        # Lock the row and check it is still a draft, so an approval that lands while this form
+        # is being saved cannot be overwritten back to draft. Approval takes the same lock.
+        with transaction.atomic():
+            current = Expense.objects.select_for_update().get(pk=self.object.pk)
+            if not current.is_draft:
+                messages.error(self.request, f"{current.expense_number} was approved or cancelled meanwhile.")
+                return HttpResponseRedirect(reverse("expenses:expense_detail", args=[current.pk]))
+            return super().save_all(form, formset)
+
+
+class ExpenseDetailView(DocumentDetailView):
+    model = Expense
+    nav_key = "expenses"
+    list_url_name = "expenses:expense_list"
+
+    def get_queryset(self):
+        return Expense.objects.select_related("category__expense_account", "paid_from", "load__salesman")
+
+    def status(self):
+        expense = self.object
+        if expense.status == ExpenseStatus.APPROVED:
+            return ("Approved, paid", "ok") if expense.is_paid else ("Approved, payable", "warn")
+        if expense.status == ExpenseStatus.CANCELLED:
+            return "Cancelled", "muted"
+        return "Draft", "warn"
+
+    def document_fields(self):
+        expense = self.object
+        fields = [
+            ("Category", f"{expense.category} ({expense.category.expense_account})"),
+            ("Date", date_text(expense.expense_date)),
+            ("Description", expense.description),
+            ("Payee", expense.payee),
+            ("Amount", money(expense.amount)),
+            ("Payment", payment_text(expense)),
+        ]
+        if expense.payment_mode == PaymentMode.ROUTE_CASH and expense.load_id:
+            fields.append(
+                (
+                    "Load",
+                    link(
+                        f"{expense.load.load_number} ({expense.load.salesman.full_name})",
+                        reverse("route_sales:load_detail", args=[expense.load_id]),
+                    ),
+                )
+            )
+        fields += [
+            ("Paid from", str(expense.paid_from) if expense.paid_from else ""),
+            ("Paid on", date_text(expense.paid_date)),
+            ("Bill or receipt number", expense.receipt_reference),
+            ("Recorded by", f"{expense.created_by} on {when(expense.created_at)}"),
+            (
+                "Approved by",
+                f"{expense.approved_by} on {when(expense.approved_at)}" if expense.approved_by else "",
+            ),
+            ("Journal entry", journal_link(expense)),
+        ]
+        if expense.payment_mode == PaymentMode.UNPAID and expense.is_paid:
+            fields.append(("Payment journal", journal_link(expense, "payment")))
+        if expense.status == ExpenseStatus.CANCELLED:
+            fields.append(
+                (
+                    "Cancelled",
+                    f"{expense.cancelled_by} on {when(expense.cancelled_at)}: {expense.cancel_reason}",
+                )
+            )
+        return fields
+
+    def document_actions(self):
+        expense, user = self.object, self.request.user
+        actions = []
+        if expense.is_draft:
+            if user.has_perm("expenses.change_expense"):
+                actions.append(
+                    Action(
+                        "Edit",
+                        reverse("expenses:expense_update", args=[expense.pk]),
+                        method="get",
+                        style="outline",
+                    )
+                )
+            if user.has_perm("expenses.approve_expense"):
+                actions.append(Action("Approve", reverse("expenses:expense_approve", args=[expense.pk])))
+            if user.has_perm("expenses.change_expense"):
+                actions.append(
+                    Action(
+                        "Cancel expense",
+                        reverse("expenses:expense_cancel", args=[expense.pk]),
+                        style="outline",
+                        needs_reason=True,
+                    )
+                )
+        elif (
+            expense.status == ExpenseStatus.APPROVED
+            and not expense.is_paid
+            and user.has_perm("expenses.pay_expense")
+        ):
+            actions.append(Action("Pay", reverse("expenses:expense_pay", args=[expense.pk]), method="get"))
+        return actions
+
+
+class ExpenseApproveView(DocumentActionView):
+    model = Expense
+    permission_required = "expenses.approve_expense"
+    errors = (ExpenseError,)
+    success_message = "Expense {document.expense_number} approved."
+    detail_url_name = "expenses:expense_detail"
+
+    def perform(self, document, reason):
+        return approve_expense(document, user=self.request.user, request=self.request)
+
+
+class ExpenseCancelView(DocumentActionView):
+    model = Expense
+    permission_required = "expenses.change_expense"
+    errors = (ExpenseError,)
+    success_message = "Expense {document.expense_number} cancelled."
+    detail_url_name = "expenses:expense_detail"
+
+    def perform(self, document, reason):
+        return cancel_expense(document, user=self.request.user, reason=reason, request=self.request)
+
+
+class ExpensePayView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
+    permission_required = "expenses.pay_expense"
+    template_name = "documents/posting_form.html"
+
+    def dispatch(self, request, *args, **kwargs):
+        self.expense = get_object_or_404(Expense, pk=kwargs["pk"])
+        return super().dispatch(request, *args, **kwargs)
+
+    def render_form(self, form, status=200):
+        expense = self.expense
+        return self.render_to_response(
+            {
+                "form": form,
+                "nav_key": "expenses",
+                "heading": f"Pay expense {expense.expense_number}",
+                "intro": f"{expense.description}: {money(expense.amount)}.",
+                "back_url": reverse("expenses:expense_detail", args=[expense.pk]),
+                "back_label": expense.expense_number,
+                "submit_label": "Record payment",
+            },
+            status=status,
+        )
+
+    def payable(self) -> bool:
+        return self.expense.status == ExpenseStatus.APPROVED and not self.expense.is_paid
+
+    def get(self, request, pk):
+        if not self.payable():
+            return HttpResponseRedirect(reverse("expenses:expense_detail", args=[pk]))
+        return self.render_form(PayExpenseForm())
+
+    def post(self, request, pk):
+        if self.expense.is_paid:
+            # A second click after the payment went through: show the expense.
+            return HttpResponseRedirect(reverse("expenses:expense_detail", args=[pk]))
+        form = PayExpenseForm(request.POST)
+        if not form.is_valid():
+            return self.render_form(form, status=400)
+        try:
+            pay_expense(
+                self.expense,
+                paid_from=form.cleaned_data["paid_from"],
+                payment_date=form.cleaned_data["payment_date"],
+                user=request.user,
+                request=request,
+            )
+        except ExpenseError as exc:
+            form.add_error(None, str(exc))
+            return self.render_form(form, status=400)
+        messages.success(request, f"Expense {self.expense.expense_number} paid.")
+        return HttpResponseRedirect(reverse("expenses:expense_detail", args=[pk]))

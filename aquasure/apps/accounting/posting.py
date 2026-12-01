@@ -10,6 +10,7 @@ from collections import defaultdict
 from decimal import Decimal
 
 from apps.core.numbers import ZERO
+from apps.expenses.models import PaymentMode as ExpensePaymentMode
 from apps.inventory.models import AdjustmentReason, StockMovement
 from apps.payments.models import PaymentMethod
 
@@ -297,4 +298,48 @@ def post_supplier_payment(payment, *, user):
         source=payment,
         source_number=payment.payment_number,
         posting_key=source_key(payment),
+    )
+
+
+# ---- Expenses --------------------------------------------------------------------
+
+
+def post_expense(expense, *, user):
+    """Dr the category's expense account; Cr the cash or bank paid from, expenses payable (unpaid,
+    FR-062), or the salesman's cash in hand for a route expense (ERD section 7)."""
+    if expense.payment_mode == ExpensePaymentMode.PAID:
+        source = credit(expense.paid_from, expense.amount)
+    elif expense.payment_mode == ExpensePaymentMode.UNPAID:
+        source = credit(account_for("expenses_payable"), expense.amount)
+    else:
+        source = credit(
+            account_for("salesman_cash"),
+            expense.amount,
+            party=expense.load.salesman,
+            description=f"Paid on load {expense.load.load_number}",
+        )
+    return post_journal(
+        entry_date=expense.expense_date,
+        description=f"Expense {expense.expense_number}: {expense.description}",
+        lines=[debit(expense.category.expense_account, expense.amount, description=expense.payee), source],
+        user=user,
+        source=expense,
+        source_number=expense.expense_number,
+        posting_key=source_key(expense),
+    )
+
+
+def post_expense_payment(expense, *, user):
+    """Paying an expense recorded as payable: Dr expenses payable, Cr cash or bank."""
+    return post_journal(
+        entry_date=expense.paid_date,
+        description=f"Payment of expense {expense.expense_number}",
+        lines=[
+            debit(account_for("expenses_payable"), expense.amount),
+            credit(expense.paid_from, expense.amount),
+        ],
+        user=user,
+        source=expense,
+        source_number=expense.expense_number,
+        posting_key=source_key(expense, "payment"),
     )

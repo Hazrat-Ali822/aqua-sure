@@ -10,6 +10,7 @@ from decimal import Decimal
 from django.db.models import F, Q, Sum
 
 from apps.core.numbers import ZERO, round_money
+from apps.expenses.models import Expense, ExpenseStatus, PaymentMode
 from apps.inventory.models import MovementType, StockBalance, StockMovementLine
 from apps.payments.models import CustomerPayment, PaymentMethod, SupplierPayment
 from apps.route_sales.models import EmployeeShortage, LoadStatus, ShortageStatus
@@ -61,11 +62,26 @@ def payables() -> Decimal:
 
 
 def salesman_cash() -> Decimal:
-    """Cash collected on route drops of loads whose cash is not yet settled (BR-014)."""
-    return _total(
+    """Cash collected on route drops of loads whose cash is not yet settled (BR-014), less
+    approved expenses the salesmen paid from it."""
+    collected = _total(
         CustomerPayment.objects.filter(method=PaymentMethod.CASH, drop__isnull=False).filter(
             ~Q(drop__load__status=LoadStatus.SETTLED)
         ),
+        F("amount"),
+    )
+    spent = _total(
+        Expense.objects.filter(payment_mode=PaymentMode.ROUTE_CASH, status=ExpenseStatus.APPROVED).filter(
+            ~Q(load__status=LoadStatus.SETTLED)
+        ),
+        F("amount"),
+    )
+    return collected - spent
+
+
+def expenses_payable() -> Decimal:
+    return _total(
+        Expense.objects.filter(status=ExpenseStatus.APPROVED, payment_mode=PaymentMode.UNPAID, is_paid=False),
         F("amount"),
     )
 
@@ -114,7 +130,13 @@ def run_checks() -> list[ReconciliationCheck]:
             "Salesman cash in hand",
             balance("salesman_cash"),
             salesman_cash(),
-            "Cash collected on loads not yet settled",
+            "Cash collected on loads not yet settled, less route expenses",
+        ),
+        ReconciliationCheck(
+            "Expenses payable",
+            balance("expenses_payable"),
+            expenses_payable(),
+            "Approved expenses not yet paid",
         ),
         ReconciliationCheck(
             "Employee receivable - shortages",
