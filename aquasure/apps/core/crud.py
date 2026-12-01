@@ -14,7 +14,7 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.db import IntegrityError, models, transaction
 from django.db.models import Q
 from django.http import HttpResponseRedirect
-from django.urls import reverse
+from django.urls import NoReverseMatch, reverse
 from django.views.generic import CreateView, ListView, UpdateView
 
 from apps.audit.models import AuditEvent
@@ -168,11 +168,22 @@ class RecordListView(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMixi
             return "Edit", reverse(self.url_name("update"), args=[obj.pk])
         return "", ""
 
+    def has_page(self, suffix: str) -> bool:
+        """Whether this list's records have a page of that kind (some, like stock balances, have
+        no edit page). A superuser holds every permission, so the permission alone is not enough."""
+        try:
+            reverse(self.url_name(suffix), args=[1] if suffix != "create" else [])
+        except NoReverseMatch:
+            return False
+        return True
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         user = self.request.user
-        can_change = user.has_perm(self.permission_name("change"))
-        can_add = user.has_perm(self.permission_name("add")) and self.create_allowed
+        can_change = user.has_perm(self.permission_name("change")) and self.has_page("update")
+        can_add = (
+            user.has_perm(self.permission_name("add")) and self.create_allowed and self.has_page("create")
+        )
         rows = []
         for obj in context["object_list"]:
             link_label, link_url = self.row_link(obj, can_change)
