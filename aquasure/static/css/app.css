@@ -365,6 +365,8 @@ body.app {
 }
 
 .table-wrap {
+  /* Keeps absolutely positioned screen-reader labels inside the scrolling area on phones. */
+  position: relative;
   overflow-x: auto;
   border: 1px solid var(--line);
   border-radius: var(--radius);
