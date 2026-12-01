@@ -343,3 +343,9 @@ Every control account still reconciled. Measured on SQLite with the test client:
   - Focus did not reach the close button on opening, because the drawer only became visible after its transition. It now becomes visible at once when opening.
 - **Found, not fixed:** error flash messages show in the success style (recorded under Known follow-ups in `findings.md`).
 
+## 2026-12-01 — Flash message styles
+
+- Error flash messages now show in the red error style with `role="alert"` instead of the green success style (from Sprint 1). Info and warning messages use the neutral info style.
+- New tests render the shell with an error, a success, an info and a warning message and check each one's style and role, and check that message text is escaped. The style test failed on the old template, as it should. The full suite passed: 344 tests, 5 skipped.
+- Browser check: opening the stock issue page of a settled load showed "LD-000001 is settled." in the red error style. Console: no errors.
+

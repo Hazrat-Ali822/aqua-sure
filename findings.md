@@ -308,9 +308,14 @@ These are written generically on the site and must not be published as claims un
 - The script is `static/js/app.js`, an external file, since the Content-Security-Policy allows no inline scripts. Without JavaScript the button stays hidden and the menu stays open below the logo, so no one is locked out of navigation.
 - Wider screens keep the full sidebar unchanged.
 
-## Known follow-ups
+## Flash message styles (2026-12-01)
 
-- Flash messages are all shown in the success style, including errors raised with `messages.error` (`templates/app/shell.html`, from Sprint 1). Error messages should use the error style.
+- Since Sprint 1 the ERP shell showed every flash message in the green success style, so an error such as "LD-000001 is settled." looked like a success.
+- Each message now takes the style of its level (`templates/app/shell.html`):
+  - **Error:** the red error style, with `role="alert"`.
+  - **Success:** the green success style, with `role="status"`.
+  - **Info and warning:** the neutral info style, with `role="status"`. The code raises no warnings today, so there is no separate warning style.
+- The public website's contact page only raises success messages, so it was left unchanged.
 
 ## PostgreSQL setup (for the user)
 
