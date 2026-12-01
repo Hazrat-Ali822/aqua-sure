@@ -13,6 +13,9 @@ from apps.accounting.posting import post_payroll_accrual, post_payroll_payment, 
 from apps.accounting.services import AccountingError, month_bounds
 from apps.audit.models import AuditEvent
 from apps.audit.services import record_event
+from apps.commission.models import CalculationStatus
+from apps.commission.services import link_payroll_items
+from apps.commission.services import payroll_items as commission_payroll_items
 from apps.core.models import next_document_number
 from apps.core.numbers import ZERO, round_money
 from apps.employees.models import WORKING_STATUSES, Employee
@@ -129,7 +132,7 @@ def structure_for(employee: Employee, period: PayrollPeriod) -> list[SalaryStruc
 
 
 def automatic_items(payroll: Payroll) -> list[PayrollItem]:
-    """Lines rebuilt from the salary structure."""
+    """Lines rebuilt from the salary structure and from approved commission not yet paid."""
     items = []
     for line in structure_for(payroll.employee, payroll.period):
         component = line.component
@@ -149,13 +152,14 @@ def automatic_items(payroll: Payroll) -> list[PayrollItem]:
                 component=component,
             )
         )
-    return items
+    return items + commission_payroll_items(payroll)
 
 
 def save_automatic_items(payroll: Payroll) -> None:
     items = automatic_items(payroll)
     for item in items:
         item.save()
+    link_payroll_items(items)
 
 
 def recalculate(payroll: Payroll) -> None:
@@ -185,16 +189,21 @@ def _require_draft(payroll: Payroll) -> None:
 
 @transaction.atomic
 def prepare_payrolls(period: PayrollPeriod, *, user, request=None) -> list[Payroll]:
-    """Create draft payrolls for current employees with a salary structure for the period and no
-    payroll yet."""
+    """Create draft payrolls for current employees with no payroll yet who have a salary structure
+    for the period or approved commission waiting to be paid."""
     period = PayrollPeriod.objects.select_for_update().get(pk=period.pk)
     already = Payroll.objects.filter(period=period).values_list("employee_id", flat=True)
     has_structure = Q(salary_lines__effective_from__lte=period.end_date) & (
         Q(salary_lines__effective_to__isnull=True) | Q(salary_lines__effective_to__gte=period.start_date)
     )
+    has_commission = Q(
+        commissions__status=CalculationStatus.APPROVED,
+        commissions__payroll_item__isnull=True,
+        commissions__period__start_date__lte=period.start_date,
+    )
     employees = (
         Employee.objects.filter(employment_status__in=WORKING_STATUSES)
-        .filter(has_structure)
+        .filter(has_structure | has_commission)
         .exclude(pk__in=already)
         .distinct()
         .order_by("full_name")
@@ -223,8 +232,8 @@ def prepare_payrolls(period: PayrollPeriod, *, user, request=None) -> list[Payro
 
 @transaction.atomic
 def rebuild_draft(payroll: Payroll, *, user, request=None) -> Payroll:
-    """Refresh the automatic lines from the current salary structure. Lines HR added by hand and
-    recoveries are kept."""
+    """Refresh the automatic lines from the current salary structure and approved commission.
+    Lines HR added by hand and recoveries are kept."""
     payroll = _locked(payroll)
     _require_draft(payroll)
     payroll.items.filter(automatic=True).delete()
