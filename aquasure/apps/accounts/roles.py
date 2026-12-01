@@ -100,6 +100,48 @@ VIEW_ALL_SALES = (
     *VIEW_SHORTAGES,
 )
 
+# Sprint 5: accounting.
+VIEW_ACCOUNTING = (
+    "accounting.view_account",
+    "accounting.view_postingaccount",
+    "accounting.view_journalentry",
+    "accounting.view_accountingperiod",
+    "accounting.view_financial_reports",
+)
+MANAGE_ACCOUNTS = ("accounting.add_account", "accounting.change_account")
+MANUAL_JOURNALS = ("accounting.add_journalentry", "accounting.reverse_journalentry")
+CLOSE_PERIODS = ("accounting.close_accountingperiod",)
+# Reopening a closed month changes reported figures, so only the owner may do it (FR-060).
+REOPEN_PERIODS = ("accounting.reopen_accountingperiod",)
+VIEW_SUPPLIER_PAYMENTS = ("payments.view_supplierpayment",)
+PAY_SUPPLIERS = ("payments.add_supplierpayment",)
+EXPENSE_RECORDS = ("expenses.expensecategory", "expenses.expense")
+APPROVE_EXPENSES = ("expenses.approve_expense", "expenses.pay_expense")
+# Payroll data is sensitive: HR prepares it, the owner approves it, the accountant pays it.
+SALARY_SETUP = ("payroll.salarycomponent", "payroll.salarystructureline")
+PREPARE_PAYROLL = (
+    "payroll.view_payrollperiod",
+    "payroll.add_payrollperiod",
+    "payroll.view_payroll",
+    "payroll.add_payroll",
+    "payroll.change_payroll",
+)
+VIEW_PAYROLL = ("payroll.view_payrollperiod", "payroll.view_payroll")
+APPROVE_PAYROLL = ("payroll.approve_payroll",)
+PAY_PAYROLL = ("payroll.pay_payroll",)
+VIEW_ADVANCES = ("payroll.view_salaryadvance",)
+PAY_ADVANCES = ("payroll.add_salaryadvance",)
+COMMISSION_SETUP = ("commission.commissionplan", "commission.commissionassignment")
+VIEW_ALL_COMMISSION = ("commission.view_commissioncalculation", "commission.view_all_commission")
+CALCULATE_COMMISSION = (
+    *VIEW_ALL_COMMISSION,
+    "commission.add_commissioncalculation",
+    "commission.change_commissioncalculation",
+)
+APPROVE_COMMISSION = ("commission.approve_commissioncalculation",)
+# A salesman sees their own commission only (SRS role table: commission visibility).
+OWN_COMMISSION = ("commission.view_commissioncalculation",)
+
 ROLE_PERMISSIONS: dict[str, tuple[str, ...]] = {
     OWNER_ADMIN: (
         "accounts.view_user",
@@ -129,6 +171,24 @@ ROLE_PERMISSIONS: dict[str, tuple[str, ...]] = {
         *SETTLE_LOADS,
         *RECORD_DROPS,
         *WAIVE_SHORTAGES,
+        *VIEW_ACCOUNTING,
+        *MANAGE_ACCOUNTS,
+        *MANUAL_JOURNALS,
+        *CLOSE_PERIODS,
+        *REOPEN_PERIODS,
+        *VIEW_SUPPLIER_PAYMENTS,
+        *PAY_SUPPLIERS,
+        *manage(*EXPENSE_RECORDS),
+        *APPROVE_EXPENSES,
+        *manage(*SALARY_SETUP),
+        *PREPARE_PAYROLL,
+        *APPROVE_PAYROLL,
+        *PAY_PAYROLL,
+        *VIEW_ADVANCES,
+        *PAY_ADVANCES,
+        *manage(*COMMISSION_SETUP),
+        *CALCULATE_COMMISSION,
+        *APPROVE_COMMISSION,
     ),
     PRODUCTION_SUPERVISOR: (
         *view(*CATALOG, *MATERIALS, *WAREHOUSES, *QUALITY_PARAMETERS),
@@ -154,6 +214,7 @@ ROLE_PERMISSIONS: dict[str, tuple[str, ...]] = {
         *view(*CATALOG),
         *VIEW_RECEIPTS,
         "inventory.view_stockbalance",
+        *VIEW_SUPPLIER_PAYMENTS,
     ),
     # Website enquiries are sales leads.
     # The sales officer takes orders, makes counter sales and plans orders onto loads.
@@ -171,7 +232,7 @@ ROLE_PERMISSIONS: dict[str, tuple[str, ...]] = {
         *ALL_LOADS,
         *VIEW_DROPS,
     ),
-    SALESMAN: (*view(*CUSTOMERS, *CATALOG, *PRICES), *ROUTE_CREW),
+    SALESMAN: (*view(*CUSTOMERS, *CATALOG, *PRICES), *ROUTE_CREW, *OWN_COMMISSION),
     DRIVER: (*view(*CUSTOMERS, *VEHICLES), *ROUTE_CREW),
     # The accountant (or cashier) records receipts, posts returns and settles route cash.
     ACCOUNTANT: (
@@ -182,8 +243,31 @@ ROLE_PERMISSIONS: dict[str, tuple[str, ...]] = {
         *POST_RETURNS,
         *POST_PAYMENTS,
         *SETTLE_LOADS,
+        *VIEW_ACCOUNTING,
+        *MANAGE_ACCOUNTS,
+        *MANUAL_JOURNALS,
+        *CLOSE_PERIODS,
+        *VIEW_SUPPLIER_PAYMENTS,
+        *PAY_SUPPLIERS,
+        *manage(*EXPENSE_RECORDS),
+        *APPROVE_EXPENSES,
+        *view(*SALARY_SETUP),
+        *VIEW_PAYROLL,
+        *PAY_PAYROLL,
+        *VIEW_ADVANCES,
+        *PAY_ADVANCES,
+        *view(*COMMISSION_SETUP),
+        *VIEW_ALL_COMMISSION,
     ),
-    HR_PAYROLL: manage(*EMPLOYEES),
+    HR_PAYROLL: (
+        *manage(*EMPLOYEES),
+        *manage(*SALARY_SETUP),
+        *PREPARE_PAYROLL,
+        *VIEW_ADVANCES,
+        *VIEW_SHORTAGES,
+        *manage(*COMMISSION_SETUP),
+        *CALCULATE_COMMISSION,
+    ),
     AUDITOR: (
         "audit.view_auditevent",
         "website.view_enquiry",
@@ -191,5 +275,13 @@ ROLE_PERMISSIONS: dict[str, tuple[str, ...]] = {
         *VIEW_RECEIPTS,
         *VIEW_STOCK,
         *VIEW_ALL_SALES,
+        *VIEW_ACCOUNTING,
+        *VIEW_SUPPLIER_PAYMENTS,
+        *view(*EXPENSE_RECORDS),
+        *view(*SALARY_SETUP),
+        *VIEW_PAYROLL,
+        *VIEW_ADVANCES,
+        *view(*COMMISSION_SETUP),
+        *VIEW_ALL_COMMISSION,
     ),
 }

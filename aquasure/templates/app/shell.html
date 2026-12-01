@@ -17,7 +17,7 @@
         {% if perms.audit.view_auditevent %}
         <li><a href="{% url 'audit:event_list' %}"{% if ns == "audit" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="list" %}Audit log</a></li>
         {% endif %}
-        {% if perms.sales or perms.payments or perms.containers %}
+        {% if perms.sales or perms.payments.view_customerpayment or perms.containers %}
         <li class="app-nav-label">Sales</li>
         {% if perms.sales.view_salesorder %}<li><a href="{% url 'sales:order_list' %}"{% if nav_key == "sales_orders" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="clipboard" %}Sales orders</a></li>{% endif %}
         {% if perms.sales.view_salesinvoice %}<li><a href="{% url 'sales:invoice_list' %}"{% if nav_key == "invoices" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="list" %}Invoices</a></li>{% endif %}
@@ -32,10 +32,31 @@
         {% if perms.route_sales.view_delivery %}<li><a href="{% url 'route_sales:drop_list' %}"{% if nav_key == "drops" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="pin" %}Drops</a></li>{% endif %}
         {% if perms.route_sales.view_employeeshortage %}<li><a href="{% url 'route_sales:shortage_list' %}"{% if nav_key == "shortages" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="shield" %}Shortages</a></li>{% endif %}
         {% endif %}
-        {% if perms.purchases.view_purchaseorder or perms.purchases.view_purchasereceipt %}
+        {% if perms.accounting or perms.expenses %}
+        <li class="app-nav-label">Accounting</li>
+        {% if perms.expenses.view_expense %}<li><a href="{% url 'expenses:expense_list' %}"{% if nav_key == "expenses" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="tag" %}Expenses</a></li>{% endif %}
+        {% if perms.accounting.view_journalentry %}<li><a href="{% url 'accounting:journal_list' %}"{% if nav_key == "journals" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="list" %}Journal entries</a></li>{% endif %}
+        {% if perms.accounting.view_account %}<li><a href="{% url 'accounting:account_list' %}"{% if nav_key == "chart_of_accounts" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="layers" %}Chart of accounts</a></li>{% endif %}
+        {% if perms.accounting.view_accountingperiod %}<li><a href="{% url 'accounting:period_list' %}"{% if nav_key == "periods" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="calendar" %}Periods</a></li>{% endif %}
+        {% if perms.accounting.view_financial_reports %}
+        <li><a href="{% url 'accounting:trial_balance' %}"{% if nav_key == "trial_balance" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="check" %}Trial balance</a></li>
+        <li><a href="{% url 'accounting:profit_loss' %}"{% if nav_key == "profit_loss" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="award" %}Profit and loss</a></li>
+        <li><a href="{% url 'accounting:balance_sheet' %}"{% if nav_key == "balance_sheet" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="building" %}Balance sheet</a></li>
+        <li><a href="{% url 'accounting:reconciliation' %}"{% if nav_key == "reconciliation" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="shield" %}Reconciliation</a></li>
+        {% endif %}
+        {% endif %}
+        {% if perms.payroll or perms.commission %}
+        <li class="app-nav-label">Payroll</li>
+        {% if perms.payroll.view_payrollperiod %}<li><a href="{% url 'payroll:period_list' %}"{% if nav_key == "payroll" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="calendar" %}Payroll</a></li>{% endif %}
+        {% if perms.payroll.view_salarystructureline %}<li><a href="{% url 'payroll:structure_list' %}"{% if nav_key == "salary" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="users" %}Salary structures</a></li>{% endif %}
+        {% if perms.payroll.view_salaryadvance %}<li><a href="{% url 'payroll:advance_list' %}"{% if nav_key == "advances" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="clock" %}Salary advances</a></li>{% endif %}
+        {% if perms.commission.view_commissioncalculation %}<li><a href="{% url 'commission:calculation_list' %}"{% if nav_key == "commission" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="award" %}Commission</a></li>{% endif %}
+        {% endif %}
+        {% if perms.purchases.view_purchaseorder or perms.purchases.view_purchasereceipt or perms.payments.view_supplierpayment %}
         <li class="app-nav-label">Purchasing</li>
         {% if perms.purchases.view_purchaseorder %}<li><a href="{% url 'purchases:purchase_list' %}"{% if nav_key == "purchase_orders" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="clipboard" %}Purchase orders</a></li>{% endif %}
         {% if perms.purchases.view_purchasereceipt %}<li><a href="{% url 'purchases:receipt_list' %}"{% if nav_key == "receipts" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="inbox" %}Goods receipts</a></li>{% endif %}
+        {% if perms.payments.view_supplierpayment %}<li><a href="{% url 'payments:supplier_payment_list' %}"{% if nav_key == "supplier_payments" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="check-circle" %}Supplier payments</a></li>{% endif %}
         {% endif %}
         {% if perms.production %}
         <li class="app-nav-label">Production</li>
