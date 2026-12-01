@@ -176,4 +176,87 @@ Browser preview, using the throwaway scratchpad database:
 
 ### Version control
 
-- Nothing committed yet for Sprint 4.
+- Committed Sprint 4 as one commit per change and pushed `main` to the private GitHub repository.
+
+## 2026-12-01 — Sprint 5 (accounting, expenses, payroll, commission)
+
+### What was built
+
+- **`accounting`:**
+  - a seeded, editable chart of accounts, and a posting-rule map
+  - monthly periods with close and an owner-only reopen
+  - immutable double-entry journals with reversal, and manual journals
+  - trial balance, profit and loss, balance sheet, account ledger and a ledger reconciliation screen
+- **Journals from earlier documents**, posted inside each document's transaction:
+  - goods receipts, production batches, stock adjustments and their reversals
+  - sales invoices, sales returns and customer receipts
+  - load check-in shortages, cash settlement and shortage waivers
+- **Supplier payments** against accounts payable, with supplier balances.
+- **`expenses`:** categories and expenses with approval. An expense is paid now, recorded as payable and paid later, or paid from a salesman's route cash. Approved route expenses reduce the cash expected at settlement.
+- **`payroll`:**
+  - salary components and effective-dated salary structures, and salary advances
+  - monthly payroll: preparation, editing, approval and a single payment
+  - recovery of salesman shortages and advances through payroll
+- **`commission`:** plans and rules, salesman assignments, auditable calculations with return reversals, approval, and inclusion in payroll.
+- **Roles and sidebar:** Accounting and Payroll sections; supplier payments under Purchasing.
+
+### Verification
+
+| Check | Result |
+| --- | --- |
+| Tests | 318: OK, 5 skipped (PostgreSQL-only) |
+| `ruff check` and `ruff format --check` | Clean |
+| `makemigrations --check` | Clean |
+
+The reconciliation tests compare every control account with its source records after each kind of document. The accounts compared are:
+
+- inventory
+- receivables and payables
+- salesman cash
+- employee shortages and advances
+- payroll payable and expenses payable
+
+The SRS 6.6 cash example now runs with its fuel expense: PKR 37,500 collected, PKR 1,500 fuel, PKR 35,500 handed over, giving a PKR 500 shortage.
+
+Browser preview, using a throwaway scratchpad database seeded through the services:
+
+1. The reconciliation screen showed every account in agreement.
+2. Profit and loss:
+   - revenue PKR 13,200
+   - cost of goods sold PKR 4,950
+   - fuel PKR 1,500
+   - net profit PKR 6,750
+3. The balance sheet balanced at PKR 29,250.
+4. The salesman's payroll had a basic salary of PKR 30,000 and commission of PKR 644 (2% of PKR 7,200 plus a PKR 500 target bonus). It recovered PKR 290 of shortages, leaving a net pay of PKR 30,354.
+5. The payroll journal was correct, and the books still reconciled after approval.
+6. At 375 px width, the payroll edit form fits the screen: its tables scroll inside their frames. The browser console showed no errors.
+
+### Fixed during the sprint
+
+- **Container constraint.** It was built from a frozenset, so its order changed between runs and `makemigrations --check` sometimes reported a change. It is now sorted.
+- **Hidden labels on phones.** Hidden labels inside wide line tables widened the page on phones. The table frame now contains them.
+- **Route expenses** larger than the cash left on the load are now rejected.
+- **Commission-only salesmen** now get a payroll.
+- **Report filters** now show the dates the report used.
+
+### Independent review
+
+A separate review of the Sprint 5 diff found these issues, all fixed with regression tests:
+
+- **Commission reversal after a plan change.** A return made after the salesman changed plans reversed nothing, or reversed in the wrong units. Returns now reverse the original line under its own plan, basis and rate.
+- **Stock adjustment reversal.** Reversing a stock-in adjustment after the average cost changed left the inventory account different from stock value. The reversal now posts the real value moved, and books the difference as an inventory gain or loss.
+- **Journal number locking.** Locking the journal number row could deadlock on PostgreSQL against other document counters taken in the opposite order. Journal numbers now come from a lock-free sequence.
+- **Expense edit and approval.** An expense edit saved at the same moment as its approval could turn it back to draft. The edit now locks the row and checks it is still a draft.
+- **Posting before a closed month.** A posting could land in a month earlier than a closed one. Closed months now run unbroken from the start, and nothing posts before them.
+- **Payroll payment date.** A payroll could be paid before the date it was booked. The accrual is now dated on approval, or on the month end if that is earlier, and payment cannot be earlier than the accrual.
+
+Three findings are policy questions and are recorded under "Sprint 5 assumptions" in `findings.md`:
+
+- maker-checker on expenses
+- how statutory deductions are posted
+- purchase tax in payables
+
+### Version control
+
+- Committed Sprint 5 as one commit per change and pushed `main` to the private GitHub repository.
+

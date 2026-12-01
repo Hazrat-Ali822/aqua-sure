@@ -177,6 +177,85 @@ These are written generically on the site and must not be published as claims un
 - **Walk-in sales** use one walk-in customer account with a credit limit of 0.
 - **Empty-bottle stock at the plant** (company-side) is not tracked yet; only customer holdings and the load reconciliation are.
 
+## Sprint 5 decisions (accounting, expenses, payroll, commission)
+
+- **One posting service.** `accounting.services.post_journal` is the only code that writes journals. Each business document posts its journal inside its own transaction, so the document and the journal are saved together or not at all. Each source event has a unique posting key, so nothing posts twice.
+- **Posting rules live in one file** (`apps/accounting/posting.py`), following ERD section 7. The account behind each rule is in the posting-rule map, seeded with the chart of accounts. The accountant should approve the map before go-live (BR-010).
+- **Control accounts are kept by documents only.** These accounts are "system-controlled", and manual journals cannot use them:
+  - inventory, receivables and payables
+  - salesman cash, payroll payable, employee receivables and advances
+  - sales, sales returns and cost of sales
+
+  Each one therefore stays equal to its sub-ledger, and the reconciliation screen shows the comparison.
+- **Corrections.** Posted journals are never edited (FR-059).
+  - A manual journal is corrected by reversing it.
+  - A document's journal is corrected by the document's own correction, such as a sales return or a stock adjustment reversal.
+- **Periods** are calendar months, opened automatically by the first posting.
+  - The accountant closes a month after it ends. Months close in order, and reopen from the latest.
+  - Only the owner can reopen a month, and must give a reason (FR-060).
+  - A posting dated in a closed month, or in any month before one, is rejected. This keeps closed balances fixed.
+- **Journal numbers.** On PostgreSQL they come from a database sequence, so postings never queue or deadlock on the number. A posting that fails leaves a gap in journal numbers. Business document numbers stay gap-free.
+- **Stock adjustment reversals** take stock out at the current average cost. The original entry against equity, gains or losses is reversed exactly, and any cost difference is posted as an inventory gain or loss.
+- **Account types.** "Cost of sales" is added to the five ERD types, so the profit and loss shows gross profit. Accounts are flat, with no parent accounts; they are grouped by type and code.
+- **Purchases are payable on receipt**, at the net cost that enters stock. There is no separate supplier bill document yet.
+- **One inventory account per kind**: raw materials and finished goods. Moving stock between locations (loads, damaged stock) posts no journal, as ERD section 7 allows.
+- **Route cash.** Cash collected on a drop is salesman cash in hand until the cash settlement. Non-cash route receipts go straight to the bank or wallet account.
+- **Shortages.** Stock shortages are charged to the salesman at cost, as an employee receivable. Waiving a shortage writes off what is still outstanding.
+- **Expenses** post nothing until approved. A payable expense is never booked as cash paid (FR-062). A route expense:
+  - is paid from the load's collected cash
+  - must be in a category allowed on routes
+  - cannot exceed the cash still on the load
+  - must be approved or cancelled before the cash settlement
+- **Payroll.** Pay is monthly and not pro-rated.
+  - A draft comes from the salary structure in effect and from any approved commission not yet paid.
+  - HR adds bonus, overtime, corrections and recoveries.
+  - Approval freezes the payroll, applies the recoveries and posts the accrual.
+  - Payment happens once (FR-056).
+  - A correction to an approved payroll goes into a later payroll as an adjustment line (FR-055).
+- **Commission.**
+  - **Basis:** a plan is based on invoice value, gross profit, quantity sold, quantity delivered on routes, or amount collected.
+  - **Rules:** a percentage, an amount per unit, or a target bonus. A rule's range is a tier on the salesman's total for the period, and the lowest priority number wins.
+  - **Each source line is commissioned once.** It keeps its rule, basis, rate and amount (FR-053).
+  - **Returns** reverse the commission at the rate originally paid (FR-054).
+  - **Effective dates:** plans are effective-dated through their assignments to salesmen.
+- **Who does what:**
+
+  | Role | Responsibilities |
+  | --- | --- |
+  | Accountant | Records and approves expenses; pays suppliers, payroll and advances; closes periods |
+  | HR | Sets salaries and commission plans; prepares payroll; calculates commission |
+  | Owner | Approves payroll and commission; reopens periods |
+  | Salesman | Sees their own commission only |
+
+## Sprint 5 assumptions the owner and accountant should confirm
+
+- **Tax** is still not recorded anywhere (BR-010). Purchase tax stays out of stock cost and has no account.
+- **Manufacturing overhead** is not in batch cost. A batch with no accepted output is a production loss.
+- **Shortage policy:**
+  - Stock shortages are valued at cost.
+  - Empty-container shortages are not valued.
+  - One payroll may recover any amount, as long as net pay does not go below zero.
+- **Payroll:** no pro-rating for joiners and leavers, no tax deduction, and no attendance or leave records. Overtime and bonus are entered as amounts.
+- **Commission:**
+  - The period total decides the tier for all its lines.
+  - A target bonus is paid once per plan and period.
+  - Commission is earned when the invoice or collection is posted, not on delivery.
+- **Segregation of duties** is by role only. The Accountant role can both record and approve an expense, and the system does not stop one person doing both. The owner may want a maker-checker rule.
+- **Payroll deductions** (unpaid leave, fines, structure deductions) reduce salary expense. Statutory withholdings such as income tax or EOBI must be credited to a liability instead. They need an account and a rule from the accountant before they are used.
+- **Supplier tax.** Payables are recorded at the net cost that enters stock, without purchase tax. If a supplier is paid an invoice that includes tax, the supplier shows an advance equal to the tax until the tax treatment is decided.
+- **Opening balances:**
+  - Customer and supplier balances need their own documents (an opening invoice or bill), because those ledgers are kept by documents.
+  - Cash, bank and equity balances can be entered as a manual journal.
+  - Opening stock is a stock adjustment.
+
+## Not built in Sprint 5
+
+- Customer refunds, bounced cheques and container deposits.
+- Supplier bills separate from goods receipts, and payables ageing.
+- Attendance and leave records.
+- Year-end closing entries. Profit to date is shown in equity instead.
+- File uploads for expense receipts, which need their own security review. The bill number is recorded instead.
+
 ## Known follow-ups
 
 - On a phone, the ERP shell shows the full sidebar above the page content (built in Sprint 1). Route staff would benefit from a collapsible mobile menu. The posting tables themselves now fit a 375 px screen.

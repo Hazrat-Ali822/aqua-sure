@@ -9,7 +9,7 @@ Build one Django application (`aquasure/`) that serves:
 
 ## Current phase
 
-Sprints 1 to 4 and the website first release are built and verified on SQLite. Two things are waiting:
+Sprints 1 to 5 and the website first release are built and verified on SQLite. Two things are waiting:
 
 - a PostgreSQL test run
 - the owner's confirmation of the website facts
@@ -120,7 +120,21 @@ Exit condition from SRS section 12: order-to-cash, delivery, container, and load
 - [ ] Run the tests on PostgreSQL.
 - [ ] Owner and accountant decisions: see "Sprint 4 assumptions" in `findings.md`.
 
-### Phase 6 — Sprint 5: commission, payroll, expenses and accounting (not started)
+### Phase 6 — Sprint 5: commission, payroll, expenses and accounting (code complete)
+
+Exit condition from SRS section 12: balanced postings, payroll controls and financial reconciliation pass.
+
+- [x] `accounting`: chart of accounts (seeded, editable), monthly periods (open, closed, owner-only reopen), immutable double-entry journals with reversal, manual journals, and the posting-rule map.
+- [x] Reports: trial balance, profit and loss, balance sheet, account ledger, and ledger reconciliation.
+- [x] Journals from earlier documents: goods receipts, production batches, stock adjustments and their reversals, sales invoices, sales returns, customer receipts, load check-in shortages, cash settlement, shortage waivers.
+- [x] Supplier payments against accounts payable, with supplier balances.
+- [x] `expenses`: categories, draft and approval, paid / payable / paid from a salesman's route cash, and payment of payables. Route expenses reduce the cash expected at settlement (SRS 6.6 example).
+- [x] `payroll`: salary components and effective-dated structures, salary advances, monthly periods, payroll preparation, editing, approval and one-time payment, shortage and advance recovery.
+- [x] `commission`: plans with rules (percentage, per unit, tiers, product rules, target bonus), salesman assignments, calculation with auditable source lines and return reversals, approval, inclusion in payroll.
+- [x] Roles and navigation. Tests cover AT-08 to AT-11, payroll controls and reconciliation of every control account.
+- [x] Checks pass on SQLite: the full test suite, ruff and migrations. Browser preview of the reports, expenses, payroll and commission screens, including the payroll form at phone width.
+- [ ] Run the tests on PostgreSQL.
+- [ ] Owner and accountant decisions: see "Sprint 5 assumptions" in `findings.md`.
 
 ### Phase 7 — Sprint 6: reports, security and performance testing, deployment (not started)
 
