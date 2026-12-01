@@ -317,6 +317,14 @@ These are written generically on the site and must not be published as claims un
   - **Info and warning:** the neutral info style, with `role="status"`. The code raises no warnings today, so there is no separate warning style.
 - The public website's contact page only raises success messages, so it was left unchanged.
 
+## Folding sidebar groups (2026-12-01)
+
+- The owner asked for the sidebar groups (Sales, Routes, Accounting, Payroll, Purchasing, Production, Inventory, Master data, Administration) to stay closed and open only when their heading is clicked. Dashboard, Website enquiries, Reports and Audit log stay visible at the top.
+- Each group is a native `<details>` element, so it opens and closes on click or with the keyboard without JavaScript, and screen readers announce whether it is open.
+- The group holding the current page starts open, so the highlighted link is never hidden. The template marks it with the `one_of` filter (`apps/core/templatetags/navigation.py`), which matches whole `nav_key` values only, so "accounts" does not match "chart_of_accounts".
+- A test renders the shell for every `nav_key` in the template and checks that only the group holding that page is open, so a link added to a group later can't be left out of its group's list.
+- The same groups fold inside the phone drawer.
+
 ## PostgreSQL setup (for the user)
 
 Create a development role and database, then put the URL in `aquasure/.env`:

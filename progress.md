@@ -349,3 +349,11 @@ Every control account still reconciled. Measured on SQLite with the test client:
 - New tests render the shell with an error, a success, an info and a warning message and check each one's style and role, and check that message text is escaped. The style test failed on the old template, as it should. The full suite passed: 344 tests, 5 skipped.
 - Browser check: opening the stock issue page of a settled load showed "LD-000001 is settled." in the red error style. Console: no errors.
 
+## 2026-12-01 — Folding sidebar groups
+
+- On the owner's request, each sidebar group now starts closed and opens when its heading is clicked; the group holding the current page starts open. Desktop and the phone drawer both use it.
+- Tests: the nine groups render closed on the dashboard; for every `nav_key` in the template only the group holding that page is open; `one_of` matches whole keys only. The full suite passed: 347 tests, 5 skipped.
+- Browser check:
+  - **1280 px:** on the dashboard every group was closed. Clicking "Sales" opened it, and its "Invoices" link opened the invoices page with Sales open and Invoices highlighted.
+  - **375 px:** on the loads page the drawer showed only Routes open, with Loads highlighted. The page does not scroll sideways.
+  - **Console:** no errors.
