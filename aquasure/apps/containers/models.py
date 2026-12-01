@@ -92,7 +92,7 @@ class ContainerTransaction(ImmutableModel):
                 name="containers_txn_type_valid",
             ),
             models.CheckConstraint(
-                condition=~Q(transaction_type__in=list(ADJUSTMENT_TYPES)) | ~Q(reason=""),
+                condition=~Q(transaction_type__in=sorted(ADJUSTMENT_TYPES)) | ~Q(reason=""),
                 name="containers_adjustment_has_reason",
             ),
         ]
