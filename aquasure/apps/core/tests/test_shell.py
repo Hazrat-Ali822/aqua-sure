@@ -1,8 +1,12 @@
-"""The ERP shell's phone menu: accessible markup that works with and without JavaScript."""
+"""The ERP shell: the phone menu, and flash messages in the style of their level."""
 
+from django.contrib import messages
+from django.contrib.messages.storage.fallback import FallbackStorage
+from django.contrib.sessions.backends.db import SessionStore
 from django.contrib.staticfiles import finders
-from django.test import TestCase
-from django.urls import reverse
+from django.template.loader import render_to_string
+from django.test import RequestFactory, TestCase
+from django.urls import resolve, reverse
 
 from apps.accounts.models import User
 
@@ -38,3 +42,34 @@ class PhoneMenuTests(TestCase):
         self.assertIn('src="/static/js/app.js" defer', page)
         self.assertNotIn("<script>", page)
         self.assertIsNotNone(finders.find("js/app.js"))
+
+
+class FlashMessageTests(TestCase):
+    def render_with(self, *added):
+        request = RequestFactory().get(reverse("dashboard:home"))
+        request.user = User.objects.create_user("user", password="a-long-test-password-1")
+        request.session = SessionStore()
+        request._messages = FallbackStorage(request)
+        request.resolver_match = resolve(request.path)
+        for add, text in added:
+            add(request, text)
+        return render_to_string("app/shell.html", request=request)
+
+    def test_each_message_is_shown_in_the_style_of_its_level(self):
+        page = self.render_with(
+            (messages.error, "Batch B-1 is not open for completion."),
+            (messages.success, "Saved."),
+            (messages.info, "Nothing to post."),
+            (messages.warning, "Check the date."),
+        )
+        self.assertInHTML(
+            '<div class="alert alert-error" role="alert">Batch B-1 is not open for completion.</div>', page
+        )
+        self.assertInHTML('<div class="alert alert-success" role="status">Saved.</div>', page)
+        self.assertInHTML('<div class="alert alert-info" role="status">Nothing to post.</div>', page)
+        self.assertInHTML('<div class="alert alert-info" role="status">Check the date.</div>', page)
+
+    def test_message_text_is_escaped(self):
+        page = self.render_with((messages.error, "<b>Load</b> is closed."))
+        self.assertIn("&lt;b&gt;Load&lt;/b&gt; is closed.", page)
+        self.assertNotIn("<b>Load</b>", page)

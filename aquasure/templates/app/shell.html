@@ -119,7 +119,12 @@
   <div class="app-menu-backdrop" hidden></div>
   <main class="app-main" id="main" tabindex="-1">
     {% if messages %}
-      {% for message in messages %}<div class="alert alert-success" role="status">{{ message }}</div>{% endfor %}
+      {# Each message keeps its level's style; warnings and info share the neutral style. #}
+      {% for message in messages %}
+        {% if message.level_tag == "error" %}<div class="alert alert-error" role="alert">{{ message }}</div>
+        {% elif message.level_tag == "success" %}<div class="alert alert-success" role="status">{{ message }}</div>
+        {% else %}<div class="alert alert-info" role="status">{{ message }}</div>{% endif %}
+      {% endfor %}
     {% endif %}
     {% block content %}{% endblock %}
   </main>
