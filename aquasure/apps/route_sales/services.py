@@ -716,7 +716,7 @@ def settle_cash(
 
 @transaction.atomic
 def waive_shortage(shortage: EmployeeShortage, *, user, reason: str, request=None) -> EmployeeShortage:
-    """Waive a salesman shortage with the owner's approval and a reason (BR-015)."""
+    """Waive what is still outstanding on a shortage, with the owner's approval and a reason (BR-015)."""
     shortage = EmployeeShortage.objects.select_for_update().get(pk=shortage.pk)
     if shortage.status != ShortageStatus.OPEN:
         raise RouteError("Only an open shortage can be waived.")
@@ -728,7 +728,7 @@ def waive_shortage(shortage: EmployeeShortage, *, user, reason: str, request=Non
     shortage.waiver_reason = reason.strip()
     shortage.save(update_fields=["status", "waived_by", "waived_at", "waiver_reason", "updated_at"])
     try:
-        post_shortage_waiver(shortage, shortage.amount, entry_date=timezone.localdate(), user=user)
+        post_shortage_waiver(shortage, shortage.outstanding, entry_date=timezone.localdate(), user=user)
     except AccountingError as exc:
         raise RouteError(str(exc)) from exc
     record_event(
@@ -736,7 +736,7 @@ def waive_shortage(shortage: EmployeeShortage, *, user, reason: str, request=Non
         actor=user,
         request=request,
         obj=shortage,
-        details={"event": "waived", "amount": str(shortage.amount), "reason": reason},
+        details={"event": "waived", "amount": str(shortage.outstanding), "reason": reason},
     )
     return shortage
 

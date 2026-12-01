@@ -13,6 +13,7 @@ from apps.core.numbers import ZERO
 from apps.expenses.models import PaymentMode as ExpensePaymentMode
 from apps.inventory.models import AdjustmentReason, StockMovement
 from apps.payments.models import PaymentMethod
+from apps.payroll.models import ItemCategory
 
 from .models import Account, JournalEntry
 from .services import Line, account_for, credit, debit, post_journal, source_key
@@ -342,4 +343,83 @@ def post_expense_payment(expense, *, user):
         source=expense,
         source_number=expense.expense_number,
         posting_key=source_key(expense, "payment"),
+    )
+
+
+# ---- Payroll --------------------------------------------------------------------
+
+
+def post_salary_advance(advance, *, user):
+    """Dr employee salary advances (employee), Cr the cash or bank account paid from."""
+    return post_journal(
+        entry_date=advance.advance_date,
+        description=f"Salary advance {advance.advance_number} to {advance.employee.full_name}",
+        lines=[
+            debit(account_for("employee_advances"), advance.amount, party=advance.employee),
+            credit(advance.paid_from, advance.amount),
+        ],
+        user=user,
+        source=advance,
+        source_number=advance.advance_number,
+        posting_key=source_key(advance),
+    )
+
+
+def post_payroll_accrual(payroll, *, user):
+    """Approved payroll (ERD section 7): Dr salaries and commission expense; Cr payroll payable
+    (net pay), and the employee receivables the payroll recovers."""
+    totals = defaultdict(lambda: ZERO)
+    for item in payroll.items.all():
+        totals[item.category] += item.amount
+    salaries = sum(
+        (
+            totals[category]
+            for category in (
+                ItemCategory.BASIC,
+                ItemCategory.ALLOWANCE,
+                ItemCategory.BONUS,
+                ItemCategory.OVERTIME,
+                ItemCategory.OTHER_EARNING,
+            )
+        ),
+        ZERO,
+    )
+    employee = payroll.employee
+    lines = [
+        debit(account_for("salaries"), salaries, description="Salary, allowances, bonus and overtime"),
+        debit(account_for("commission"), totals[ItemCategory.COMMISSION], description="Commission"),
+        credit(account_for("salaries"), totals[ItemCategory.OTHER_DEDUCTION], description="Deductions"),
+        credit(
+            account_for("commission"),
+            totals[ItemCategory.COMMISSION_CLAWBACK],
+            description="Commission reversed for returns",
+        ),
+        credit(account_for("payroll_payable"), payroll.net_pay, party=employee),
+        credit(account_for("employee_shortages"), totals[ItemCategory.SHORTAGE_RECOVERY], party=employee),
+        credit(account_for("employee_advances"), totals[ItemCategory.ADVANCE_RECOVERY], party=employee),
+    ]
+    return post_journal(
+        entry_date=payroll.accrual_date,
+        description=f"Payroll {payroll.payroll_number} for {employee.full_name}, {payroll.period.name}",
+        lines=lines,
+        user=user,
+        source=payroll,
+        source_number=payroll.payroll_number,
+        posting_key=source_key(payroll),
+    )
+
+
+def post_payroll_payment(payroll, *, user):
+    """Dr payroll payable (employee), Cr the cash or bank account paid from."""
+    return post_journal(
+        entry_date=payroll.payment_date,
+        description=f"Salary payment {payroll.payroll_number} to {payroll.employee.full_name}",
+        lines=[
+            debit(account_for("payroll_payable"), payroll.net_pay, party=payroll.employee),
+            credit(payroll.paid_from, payroll.net_pay),
+        ],
+        user=user,
+        source=payroll,
+        source_number=payroll.payroll_number,
+        posting_key=source_key(payroll, "payment"),
     )

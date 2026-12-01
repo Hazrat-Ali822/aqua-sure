@@ -13,6 +13,7 @@ from apps.core.numbers import ZERO, round_money
 from apps.expenses.models import Expense, ExpenseStatus, PaymentMode
 from apps.inventory.models import MovementType, StockBalance, StockMovementLine
 from apps.payments.models import CustomerPayment, PaymentMethod, SupplierPayment
+from apps.payroll.models import AdvanceStatus, Payroll, PayrollStatus, SalaryAdvance
 from apps.route_sales.models import EmployeeShortage, LoadStatus, ShortageStatus
 from apps.sales.models import SalesInvoice, SalesReturn
 
@@ -87,7 +88,19 @@ def expenses_payable() -> Decimal:
 
 
 def open_shortages() -> Decimal:
-    return _total(EmployeeShortage.objects.filter(status=ShortageStatus.OPEN), F("amount"))
+    return _total(
+        EmployeeShortage.objects.filter(status=ShortageStatus.OPEN), F("amount") - F("recovered_amount")
+    )
+
+
+def payroll_payable() -> Decimal:
+    return _total(Payroll.objects.filter(status=PayrollStatus.APPROVED), F("net_pay"))
+
+
+def open_advances() -> Decimal:
+    return _total(
+        SalaryAdvance.objects.filter(status=AdvanceStatus.OPEN), F("amount") - F("recovered_amount")
+    )
 
 
 def run_checks() -> list[ReconciliationCheck]:
@@ -142,6 +155,15 @@ def run_checks() -> list[ReconciliationCheck]:
             "Employee receivable - shortages",
             balance("employee_shortages"),
             open_shortages(),
-            "Open salesman shortages",
+            "Open salesman shortages less payroll recoveries",
+        ),
+        ReconciliationCheck(
+            "Employee salary advances",
+            balance("employee_advances"),
+            open_advances(),
+            "Advances paid less payroll recoveries",
+        ),
+        ReconciliationCheck(
+            "Payroll payable", balance("payroll_payable"), payroll_payable(), "Approved payrolls not yet paid"
         ),
     ]

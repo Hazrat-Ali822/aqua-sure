@@ -51,6 +51,8 @@ SOURCE_DETAIL_URLS = {
     "payments.customerpayment": "payments:payment_detail",
     "payments.supplierpayment": "payments:supplier_payment_detail",
     "expenses.expense": "expenses:expense_detail",
+    "payroll.payroll": "payroll:payroll_detail",
+    "payroll.salaryadvance": "payroll:advance_detail",
     "route_sales.employeeshortage": "route_sales:shortage_detail",
     "accounting.journalentry": "accounting:journal_detail",
 }

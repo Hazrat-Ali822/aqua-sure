@@ -853,6 +853,7 @@ class ShortageListView(RecordListView):
         Column("Kind", "get_shortage_type_display"),
         Column("Quantity", "quantity"),
         Column("Amount", "amount", money),
+        Column("Recovered", "recovered_amount", money),
         Column("Status", "get_status_display"),
     )
     search_fields = ("shortage_number", "employee__full_name", "load__load_number")
@@ -861,8 +862,8 @@ class ShortageListView(RecordListView):
         ListFilter(
             name="status",
             label="Status",
-            options=(("open", "Open"), ("waived", "Waived"), ("all", "All")),
-            lookups={"open": Q(status=ShortageStatus.OPEN), "waived": Q(status=ShortageStatus.WAIVED)},
+            options=(*ShortageStatus.choices, ("all", "All")),
+            lookups={value: Q(status=value) for value in ShortageStatus.values},
             default="open",
         ),
     )
@@ -892,6 +893,8 @@ class ShortageDetailView(DocumentDetailView):
             ("Item", str(shortage.product_variant or shortage.container_type or "")),
             ("Quantity", quantity(shortage.quantity) if shortage.quantity is not None else ""),
             ("Amount", money(shortage.amount)),
+            ("Recovered through payroll", money(shortage.recovered_amount)),
+            ("Outstanding", money(shortage.outstanding) if shortage.status == ShortageStatus.OPEN else ""),
             (
                 "Waived by",
                 f"{shortage.waived_by} on {when(shortage.waived_at)}" if shortage.waived_by else "",

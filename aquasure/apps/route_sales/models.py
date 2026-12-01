@@ -352,6 +352,7 @@ class ShortageType(models.TextChoices):
 
 class ShortageStatus(models.TextChoices):
     OPEN = "open", "Open"
+    RECOVERED = "recovered", "Recovered through payroll"
     WAIVED = "waived", "Waived"
 
 
@@ -359,8 +360,8 @@ class EmployeeShortage(TimeStampedModel):
     """A stock, container or cash shortage charged to the salesman (FR-079, BR-015).
 
     Stock shortages are valued at the cost they left stock at; container shortages are counted
-    only, until the owner approves the shortage valuation policy. Recovery through payroll arrives
-    with payroll (Sprint 5); a waiver needs the owner's approval and a reason.
+    only, until the owner approves the shortage valuation policy. A valued shortage is recovered
+    through payroll deductions (Sprint 5) or waived with the owner's approval and a reason.
     """
 
     shortage_number = models.CharField(max_length=20, unique=True, editable=False)
@@ -376,6 +377,8 @@ class EmployeeShortage(TimeStampedModel):
     )
     quantity = models.DecimalField(**QUANTITY, null=True, blank=True)
     amount = models.DecimalField(**MONEY, default=ZERO)
+    # Deducted through approved payrolls; changed only while this row is locked.
+    recovered_amount = models.DecimalField(**MONEY, default=ZERO)
     status = models.CharField(max_length=20, choices=ShortageStatus.choices, default=ShortageStatus.OPEN)
     waived_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
@@ -389,6 +392,13 @@ class EmployeeShortage(TimeStampedModel):
         permissions = [("waive_employeeshortage", "Can waive salesman shortages")]
         constraints = [
             models.CheckConstraint(condition=Q(amount__gte=0), name="route_shortage_amount_non_negative"),
+            models.CheckConstraint(
+                condition=Q(recovered_amount__gte=0) & Q(recovered_amount__lte=F("amount")),
+                name="route_shortage_recovered_within_amount",
+            ),
+            models.CheckConstraint(
+                condition=Q(status__in=ShortageStatus.values), name="route_shortage_status_valid"
+            ),
             models.CheckConstraint(
                 condition=Q(
                     shortage_type=ShortageType.STOCK,
@@ -411,10 +421,15 @@ class EmployeeShortage(TimeStampedModel):
                 name="route_shortage_item_matches_type",
             ),
             models.CheckConstraint(
-                condition=Q(status=ShortageStatus.OPEN) | Q(waived_by__isnull=False, waived_at__isnull=False),
+                condition=~Q(status=ShortageStatus.WAIVED)
+                | Q(waived_by__isnull=False, waived_at__isnull=False),
                 name="route_shortage_waiver_has_approver",
             ),
         ]
 
     def __str__(self) -> str:
         return f"{self.shortage_number} ({self.get_shortage_type_display()})"
+
+    @property
+    def outstanding(self) -> Decimal:
+        return self.amount - self.recovered_amount
