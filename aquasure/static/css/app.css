@@ -214,13 +214,47 @@ body.app {
   list-style: none;
 }
 
+/* Group heading; the group's links fold open below it. */
 .app-nav-label {
-  margin: 18px 10px 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  margin-top: 6px;
+  padding: 8px 12px;
+  border-radius: 10px;
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--slate-muted);
+  cursor: pointer;
+  list-style: none;
+}
+
+.app-nav-label::-webkit-details-marker {
+  display: none;
+}
+
+.app-nav-label:hover {
+  background: var(--ice);
+  color: var(--ocean);
+}
+
+.app-nav-label svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  transition: transform 0.15s ease;
+}
+
+.app-nav-group[open] > .app-nav-label svg {
+  transform: rotate(180deg);
+}
+
+.app-nav-group > .app-nav {
+  margin-top: 4px;
 }
 
 .app-nav a {
