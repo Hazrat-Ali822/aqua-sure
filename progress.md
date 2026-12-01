@@ -273,3 +273,59 @@ Three findings are policy questions and are recorded under "Sprint 5 assumptions
     - an unknown host name got 400
 - The full test suite also passes with SQLite's immediate transaction mode: 318 tests, 5 skipped.
 
+## 2026-12-01 — Sprint 6 (reports, audit review, testing, deployment)
+
+### What was built
+
+- **`reports` app:** nine reports with CSV download and permissions by role:
+  - sales and gross margin
+  - receivables ageing and payables ageing
+  - route settlement and stock on vehicles
+  - production and stock movement summary
+  - expenses by category and employee cost
+- **Audit review:** filters (action, user, record type, dates), an event detail page and CSV export.
+- **`check_ledger` management command:** reconciliation that exits with an error if anything differs.
+- **Deployment files:** `aquasure/deploy/` holds the Gunicorn systemd unit, Nginx site, backup script and restore drill script.
+- **Checklists:** `docs/uat-checklist.md` (role-by-role acceptance steps) and `docs/production-checklist.md`.
+
+### Testing
+
+| Check | Result |
+| --- | --- |
+| Tests | 339: OK, 5 skipped (PostgreSQL-only) |
+| `ruff check` and `ruff format --check` | Clean |
+| `makemigrations --check` | Clean |
+| `check --deploy` (production settings) | Only the deliberate HSTS subdomain and preload warnings |
+| Security sweep (every ERP URL, 3 kinds of user) | Passes after the fixes below |
+| SQLite restore drill (preview and volume databases) | Row counts match, integrity ok, all accounts reconcile |
+
+**Performance.** A throwaway database was seeded through the real services with 40 days of trading:
+
+- 3 salesmen, 1,800 drops and 1,500 counter sales
+- 3,300 invoices
+- 6,146 journal entries with 18,895 lines
+
+Every control account still reconciled. Measured on SQLite with the test client:
+
+- **Lists and reports:** 11–59 ms, with 3–6 queries each.
+- **Reconciliation:** 54 ms.
+- **Cash ledger:** 341 ms for about 1,000 lines.
+
+### Fixed during the sprint
+
+- **Record existence leak.** The expense pay, payroll edit and payroll pay screens looked up the record before the sign-in and permission checks. Signed-out visitors could tell which numbers existed. The record is now loaded after the checks.
+- **Reports index.** It answered 405 instead of 403 to a POST from a user with no reports.
+- **Stock on hand crash.** The page crashed for a superuser once any stock existed, because it linked to a stock edit page that does not exist. Lists now offer only links to pages that exist.
+- **Stock on hand queries.** The page ran one query per product row (N+1). It now has a fixed query count, and a regression test guards it.
+- **Expenses report.** Its annotation name clashed with a field name.
+
+### Not done (needs the owner or a server)
+
+- UAT on PythonAnywhere and sign-off.
+- PostgreSQL test run and restore drill (no PostgreSQL credentials on this machine).
+- Production server setup and the production checklist.
+
+### Version control
+
+- Committed Sprint 6 as one commit per change and pushed `main` to the private GitHub repository.
+

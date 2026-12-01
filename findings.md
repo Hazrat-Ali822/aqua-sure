@@ -267,6 +267,39 @@ These are written generically on the site and must not be published as claims un
 - **Test data only.** SQLite has no row locks, and the append-only triggers need PostgreSQL. The test site holds synthetic data only.
 - **Production** later moves to proper hosting on PostgreSQL. `config.settings.production` still refuses any other database, and production starts with a fresh database.
 
+## Sprint 6 decisions (reports, audit review, testing, deployment)
+
+- **Reports** live in their own `reports` app.
+  - They only read posted records and store nothing; each report group has its own permission.
+  - Totals are built to agree with the ledger, and tests compare them:
+    - net sales and cost agree with the profit and loss
+    - the receivables balance agrees with accounts receivable
+    - payables agree with accounts payable
+    - closing stock value agrees with stock on hand
+  - Payables are aged from the ledger, applying supplier payments to the oldest receipts first, because there are no supplier bills yet.
+- **Receivables ageing** is as of today only. Ageing at a past date would need history that the invoices do not keep.
+- **CSV exports** neutralise cells that a spreadsheet would treat as formulas (CSV injection). Numbers stay plain so they can be summed.
+- **Who sees which report:**
+
+  | Role | Reports |
+  | --- | --- |
+  | Owner, Accountant, Auditor | All |
+  | Sales Officer | Sales and receivables |
+  | Storekeeper | Routes and stock |
+  | Production Supervisor | Production and stock |
+  | Purchasing Officer | Payables and stock |
+  | HR | Employee cost |
+  | Salesman, Driver | None |
+
+- **The security sweep** reads the URL configuration, so every new screen is tested automatically.
+  - It found three screens that looked up a record before checking sign-in and permission. Bad IDs gave 404 while real IDs sent visitors to sign in, which told outsiders which payroll and expense numbers existed. These screens now load the record after the checks.
+- **List screens** offer an Edit or Add link only when that page exists. A superuser holds every permission, and the stock list crashed for the owner once stock existed.
+- **Performance:** with about 3,300 invoices and 19,000 journal lines, every main screen answered in under 60 ms on SQLite, except one account ledger of about 1,000 lines (341 ms). The SRS target is 2 seconds.
+- **Backups:**
+  - **Production:** a daily `pg_dump` in custom format, kept for 30 days and also copied off the server.
+  - **Restore drill:** restore into a scratch database, then run `migrate --check` and `check_ledger`.
+  - **Test site:** SQLite backups use SQLite's online backup.
+
 ## Known follow-ups
 
 - On a phone, the ERP shell shows the full sidebar above the page content (built in Sprint 1). Route staff would benefit from a collapsible mobile menu. The posting tables themselves now fit a 375 px screen.

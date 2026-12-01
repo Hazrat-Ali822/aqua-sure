@@ -9,7 +9,7 @@ Build one Django application (`aquasure/`) that serves:
 
 ## Current phase
 
-Sprints 1 to 5 and the website first release are built and verified on SQLite. Two things are waiting:
+Sprints 1 to 6 and the website first release are built and verified on SQLite. Two things are waiting:
 
 - a PostgreSQL test run
 - the owner's confirmation of the website facts
@@ -142,7 +142,27 @@ Exit condition from SRS section 12: balanced postings, payroll controls and fina
 - [x] Step-by-step guide in `aquasure/README.md` ("Test deployment on PythonAnywhere").
 - [ ] The user deploys to PythonAnywhere and checks that the audit log records real client IP addresses.
 
-### Phase 7 — Sprint 6: reports, security and performance testing, deployment (not started)
+### Phase 7 — Sprint 6: reports, audit review, security and performance testing, deployment (code complete)
+
+Exit condition from SRS section 12: UAT sign-off, backup restore verified, production checklist complete.
+
+- [x] `reports`: sales and gross margin, receivables ageing, payables ageing, route settlement, stock on vehicles, production, stock movement summary, expenses by category, employee cost. Each report has a CSV download and its own permission.
+- [x] Audit review: filters by action, user, record type and date; an event detail page with before and after values; CSV export.
+- [x] Security testing:
+  - a URL sweep over every ERP page for signed-out users, users without a role, and superusers
+  - a scan for unsafe output and raw SQL
+  - `check --deploy` on production settings
+- [x] Performance testing:
+  - about 3,300 invoices and 19,000 journal lines, seeded through the services
+  - every main screen measured, one N+1 query fixed
+  - a regression test that query counts do not grow with rows
+- [x] Deployment files in `aquasure/deploy/`: Gunicorn service, Nginx site, backup script, restore drill script.
+- [x] `manage.py check_ledger` for daily and post-restore checks.
+- [x] Restore drill on SQLite, including the volume database. The PostgreSQL drill is scripted in `deploy/restore-drill.sh`.
+- [x] `docs/uat-checklist.md` and `docs/production-checklist.md`.
+- [ ] UAT on PythonAnywhere and sign-off (owner and accountant).
+- [ ] PostgreSQL: the test suite and a restore drill on the production server (see the production checklist).
+- [ ] Production checklist completed on the real server.
 
 ## Errors log
 
