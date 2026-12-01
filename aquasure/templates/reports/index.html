@@ -1,0 +1,18 @@
+{% extends "app/shell.html" %}
+
+{% block title %}Reports{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Reports</h1>
+    <p>Every report is built from posted records and can be downloaded as a CSV file for a spreadsheet.</p>
+  </div>
+</div>
+
+<section class="panel" aria-label="Available reports">
+  <ul class="report-list">
+    {% for report in reports %}<li><a href="{{ report.url }}">{{ report.title }}</a></li>{% endfor %}
+  </ul>
+</section>
+{% endblock %}

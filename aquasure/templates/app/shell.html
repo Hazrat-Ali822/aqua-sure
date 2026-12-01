@@ -14,6 +14,9 @@
         {% if perms.website.view_enquiry %}
         <li><a href="{% url 'website_staff:enquiry_list' %}"{% if ns == "website_staff" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="inbox" %}Website enquiries</a></li>
         {% endif %}
+        {% if perms.reports %}
+        <li><a href="{% url 'reports:index' %}"{% if nav_key == "reports" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="clipboard" %}Reports</a></li>
+        {% endif %}
         {% if perms.audit.view_auditevent %}
         <li><a href="{% url 'audit:event_list' %}"{% if ns == "audit" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="list" %}Audit log</a></li>
         {% endif %}

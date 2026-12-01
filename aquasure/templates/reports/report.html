@@ -1,0 +1,64 @@
+{% extends "app/shell.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <p class="breadcrumb"><a href="{% url 'reports:index' %}">Reports</a></p>
+    <h1>{{ title }}</h1>
+    {% if description %}<p>{{ description }}</p>{% endif %}
+  </div>
+  <div class="header-actions">
+    <a class="btn btn-outline btn-sm" href="{{ csv_url }}">Download CSV</a>
+  </div>
+</div>
+
+{% if form %}
+<form method="get" class="filter-bar list-filters">
+  {% for field in form %}
+  <div class="field">
+    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field }}
+    {% if field.errors %}<p class="field-error">{{ field.errors|join:" " }}</p>{% endif %}
+  </div>
+  {% endfor %}
+  <button class="btn btn-outline btn-sm" type="submit">Show</button>
+</form>
+{% endif %}
+
+{% for note in notes %}<div class="alert alert-info" role="note">{{ note }}</div>{% endfor %}
+
+{% if summary %}
+<section class="panel" aria-label="Summary">
+  <dl class="detail-grid">
+    {% for label, value in summary %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+  </dl>
+</section>
+{% endif %}
+
+{% for table in tables %}
+<section class="detail-section" aria-labelledby="table-{{ forloop.counter }}">
+  <h2 id="table-{{ forloop.counter }}">{{ table.title }}</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>{% for header in table.headers %}<th scope="col"{% if header.num %} class="num"{% endif %}>{{ header.label }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+        {% for row in table.rows %}
+        <tr>{% for cell in row %}<td{% if cell.num %} class="num"{% endif %}>{% if cell.url %}<a href="{{ cell.url }}">{{ cell.text }}</a>{% else %}{{ cell.text }}{% endif %}</td>{% endfor %}</tr>
+        {% empty %}
+        <tr><td colspan="{{ table.headers|length }}"><div class="empty-state">{{ table.empty }}</div></td></tr>
+        {% endfor %}
+      </tbody>
+      {% if table.footer and table.rows %}
+      <tfoot>
+        <tr>{% for cell in table.footer %}<td{% if cell.num %} class="num"{% endif %}>{{ cell.text }}</td>{% endfor %}</tr>
+      </tfoot>
+      {% endif %}
+    </table>
+  </div>
+</section>
+{% endfor %}
+{% endblock %}

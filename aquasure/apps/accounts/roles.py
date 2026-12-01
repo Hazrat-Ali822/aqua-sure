@@ -142,6 +142,24 @@ APPROVE_COMMISSION = ("commission.approve_commissioncalculation",)
 # A salesman sees their own commission only (SRS role table: commission visibility).
 OWN_COMMISSION = ("commission.view_commissioncalculation",)
 
+# Sprint 6: reports (SRS section 9). Route crew get none.
+SALES_REPORTS = ("reports.view_sales_report", "reports.view_receivables_report")
+PAYABLES_REPORT = ("reports.view_payables_report",)
+ROUTE_REPORTS = ("reports.view_route_report",)
+PRODUCTION_REPORT = ("reports.view_production_report",)
+STOCK_REPORT = ("reports.view_stock_report",)
+EXPENSE_REPORT = ("reports.view_expense_report",)
+PAYROLL_REPORT = ("reports.view_payroll_report",)
+ALL_REPORTS = (
+    *SALES_REPORTS,
+    *PAYABLES_REPORT,
+    *ROUTE_REPORTS,
+    *PRODUCTION_REPORT,
+    *STOCK_REPORT,
+    *EXPENSE_REPORT,
+    *PAYROLL_REPORT,
+)
+
 ROLE_PERMISSIONS: dict[str, tuple[str, ...]] = {
     OWNER_ADMIN: (
         "accounts.view_user",
@@ -189,11 +207,14 @@ ROLE_PERMISSIONS: dict[str, tuple[str, ...]] = {
         *manage(*COMMISSION_SETUP),
         *CALCULATE_COMMISSION,
         *APPROVE_COMMISSION,
+        *ALL_REPORTS,
     ),
     PRODUCTION_SUPERVISOR: (
         *view(*CATALOG, *MATERIALS, *WAREHOUSES, *QUALITY_PARAMETERS),
         *manage(*RECIPES, *BATCHES),
         *VIEW_STOCK,
+        *PRODUCTION_REPORT,
+        *STOCK_REPORT,
     ),
     # The storekeeper creates loads, issues and tops up stock, and checks in what comes back.
     STOREKEEPER: (
@@ -208,6 +229,8 @@ ROLE_PERMISSIONS: dict[str, tuple[str, ...]] = {
         *VIEW_DROPS,
         *VIEW_CONTAINERS,
         *VIEW_SHORTAGES,
+        *ROUTE_REPORTS,
+        *STOCK_REPORT,
     ),
     PURCHASING_OFFICER: (
         *manage(*SUPPLIERS, *MATERIALS, *PURCHASE_ORDERS),
@@ -215,6 +238,8 @@ ROLE_PERMISSIONS: dict[str, tuple[str, ...]] = {
         *VIEW_RECEIPTS,
         "inventory.view_stockbalance",
         *VIEW_SUPPLIER_PAYMENTS,
+        *PAYABLES_REPORT,
+        *STOCK_REPORT,
     ),
     # Website enquiries are sales leads.
     # The sales officer takes orders, makes counter sales and plans orders onto loads.
@@ -231,6 +256,7 @@ ROLE_PERMISSIONS: dict[str, tuple[str, ...]] = {
         *VIEW_CONTAINERS,
         *ALL_LOADS,
         *VIEW_DROPS,
+        *SALES_REPORTS,
     ),
     SALESMAN: (*view(*CUSTOMERS, *CATALOG, *PRICES), *ROUTE_CREW, *OWN_COMMISSION),
     DRIVER: (*view(*CUSTOMERS, *VEHICLES), *ROUTE_CREW),
@@ -258,6 +284,7 @@ ROLE_PERMISSIONS: dict[str, tuple[str, ...]] = {
         *PAY_ADVANCES,
         *view(*COMMISSION_SETUP),
         *VIEW_ALL_COMMISSION,
+        *ALL_REPORTS,
     ),
     HR_PAYROLL: (
         *manage(*EMPLOYEES),
@@ -267,6 +294,7 @@ ROLE_PERMISSIONS: dict[str, tuple[str, ...]] = {
         *VIEW_SHORTAGES,
         *manage(*COMMISSION_SETUP),
         *CALCULATE_COMMISSION,
+        *PAYROLL_REPORT,
     ),
     AUDITOR: (
         "audit.view_auditevent",
@@ -283,5 +311,6 @@ ROLE_PERMISSIONS: dict[str, tuple[str, ...]] = {
         *VIEW_ADVANCES,
         *view(*COMMISSION_SETUP),
         *VIEW_ALL_COMMISSION,
+        *ALL_REPORTS,
     ),
 }

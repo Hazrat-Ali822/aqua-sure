@@ -697,3 +697,18 @@ body.app {
     min-width: 56px;
   }
 }
+
+/* Reports index */
+.report-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.report-list a {
+  display: block;
+  padding: 10px 4px;
+  font-weight: 600;
+}
