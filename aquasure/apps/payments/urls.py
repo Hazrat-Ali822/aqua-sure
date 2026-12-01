@@ -12,4 +12,12 @@ urlpatterns = [
     path("return-credits/<int:pk>/apply/", views.ApplyReturnCreditView.as_view(), name="return_credit_apply"),
     path("accounts/", views.AccountListView.as_view(), name="account_list"),
     path("accounts/<int:pk>/", views.AccountDetailView.as_view(), name="account_detail"),
+    path("supplier-payments/", views.SupplierPaymentListView.as_view(), name="supplier_payment_list"),
+    path("supplier-payments/new/", views.SupplierPaymentCreateView.as_view(), name="supplier_payment_create"),
+    path(
+        "supplier-payments/<int:pk>/",
+        views.SupplierPaymentDetailView.as_view(),
+        name="supplier_payment_detail",
+    ),
+    path("supplier-balances/", views.SupplierBalanceListView.as_view(), name="supplier_balances"),
 ]

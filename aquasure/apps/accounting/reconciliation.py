@@ -11,7 +11,7 @@ from django.db.models import F, Q, Sum
 
 from apps.core.numbers import ZERO, round_money
 from apps.inventory.models import MovementType, StockBalance, StockMovementLine
-from apps.payments.models import CustomerPayment, PaymentMethod
+from apps.payments.models import CustomerPayment, PaymentMethod, SupplierPayment
 from apps.route_sales.models import EmployeeShortage, LoadStatus, ShortageStatus
 from apps.sales.models import SalesInvoice, SalesReturn
 
@@ -52,11 +52,12 @@ def receivables() -> Decimal:
 
 
 def payables() -> Decimal:
-    """The value of goods received into stock (purchases are payable on receipt)."""
-    return _total(
+    """Goods received into stock (payable on receipt) less payments made to suppliers."""
+    received = _total(
         StockMovementLine.objects.filter(movement__movement_type=MovementType.PURCHASE_RECEIPT),
         F("total_cost"),
     )
+    return received - _total(SupplierPayment.objects.all(), F("amount"))
 
 
 def salesman_cash() -> Decimal:
@@ -107,7 +108,7 @@ def run_checks() -> list[ReconciliationCheck]:
             "Accounts payable",
             balance("accounts_payable"),
             payables(),
-            "Goods received at net cost",
+            "Goods received at net cost less supplier payments",
         ),
         ReconciliationCheck(
             "Salesman cash in hand",

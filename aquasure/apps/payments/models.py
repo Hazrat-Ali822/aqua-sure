@@ -108,3 +108,37 @@ class PaymentAllocation(ImmutableModel):
     @property
     def source(self):
         return self.payment or self.sales_return
+
+
+class SupplierPayment(ImmutableModel):
+    """Money paid to a supplier against accounts payable (SRS workflow 6.1, FR-035).
+
+    Goods receipts create the payable; a payment reduces it. Paying more than is owed leaves a
+    supplier advance. Posted payments never change.
+    """
+
+    payment_number = models.CharField(max_length=20, unique=True, editable=False)
+    supplier = models.ForeignKey("suppliers.Supplier", on_delete=models.PROTECT, related_name="payments")
+    payment_date = models.DateField()
+    amount = models.DecimalField(**MONEY)
+    paid_from = models.ForeignKey(
+        "accounting.Account",
+        on_delete=models.PROTECT,
+        related_name="+",
+        help_text="The cash or bank account.",
+    )
+    reference = models.CharField(max_length=60, blank=True, help_text="Cheque number or bank transaction ID.")
+    notes = models.TextField(max_length=1000, blank=True)
+    paid_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    posted_at = models.DateTimeField(default=timezone.now, editable=False)
+    submission_key = models.UUIDField(null=True, blank=True, unique=True, editable=False)
+
+    class Meta:
+        ordering = ["-payment_date", "-id"]
+        default_permissions = ("view", "add")
+        constraints = [
+            models.CheckConstraint(condition=Q(amount__gt=0), name="payments_supplier_payment_positive"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.payment_number} ({self.supplier.name})"

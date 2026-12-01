@@ -279,3 +279,22 @@ def post_shortage_waiver(shortage, amount: Decimal, *, entry_date, user):
         source_number=shortage.shortage_number,
         posting_key=source_key(shortage, "waiver"),
     )
+
+
+# ---- Payables --------------------------------------------------------------------
+
+
+def post_supplier_payment(payment, *, user):
+    """Dr accounts payable (supplier), Cr the cash or bank account paid from."""
+    return post_journal(
+        entry_date=payment.payment_date,
+        description=f"Supplier payment {payment.payment_number} to {payment.supplier.name}",
+        lines=[
+            debit(account_for("accounts_payable"), payment.amount, party=payment.supplier),
+            credit(payment.paid_from, payment.amount),
+        ],
+        user=user,
+        source=payment,
+        source_number=payment.payment_number,
+        posting_key=source_key(payment),
+    )

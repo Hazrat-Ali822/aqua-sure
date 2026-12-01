@@ -10,15 +10,25 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.generic import TemplateView
 
+from apps.accounting.models import JournalEntry, JournalLine
+from apps.accounting.services import account_for, balance, source_key
 from apps.containers.models import CustomerContainerBalance
 from apps.core.crud import Column, ListFilter, RecordListView, money
 from apps.core.documents import Action, DocumentDetailView, Section, link
 from apps.customers.models import Customer
 from apps.sales.models import SalesInvoice, SalesReturn
 
-from .forms import ApplyCreditForm, CustomerChoiceForm, PaymentForm
-from .models import CustomerPayment, PaymentMethod
-from .services import PaymentError, PaymentInput, allocate, customer_balance, open_invoices, record_payment
+from .forms import ApplyCreditForm, CustomerChoiceForm, PaymentForm, SupplierPaymentForm
+from .models import CustomerPayment, PaymentMethod, SupplierPayment
+from .services import (
+    PaymentError,
+    PaymentInput,
+    allocate,
+    customer_balance,
+    open_invoices,
+    pay_supplier,
+    record_payment,
+)
 
 AMOUNT = DecimalField(max_digits=14, decimal_places=2)
 VIEW_PAYMENTS = "payments.view_customerpayment"
@@ -449,3 +459,143 @@ class AccountDetailView(DocumentDetailView):
                 )
             ]
         return []
+
+
+# ---- Supplier payments ----------------------------------------------------------------------------
+
+
+def journal_link(document, event: str = ""):
+    entry = JournalEntry.objects.filter(posting_key=source_key(document, event)).first()
+    return link(entry.entry_number, reverse("accounting:journal_detail", args=[entry.pk])) if entry else ""
+
+
+class SupplierPaymentListView(RecordListView):
+    model = SupplierPayment
+    url_namespace = "payments"
+    url_prefix = "supplier_payment"
+    nav_key = "supplier_payments"
+    title = "Supplier payments"
+    row_opens_detail = True
+    add_label = "Pay supplier"
+    related_links = (("Supplier balances", "payments:supplier_balances", "payments.view_supplierpayment"),)
+    columns = (
+        Column("Payment", "payment_number"),
+        Column("Date", "payment_date"),
+        Column("Supplier", "supplier.name"),
+        Column("Paid from", "paid_from"),
+        Column("Amount", "amount", money),
+        Column("Reference", "reference"),
+    )
+    search_fields = ("payment_number", "reference", "supplier__name", "supplier__supplier_code")
+    select_related = ("supplier", "paid_from")
+
+
+class SupplierPaymentCreateView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
+    permission_required = "payments.add_supplierpayment"
+    template_name = "documents/posting_form.html"
+
+    def render_form(self, form, status=200):
+        return self.render_to_response(
+            {
+                "form": form,
+                "nav_key": "supplier_payments",
+                "heading": "Pay supplier",
+                "intro": "The payment reduces what is owed to the supplier for goods received. Paying more "
+                "than is owed leaves an advance with the supplier.",
+                "back_url": reverse("payments:supplier_payment_list"),
+                "back_label": "Supplier payments",
+                "submit_label": "Record payment",
+            },
+            status=status,
+        )
+
+    def get(self, request):
+        return self.render_form(SupplierPaymentForm())
+
+    def post(self, request):
+        form = SupplierPaymentForm(request.POST)
+        if not form.is_valid():
+            return self.render_form(form, status=400)
+        data = form.cleaned_data
+        try:
+            payment = pay_supplier(
+                supplier=data["supplier"],
+                amount=data["amount"],
+                payment_date=data["payment_date"],
+                paid_from=data["paid_from"],
+                reference=data["reference"],
+                notes=data["notes"],
+                user=request.user,
+                submission_key=data["submission_key"],
+                request=request,
+            )
+        except PaymentError as exc:
+            form.add_error(None, str(exc))
+            return self.render_form(form, status=400)
+        messages.success(request, f"Supplier payment {payment.payment_number} recorded.")
+        return HttpResponseRedirect(reverse("payments:supplier_payment_detail", args=[payment.pk]))
+
+
+class SupplierPaymentDetailView(DocumentDetailView):
+    model = SupplierPayment
+    nav_key = "supplier_payments"
+    list_url_name = "payments:supplier_payment_list"
+    list_label = "Supplier payments"
+
+    def status(self):
+        return "Posted", "ok"
+
+    def document_fields(self):
+        payment = self.object
+        return [
+            ("Supplier", str(payment.supplier)),
+            ("Payment date", date_text(payment.payment_date)),
+            ("Amount", money(payment.amount)),
+            ("Paid from", str(payment.paid_from)),
+            ("Reference", payment.reference),
+            ("Supplier balance now", money(balance("accounts_payable", party=payment.supplier))),
+            ("Journal entry", journal_link(payment)),
+            ("Recorded by", f"{payment.paid_by} on {when(payment.posted_at)}"),
+            ("Notes", payment.notes),
+        ]
+
+
+class SupplierBalanceListView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
+    """What is owed to each supplier, straight from the accounts payable sub-ledger."""
+
+    permission_required = "payments.view_supplierpayment"
+    template_name = "accounting/report.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        payable = account_for("accounts_payable")
+        rows = (
+            JournalLine.objects.filter(account=payable)
+            .values("supplier", "supplier__name", "supplier__supplier_code")
+            .annotate(owed=Sum("credit") - Sum("debit"))
+            .exclude(owed=0)
+            .order_by("supplier__name")
+        )
+        total = sum((row["owed"] for row in rows), Decimal("0"))
+        context.update(
+            {
+                "nav_key": "supplier_payments",
+                "title": "Supplier balances",
+                "intro": "Goods received less payments made. A negative balance is an advance paid to "
+                "the supplier.",
+                "sections": [
+                    Section(
+                        "Suppliers",
+                        ["Supplier", "Code", "Owed"],
+                        [
+                            [row["supplier__name"], row["supplier__supplier_code"], f"{row['owed']:,.2f}"]
+                            for row in rows
+                        ],
+                        empty="Nothing is owed to suppliers.",
+                        footer=["Total", "", f"{total:,.2f}"],
+                        numeric_from=2,
+                    )
+                ],
+            }
+        )
+        return context

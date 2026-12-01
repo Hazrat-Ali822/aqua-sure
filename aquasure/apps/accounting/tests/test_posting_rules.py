@@ -10,12 +10,12 @@ from django.utils import timezone
 
 from apps.accounting.models import JournalEntry
 from apps.accounting.reconciliation import run_checks
-from apps.accounting.services import balance, source_key
+from apps.accounting.services import account_for, balance, source_key
 from apps.core.tests import factories
 from apps.inventory.models import AdjustmentReason, StockMovement, WarehouseType
 from apps.inventory.services import StockLine, post_adjustment, reverse_movement
 from apps.payments.models import PaymentMethod
-from apps.payments.services import PaymentInput, customer_balance, record_payment
+from apps.payments.services import PaymentInput, customer_balance, pay_supplier, record_payment
 from apps.production.models import Recipe, RecipeItem
 from apps.production.services import approve_recipe, assign_recipe_version, complete_batch, plan_batch
 from apps.purchases.models import PurchaseOrder, PurchaseOrderItem
@@ -134,6 +134,15 @@ class PostingRulesTests(TestCase):
         self.assertEqual(lines_of(entry), {("1300", "Dr"): D("1440"), ("2100", "Cr"): D("1440")})
         self.assertEqual(entry.lines.get(account__code="2100").supplier, self.supplier)
         self.assertEqual(balance("accounts_payable", party=self.supplier), D("1440"))
+        self.assert_reconciled()
+        pay_supplier(
+            supplier=self.supplier,
+            amount=D("1000"),
+            payment_date=TODAY,
+            paid_from=account_for("bank"),
+            user=self.user,
+        )
+        self.assertEqual(balance("accounts_payable", party=self.supplier), D("440"))
         self.assert_reconciled()
 
     def test_production_moves_material_cost_into_finished_goods(self):

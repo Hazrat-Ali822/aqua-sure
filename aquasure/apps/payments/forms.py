@@ -4,10 +4,12 @@ from decimal import Decimal
 from django import forms
 from django.utils import timezone
 
+from apps.accounting.models import Account
 from apps.core.crud import money
 from apps.core.documents import Table, table_row
 from apps.core.forms import AccessibleErrorsMixin
 from apps.customers.models import Customer
+from apps.suppliers.models import Supplier
 
 from .models import PaymentMethod
 
@@ -137,3 +139,42 @@ class ApplyCreditForm(AllocationFieldsMixin, AccessibleErrorsMixin, forms.Form):
 
     def tables(self):
         return [self.allocation_table("Leave an invoice empty to skip it.")]
+
+
+class SupplierPaymentForm(AccessibleErrorsMixin, forms.Form):
+    supplier = forms.ModelChoiceField(queryset=Supplier.objects.filter(active=True).order_by("name"))
+    payment_date = forms.DateField(widget=DATE_INPUT)
+    amount = forms.DecimalField(
+        label="Amount (PKR)", max_digits=14, decimal_places=2, min_value=Decimal("0.01")
+    )
+    paid_from = forms.ModelChoiceField(
+        label="Paid from",
+        queryset=Account.objects.filter(is_cash=True, active=True).order_by("code"),
+        help_text="The cash or bank account the money leaves.",
+    )
+    reference = forms.CharField(label="Cheque or transaction ID", max_length=60, required=False)
+    notes = forms.CharField(max_length=1000, required=False, widget=forms.Textarea(attrs={"rows": 2}))
+    submission_key = forms.UUIDField(widget=forms.HiddenInput, initial=uuid.uuid4)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.initial.setdefault("payment_date", timezone.localdate())
+
+    def clean_payment_date(self):
+        value = self.cleaned_data["payment_date"]
+        if value > timezone.localdate():
+            raise forms.ValidationError("The payment date cannot be in the future.")
+        return value
+
+    def header_fields(self):
+        return [
+            self["supplier"],
+            self["payment_date"],
+            self["amount"],
+            self["paid_from"],
+            self["reference"],
+            self["notes"],
+        ]
+
+    def tables(self):
+        return []

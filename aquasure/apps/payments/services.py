@@ -13,7 +13,7 @@ from django.db import transaction
 from django.db.models import F, Sum
 from django.utils import timezone
 
-from apps.accounting.posting import post_customer_payment
+from apps.accounting.posting import post_customer_payment, post_supplier_payment
 from apps.accounting.services import AccountingError
 from apps.audit.models import AuditEvent
 from apps.audit.services import record_event
@@ -22,8 +22,9 @@ from apps.core.numbers import ZERO, round_money
 from apps.customers.models import Customer
 from apps.sales.models import SalesInvoice, SalesReturn
 
-from .models import CustomerPayment, PaymentAllocation, PaymentMethod
+from .models import CustomerPayment, PaymentAllocation, PaymentMethod, SupplierPayment
 
+SUPPLIER_PAYMENT_PREFIX = "SP"
 PAYMENT_PREFIX = "RCT"
 
 
@@ -240,3 +241,58 @@ def record_payment(
         details={"amount": str(amount), "method": payment.method, "allocated": str(receipt.allocated_amount)},
     )
     return receipt
+
+
+@transaction.atomic
+def pay_supplier(
+    *,
+    supplier,
+    amount: Decimal,
+    payment_date: date,
+    paid_from,
+    user,
+    reference: str = "",
+    notes: str = "",
+    submission_key=None,
+    request=None,
+) -> SupplierPayment:
+    """Record a payment to a supplier and post it against accounts payable.
+
+    Re-submitting the same ``submission_key`` returns the payment already recorded.
+    """
+    if submission_key is not None:
+        existing = SupplierPayment.objects.filter(submission_key=submission_key).first()
+        if existing is not None:
+            return existing
+    amount = round_money(amount)
+    if amount <= 0:
+        raise PaymentError("The payment amount must be more than zero.")
+    if payment_date > timezone.localdate():
+        raise PaymentError("The payment date cannot be in the future.")
+    if not supplier.active:
+        raise PaymentError(f"{supplier} is inactive.")
+    if not (paid_from.is_cash and paid_from.active):
+        raise PaymentError("Choose an active cash or bank account to pay from.")
+    payment = SupplierPayment.objects.create(
+        payment_number=next_document_number(SUPPLIER_PAYMENT_PREFIX),
+        supplier=supplier,
+        payment_date=payment_date,
+        amount=amount,
+        paid_from=paid_from,
+        reference=reference.strip(),
+        notes=notes,
+        paid_by=user,
+        submission_key=submission_key,
+    )
+    try:
+        post_supplier_payment(payment, user=user)
+    except AccountingError as exc:
+        raise PaymentError(str(exc)) from exc
+    record_event(
+        AuditEvent.Action.RECORD_POSTED,
+        actor=user,
+        request=request,
+        obj=payment,
+        details={"amount": str(amount), "paid_from": paid_from.code},
+    )
+    return payment
