@@ -210,6 +210,12 @@ Then click **Reload** on the Web tab.
   sqlite3 db.sqlite3 ".backup db-backup.sqlite3"
   ```
 
+- **Restoring.**
+  1. Disable the web app on the Web tab.
+  2. Copy the backup over `db.sqlite3`.
+  3. Run `python manage.py check_ledger`; it must report that all accounts reconcile.
+  4. Enable the web app again.
+
 ## Production deployment
 
 The target is a Linux VPS running Nginx in front of Gunicorn.
@@ -229,3 +235,25 @@ The target is a Linux VPS running Nginx in front of Gunicorn.
    - `collectstatic --noinput`
    - `check --deploy`
 4. **Start the app** with `gunicorn config.wsgi`.
+
+### Files in `deploy/`
+
+The files in `deploy/` assume the repository at `/srv/aquasure`, a virtualenv at `/srv/aquasure/.venv`, and a system user `aquasure`. Each file's header explains how to install it.
+
+| File | Purpose |
+| --- | --- |
+| `aquasure-gunicorn.service` | systemd unit for Gunicorn on a Unix socket, with service hardening |
+| `nginx-aquasure.conf` | HTTPS site: redirects plain HTTP, serves static files and passes the proxy headers |
+| `backup.sh` | Daily `pg_dump` in custom format, keeping 30 days; copy the dumps off the server as well |
+| `restore-drill.sh` | Restores the latest dump into a scratch database, then runs `migrate --check` and `check_ledger` and prints record counts |
+
+Suggested cron entries for the `aquasure` user:
+
+```
+15 2 * * * /srv/aquasure/aquasure/deploy/backup.sh
+30 2 * * * cd /srv/aquasure/aquasure && DJANGO_SETTINGS_MODULE=config.settings.production /srv/aquasure/.venv/bin/python manage.py check_ledger
+```
+
+`python manage.py check_ledger` compares every control account with its source records, and exits with an error if any differ. Run it daily, before closing a month, and after any restore.
+
+Before go-live, work through `docs/production-checklist.md`. Acceptance testing follows `docs/uat-checklist.md`.

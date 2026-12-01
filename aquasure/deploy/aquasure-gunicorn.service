@@ -1,0 +1,35 @@
+# systemd unit for the AQUA SURE app server (Linux VPS, see README "Production deployment").
+# Install: copy to /etc/systemd/system/, then: systemctl daemon-reload && systemctl enable --now aquasure-gunicorn
+# Paths assume the repository at /srv/aquasure and a system user "aquasure".
+
+[Unit]
+Description=AQUA SURE website and ERP (Gunicorn)
+After=network.target postgresql.service
+
+[Service]
+Type=notify
+User=aquasure
+Group=aquasure
+WorkingDirectory=/srv/aquasure/aquasure
+Environment=DJANGO_SETTINGS_MODULE=config.settings.production
+RuntimeDirectory=aquasure
+ExecStart=/srv/aquasure/.venv/bin/gunicorn config.wsgi \
+    --bind unix:/run/aquasure/gunicorn.sock \
+    --workers 3 \
+    --timeout 60 \
+    --access-logfile - \
+    --error-logfile -
+ExecReload=/bin/kill -s HUP $MAINPID
+Restart=on-failure
+
+# Hardening: the app only needs to read its code and write nothing on disk.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target
