@@ -1,0 +1,124 @@
+"""Ledger-to-source reconciliation (SRS AT-11, Sprint 5 exit condition).
+
+Each control account is compared with the business records it summarises. A difference means
+something changed one side without the other and must be investigated before a period closes.
+"""
+
+from dataclasses import dataclass
+from decimal import Decimal
+
+from django.db.models import F, Q, Sum
+
+from apps.core.numbers import ZERO, round_money
+from apps.inventory.models import MovementType, StockBalance, StockMovementLine
+from apps.payments.models import CustomerPayment, PaymentMethod
+from apps.route_sales.models import EmployeeShortage, LoadStatus, ShortageStatus
+from apps.sales.models import SalesInvoice, SalesReturn
+
+from .models import JournalLine
+from .services import balance
+
+
+@dataclass(frozen=True)
+class ReconciliationCheck:
+    name: str
+    ledger: Decimal
+    source: Decimal
+    source_label: str
+
+    @property
+    def difference(self) -> Decimal:
+        return self.ledger - self.source
+
+    @property
+    def ok(self) -> bool:
+        return self.difference == 0
+
+
+def _total(queryset, expression) -> Decimal:
+    return round_money(queryset.aggregate(value=Sum(expression))["value"] or ZERO)
+
+
+def stock_value(*, products: bool) -> Decimal:
+    return _total(StockBalance.objects.filter(product_variant__isnull=not products), F("total_value"))
+
+
+def receivables() -> Decimal:
+    """Open invoice balances less unapplied receipts and return credits, for all customers."""
+    owed = _total(SalesInvoice.objects.all(), F("total") - F("settled_amount"))
+    unapplied = _total(CustomerPayment.objects.all(), F("amount") - F("allocated_amount"))
+    credits = _total(SalesReturn.objects.all(), F("credit_amount") - F("allocated_amount"))
+    return owed - unapplied - credits
+
+
+def payables() -> Decimal:
+    """The value of goods received into stock (purchases are payable on receipt)."""
+    return _total(
+        StockMovementLine.objects.filter(movement__movement_type=MovementType.PURCHASE_RECEIPT),
+        F("total_cost"),
+    )
+
+
+def salesman_cash() -> Decimal:
+    """Cash collected on route drops of loads whose cash is not yet settled (BR-014)."""
+    return _total(
+        CustomerPayment.objects.filter(method=PaymentMethod.CASH, drop__isnull=False).filter(
+            ~Q(drop__load__status=LoadStatus.SETTLED)
+        ),
+        F("amount"),
+    )
+
+
+def open_shortages() -> Decimal:
+    return _total(EmployeeShortage.objects.filter(status=ShortageStatus.OPEN), F("amount"))
+
+
+def run_checks() -> list[ReconciliationCheck]:
+    totals = JournalLine.objects.aggregate(debit=Sum("debit"), credit=Sum("credit"))
+    return [
+        ReconciliationCheck(
+            "Total debits and credits",
+            round_money(totals["debit"] or ZERO),
+            round_money(totals["credit"] or ZERO),
+            "Total credits",
+        ),
+        ReconciliationCheck(
+            "Finished goods inventory",
+            balance("finished_goods_inventory"),
+            stock_value(products=True),
+            "Stock on hand value: products",
+        ),
+        ReconciliationCheck(
+            "Raw material inventory",
+            balance("raw_material_inventory"),
+            stock_value(products=False),
+            "Stock on hand value: materials and packaging",
+        ),
+        ReconciliationCheck(
+            "Work in process", balance("work_in_process"), ZERO, "Completed batches leave nothing in process"
+        ),
+        ReconciliationCheck(
+            "Accounts receivable",
+            balance("accounts_receivable"),
+            receivables(),
+            "Open invoices less unapplied receipts and return credits",
+        ),
+        ReconciliationCheck(
+            "Accounts payable",
+            balance("accounts_payable"),
+            payables(),
+            "Goods received at net cost",
+        ),
+        ReconciliationCheck(
+            "Salesman cash in hand",
+            balance("salesman_cash"),
+            salesman_cash(),
+            "Cash collected on loads not yet settled",
+        ),
+        ReconciliationCheck(
+            "Employee receivable - shortages",
+            balance("employee_shortages"),
+            open_shortages(),
+            "Open salesman shortages",
+        ),
+    ]
