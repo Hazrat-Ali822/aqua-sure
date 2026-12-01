@@ -329,3 +329,17 @@ Every control account still reconciled. Measured on SQLite with the test client:
 
 - Committed Sprint 6 as one commit per change and pushed `main` to the private GitHub repository.
 
+## 2026-12-01 — Phone menu
+
+- On phones, the ERP sidebar is now a top bar with a "Menu" button (Sprint 1 follow-up). Route staff see the page content at once instead of scrolling past the full menu.
+- The first version opened the menu below the top bar and pushed the page down. On the owner's request it is now a drawer that slides in from the left over the dimmed page.
+- Tests check the markup: the button controls the menu and starts hidden, the drawer has a labelled close button and a hidden backdrop, and the script is an external file. The full suite passed: 342 tests, 5 skipped.
+- Browser check:
+  - **375 px:** the drawer starts closed and its links can't be focused. The button opens it, sets `aria-expanded` and moves focus to the close button; the page behind is inert and does not scroll. The close button, a tap on the dimmed page and Escape each close it and return focus to the button. A link in the drawer opens its page. The page does not scroll sideways.
+  - **Widening to 1280 px with the drawer open:** the drawer closes and the page is no longer inert; the sidebar is unchanged.
+  - **Console:** no errors.
+- **Fixed during the check:**
+  - On short pages, the phone top bar grew to share the empty screen space; it now keeps its own height.
+  - Focus did not reach the close button on opening, because the drawer only became visible after its transition. It now becomes visible at once when opening.
+- **Found, not fixed:** error flash messages show in the success style (recorded under Known follow-ups in `findings.md`).
+

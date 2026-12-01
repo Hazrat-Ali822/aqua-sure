@@ -300,9 +300,17 @@ These are written generically on the site and must not be published as claims un
   - **Restore drill:** restore into a scratch database, then run `migrate --check` and `check_ledger`.
   - **Test site:** SQLite backups use SQLite's online backup.
 
+## Phone menu (2026-12-01)
+
+- On screens 860 px wide or less, the sidebar becomes a top bar: the logo and a "Menu" button.
+- The button opens the navigation and account links as a drawer that slides in from the left over the page, with the page dimmed behind it (the owner chose this over a menu that pushes the page down). The close button, a tap on the dimmed page, or Escape closes it and returns focus to the "Menu" button.
+- While the drawer is open, the page behind it is `inert` and does not scroll. A closed drawer is `visibility: hidden`, so its links are out of the tab order. If the screen widens past the phone breakpoint, the drawer closes, so the page is never left inert.
+- The script is `static/js/app.js`, an external file, since the Content-Security-Policy allows no inline scripts. Without JavaScript the button stays hidden and the menu stays open below the logo, so no one is locked out of navigation.
+- Wider screens keep the full sidebar unchanged.
+
 ## Known follow-ups
 
-- On a phone, the ERP shell shows the full sidebar above the page content (built in Sprint 1). Route staff would benefit from a collapsible mobile menu. The posting tables themselves now fit a 375 px screen.
+- Flash messages are all shown in the success style, including errors raised with `messages.error` (`templates/app/shell.html`, from Sprint 1). Error messages should use the error style.
 
 ## PostgreSQL setup (for the user)
 
