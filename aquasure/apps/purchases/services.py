@@ -8,6 +8,8 @@ from decimal import Decimal
 from django.db import transaction
 from django.utils import timezone
 
+from apps.accounting.posting import post_goods_receipt
+from apps.accounting.services import AccountingError
 from apps.audit.models import AuditEvent
 from apps.audit.services import record_event
 from apps.core.models import next_document_number
@@ -171,7 +173,7 @@ def receive_goods(
 
     if stock_lines:
         try:
-            post_movement(
+            movement = post_movement(
                 movement_type=MovementType.PURCHASE_RECEIPT,
                 warehouse=warehouse,
                 lines=stock_lines,
@@ -180,7 +182,8 @@ def receive_goods(
                 source=receipt,
                 source_number=receipt.receipt_number,
             )
-        except StockError as exc:
+            post_goods_receipt(receipt, movement, user=user)
+        except (StockError, AccountingError) as exc:
             raise PurchaseError(str(exc)) from exc
 
     fully_received = all(item.accepted_qty >= item.ordered_qty for item in items.values())

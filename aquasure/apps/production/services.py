@@ -14,6 +14,8 @@ from django.db import transaction
 from django.db.models import Max, Q
 from django.utils import timezone
 
+from apps.accounting.posting import post_production_batch
+from apps.accounting.services import AccountingError
 from apps.audit.models import AuditEvent
 from apps.audit.services import record_event
 from apps.core.models import next_document_number
@@ -265,9 +267,10 @@ def complete_batch(
         row.save(update_fields=["actual_qty", "unit_cost", "total_cost"])
 
     unit_cost = round_cost(material_cost / accepted) if accepted > 0 else None
+    output_movement = None
     if accepted > 0:
         try:
-            post_movement(
+            output_movement = post_movement(
                 movement_type=MovementType.PRODUCTION_OUTPUT,
                 warehouse=batch.warehouse,
                 # The exact material cost enters stock; the rounded unit cost is for display.
@@ -279,6 +282,10 @@ def complete_batch(
             )
         except StockError as exc:
             raise ProductionError(str(exc)) from exc
+    try:
+        post_production_batch(batch, consumption_movement, output_movement, user=user)
+    except AccountingError as exc:
+        raise ProductionError(str(exc)) from exc
 
     now = timezone.now()
     QualityCheck.objects.bulk_create(

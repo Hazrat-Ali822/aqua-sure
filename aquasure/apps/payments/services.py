@@ -13,6 +13,8 @@ from django.db import transaction
 from django.db.models import F, Sum
 from django.utils import timezone
 
+from apps.accounting.posting import post_customer_payment
+from apps.accounting.services import AccountingError
 from apps.audit.models import AuditEvent
 from apps.audit.services import record_event
 from apps.core.models import next_document_number
@@ -220,6 +222,10 @@ def record_payment(
         received_by=user,
         submission_key=submission_key,
     )
+    try:
+        post_customer_payment(receipt, user=user)
+    except AccountingError as exc:
+        raise PaymentError(str(exc)) from exc
     if allocations is None and oldest_first:
         allocations = oldest_first_plan(customer, amount, first_invoice)
     allocations = [(invoice, value) for invoice, value in (allocations or []) if value]

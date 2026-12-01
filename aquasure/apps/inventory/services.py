@@ -13,6 +13,8 @@ from decimal import Decimal
 from django.db import models, transaction
 from django.utils import timezone
 
+from apps.accounting.posting import post_stock_adjustment, post_stock_reversal
+from apps.accounting.services import AccountingError
 from apps.audit.models import AuditEvent
 from apps.audit.services import record_event
 from apps.catalog.models import ProductVariant
@@ -255,6 +257,47 @@ def transfer_stock(
 
 
 @transaction.atomic
+def post_adjustment(
+    *,
+    warehouse: Warehouse,
+    lines: list[StockLine],
+    user,
+    movement_date: date,
+    reason: str,
+    notes: str = "",
+    submission_key=None,
+    request=None,
+) -> StockMovement:
+    """Post a stock adjustment and its journal (opening stock, count corrections, damage, loss)."""
+    if submission_key is not None:
+        existing = StockMovement.objects.filter(submission_key=submission_key).first()
+        if existing is not None:
+            return existing
+    movement = post_movement(
+        movement_type=MovementType.ADJUSTMENT,
+        warehouse=warehouse,
+        lines=lines,
+        user=user,
+        movement_date=movement_date,
+        reason=reason,
+        notes=notes,
+        submission_key=submission_key,
+    )
+    try:
+        post_stock_adjustment(movement, user=user)
+    except AccountingError as exc:
+        raise StockError(str(exc)) from exc
+    record_event(
+        AuditEvent.Action.RECORD_POSTED,
+        actor=user,
+        request=request,
+        obj=movement,
+        details={"reason": reason, "lines": len(lines)},
+    )
+    return movement
+
+
+@transaction.atomic
 def reverse_movement(movement: StockMovement, *, user, notes: str, request=None) -> StockMovement:
     """Post the exact opposite of ``movement`` (AT-10). Only stock adjustments are reversible here;
     documents such as receipts and batches need their own reversal rules."""
@@ -281,6 +324,10 @@ def reverse_movement(movement: StockMovement, *, user, notes: str, request=None)
         notes=notes,
         reverses=movement,
     )
+    try:
+        post_stock_reversal(reversal, movement, user=user)
+    except AccountingError as exc:
+        raise StockError(str(exc)) from exc
     record_event(
         AuditEvent.Action.RECORD_REVERSED,
         actor=user,

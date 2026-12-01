@@ -9,6 +9,8 @@ from django.db import IntegrityError, transaction
 from django.db.models import Q, Sum
 from django.utils import timezone
 
+from apps.accounting.posting import post_cash_settlement, post_load_shortage, post_shortage_waiver
+from apps.accounting.services import AccountingError
 from apps.audit.models import AuditEvent
 from apps.audit.services import record_event
 from apps.catalog.models import ContainerType, ProductVariant
@@ -597,7 +599,8 @@ def check_in_load(
                 **common,
             )
             shortage_costs = {line.product_variant_id: line.total_cost for line in movement.lines.all()}
-    except StockError as exc:
+            post_load_shortage(settlement, movement, entry_date=movement.movement_date, user=user)
+    except (StockError, AccountingError) as exc:
         raise RouteError(str(exc)) from exc
 
     for item in items:
@@ -684,6 +687,10 @@ def settle_cash(
             shortage_type=ShortageType.CASH,
             amount=-settlement.cash_difference,
         )
+    try:
+        post_cash_settlement(settlement, expected_cash=cash, entry_date=timezone.localdate(), user=user)
+    except AccountingError as exc:
+        raise RouteError(str(exc)) from exc
     load.status = LoadStatus.SETTLED
     load.save(update_fields=["status", "updated_at"])
     record_event(
@@ -713,6 +720,10 @@ def waive_shortage(shortage: EmployeeShortage, *, user, reason: str, request=Non
     shortage.waived_at = timezone.now()
     shortage.waiver_reason = reason.strip()
     shortage.save(update_fields=["status", "waived_by", "waived_at", "waiver_reason", "updated_at"])
+    try:
+        post_shortage_waiver(shortage, shortage.amount, entry_date=timezone.localdate(), user=user)
+    except AccountingError as exc:
+        raise RouteError(str(exc)) from exc
     record_event(
         AuditEvent.Action.RECORD_APPROVED,
         actor=user,

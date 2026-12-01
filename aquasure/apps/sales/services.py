@@ -10,6 +10,8 @@ from django.db import transaction
 from django.db.models import Sum
 from django.utils import timezone
 
+from apps.accounting.posting import post_sales_invoice, post_sales_return
+from apps.accounting.services import AccountingError
 from apps.audit.models import AuditEvent
 from apps.audit.services import record_event
 from apps.catalog.models import ContainerType, ProductVariant
@@ -278,6 +280,10 @@ def post_invoice(
         if variant.is_returnable:
             containers_given[container_type_of(variant)] += int(qty)
     invoice.save(update_fields=["cost_total", "updated_at"])
+    try:
+        post_sales_invoice(invoice, user=user)
+    except AccountingError as exc:
+        raise SalesError(str(exc)) from exc
 
     if order is not None:
         fulfilled = all(item.delivered_qty >= item.quantity for item in order_items.values())
@@ -514,6 +520,10 @@ def post_return(
                 source_number=sales_return.return_number,
             )
     except StockError as exc:
+        raise SalesError(str(exc)) from exc
+    try:
+        post_sales_return(sales_return, user=user)
+    except AccountingError as exc:
         raise SalesError(str(exc)) from exc
     if containers_back:
         try:

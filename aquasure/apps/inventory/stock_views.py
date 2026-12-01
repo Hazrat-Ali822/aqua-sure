@@ -8,13 +8,11 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.generic import TemplateView
 
-from apps.audit.models import AuditEvent
-from apps.audit.services import record_event
 from apps.core.crud import Column, ListFilter, RecordListView, money, quantity
 from apps.core.documents import Action, DocumentActionView, DocumentDetailView, Section
 
 from .models import MovementType, StockBalance, StockMovement, Warehouse
-from .services import REVERSIBLE_TYPES, StockError, StockLine, post_movement, reverse_movement
+from .services import REVERSIBLE_TYPES, StockError, StockLine, post_adjustment, reverse_movement
 from .stock_forms import DIRECTION_IN, AdjustmentForm, AdjustmentLineFormSet, item_choices
 
 SOURCE_DETAIL_URLS = {
@@ -294,8 +292,7 @@ class AdjustmentCreateView(LoginRequiredMixin, PermissionRequiredMixin, Template
         if already_posted is not None:
             return HttpResponseRedirect(reverse("inventory:movement_detail", args=[already_posted.pk]))
         try:
-            movement = post_movement(
-                movement_type=MovementType.ADJUSTMENT,
+            movement = post_adjustment(
                 warehouse=data["warehouse"],
                 lines=lines,
                 user=request.user,
@@ -303,16 +300,10 @@ class AdjustmentCreateView(LoginRequiredMixin, PermissionRequiredMixin, Template
                 reason=data["reason"],
                 notes=data["notes"],
                 submission_key=data["submission_key"],
+                request=request,
             )
         except StockError as exc:
             form.add_error(None, str(exc))
             return self.render_to_response(self.context(form, formset), status=400)
-        record_event(
-            AuditEvent.Action.RECORD_POSTED,
-            actor=request.user,
-            request=request,
-            obj=movement,
-            details={"reason": data["reason"], "lines": len(lines)},
-        )
         messages.success(request, f"Stock adjustment {movement.movement_number} posted.")
         return HttpResponseRedirect(reverse("inventory:movement_detail", args=[movement.pk]))
