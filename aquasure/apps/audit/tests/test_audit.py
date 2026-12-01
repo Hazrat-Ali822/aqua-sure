@@ -1,10 +1,14 @@
+import csv
+import io
 import unittest
+from datetime import timedelta
 
 from django.contrib.auth.models import Permission
 from django.db import DatabaseError, connection, transaction
 from django.db.models import ProtectedError
 from django.test import RequestFactory, TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.audit.models import AuditEvent, ImmutableRecordError
@@ -112,3 +116,45 @@ class AuditLogViewTests(TestCase):
             Permission.objects.filter(content_type__app_label="audit").values_list("codename", flat=True)
         )
         self.assertEqual(codenames, {"view_auditevent"})
+
+
+class AuditReviewTests(TestCase):
+    """Sprint 6 audit review: filters, event details and a safe CSV export."""
+
+    def setUp(self):
+        self.user = User.objects.create_user("reviewer", password="x-long-password-1")
+        self.user.user_permissions.add(Permission.objects.get(codename="view_auditevent"))
+        self.client.force_login(self.user)
+        self.edit = record_event(
+            AuditEvent.Action.RECORD_UPDATED,
+            username="=cmd|' /C calc'!A0",
+            details={"changes": {"name": ["Old shop", "New <b>shop</b>"]}},
+        )
+        record_event(AuditEvent.Action.LOGIN_FAILED, username="intruder")
+
+    def test_filters_by_user_and_date(self):
+        url = reverse("audit:event_list")
+        response = self.client.get(url, {"user": "intrud"})
+        self.assertEqual([e.actor_username for e in response.context["events"]], ["intruder"])
+        tomorrow = (timezone.localdate() + timedelta(days=1)).isoformat()
+        response = self.client.get(url, {"start": tomorrow})
+        self.assertEqual(list(response.context["events"]), [])
+
+    def test_detail_shows_changes_escaped(self):
+        response = self.client.get(reverse("audit:event_detail", args=[self.edit.pk]))
+        self.assertContains(response, "Old shop")
+        self.assertContains(response, "New &lt;b&gt;shop&lt;/b&gt;")
+        self.assertNotContains(response, "<b>shop</b>")
+
+    def test_csv_export_neutralises_formulas(self):
+        response = self.client.get(reverse("audit:event_list"), {"format": "csv"})
+        self.assertEqual(response["Content-Type"], "text/csv; charset=utf-8")
+        rows = list(csv.reader(io.StringIO(response.content.decode("utf-8-sig"))))
+        users = [row[2] for row in rows[1:]]
+        self.assertIn("'=cmd|' /C calc'!A0", users)
+        self.assertNotIn("=cmd|' /C calc'!A0", users)
+
+    def test_export_needs_permission(self):
+        self.client.force_login(User.objects.create_user("nobody", password="x-long-password-1"))
+        self.assertEqual(self.client.get(reverse("audit:event_list"), {"format": "csv"}).status_code, 403)
+        self.assertEqual(self.client.get(reverse("audit:event_detail", args=[self.edit.pk])).status_code, 403)

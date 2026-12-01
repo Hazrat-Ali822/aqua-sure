@@ -712,3 +712,11 @@ body.app {
   padding: 10px 4px;
   font-weight: 600;
 }
+
+/* Audit event details: JSON values keep their layout but wrap on small screens. */
+.audit-value {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+}

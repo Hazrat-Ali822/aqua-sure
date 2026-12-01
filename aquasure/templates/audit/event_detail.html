@@ -1,0 +1,38 @@
+{% extends "app/shell.html" %}
+
+{% block title %}Audit event {{ event.pk }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <p class="breadcrumb"><a href="{% url 'audit:event_list' %}">Audit log</a></p>
+    <h1>{{ event.get_action_display }}</h1>
+  </div>
+</div>
+
+<section class="panel" aria-label="Event">
+  <dl class="detail-grid">
+    <div><dt>Time</dt><dd>{{ event.occurred_at|date:"Y-m-d H:i:s" }}</dd></div>
+    <div><dt>User</dt><dd>{{ event.actor_username|default:"System" }}</dd></div>
+    <div><dt>IP address</dt><dd>{{ event.ip_address|default:"—" }}</dd></div>
+    <div><dt>Record type</dt><dd>{{ event.object_type|default:"—" }}</dd></div>
+    <div><dt>Record</dt><dd>{{ event.object_repr|default:"—" }}{% if event.object_id %} <span class="muted">(id {{ event.object_id }})</span>{% endif %}</dd></div>
+  </dl>
+</section>
+
+<section class="detail-section" aria-labelledby="details-title">
+  <h2 id="details-title">Details</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th scope="col">Item</th><th scope="col">Value</th></tr></thead>
+      <tbody>
+        {% for key, value in details %}
+        <tr><td>{{ key }}</td><td><pre class="audit-value">{{ value }}</pre></td></tr>
+        {% empty %}
+        <tr><td colspan="2"><div class="empty-state">This event has no further details.</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

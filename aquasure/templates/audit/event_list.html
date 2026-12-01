@@ -6,21 +6,23 @@
 <div class="page-header">
   <div>
     <h1>Audit log</h1>
-    <p>Append-only record of sign-ins and sensitive actions.</p>
+    <p>Append-only record of sign-ins and sensitive actions. Open an event to see what changed.</p>
   </div>
-  <form method="get" class="filter-bar">
-    <div class="field">
-      <label for="action-filter">Action</label>
-      <select id="action-filter" name="action">
-        <option value="">All actions</option>
-        {% for value, label in actions %}
-        <option value="{{ value }}"{% if value == selected_action %} selected{% endif %}>{{ label }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <button class="btn btn-outline btn-sm" type="submit">Filter</button>
-  </form>
+  <div class="header-actions">
+    <a class="btn btn-outline btn-sm" href="{{ csv_url }}">Download CSV</a>
+  </div>
 </div>
+
+<form method="get" class="filter-bar list-filters">
+  {% for field in form %}
+  <div class="field">
+    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field }}
+    {% if field.errors %}<p class="field-error">{{ field.errors|join:" " }}</p>{% endif %}
+  </div>
+  {% endfor %}
+  <button class="btn btn-outline btn-sm" type="submit">Filter</button>
+</form>
 
 <div class="table-wrap">
   <table class="data-table">
@@ -31,6 +33,7 @@
         <th scope="col">User</th>
         <th scope="col">Record</th>
         <th scope="col">IP address</th>
+        <th scope="col"><span class="visually-hidden">Details</span></th>
       </tr>
     </thead>
     <tbody>
@@ -41,12 +44,13 @@
         <td>{{ event.actor_username|default:"System" }}</td>
         <td>{% if event.object_repr %}{{ event.object_repr }} <span class="muted">({{ event.object_type }})</span>{% else %}<span class="muted">&mdash;</span>{% endif %}</td>
         <td class="nowrap">{{ event.ip_address|default:"" }}</td>
+        <td class="nowrap"><a href="{% url 'audit:event_detail' event.pk %}">Open<span class="visually-hidden"> event {{ event.pk }}</span></a></td>
       </tr>
       {% empty %}
-      <tr><td colspan="5"><div class="empty-state">No audit events match this filter.</div></td></tr>
+      <tr><td colspan="6"><div class="empty-state">No audit events match this filter.</div></td></tr>
       {% endfor %}
     </tbody>
   </table>
 </div>
-{% include "app/_pagination.html" with extra="action="|add:selected_action %}
+{% include "app/_pagination.html" with extra=filter_query %}
 {% endblock %}
