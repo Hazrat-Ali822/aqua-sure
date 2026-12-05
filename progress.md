@@ -397,3 +397,9 @@ Every control account still reconciled. Measured on SQLite with the test client:
 - "1 bottle" singular in the capacity table and warning; "Cost each" and receipt cost show "PKR" with a note that totals use the exact cost; receipt and order pages say Godown / Good / Cost each / Value of good quantity; completion form says "Should use"; plan messages and button say "Plan … cancelled", "Cancel plan", and "The bottles for plan … are already saved, or the plan was cancelled."
 - "Plan anyway" appears only with the capacity warning; `complete_batch` refuses a shortfall note over 255 characters.
 - Checks: full suite 454 tests OK (5 PostgreSQL-only skipped); ruff clean; `makemigrations --check` clean. Browser check of the plan form, a completed batch and a receipt page on the local database.
+
+## 2026-12-06 — Workflow test guide
+
+- Walked the whole workflow in the browser on a fresh database: setup, order and receipt, capacity warning, plan and completion with a shortfall reason, sale with part payment, later payment, expense with approval, salesman route (sign-in, load, accept, delivery, check-in with a short bottle, cash settlement), supplier payment. Every figure on Home, Profit and production, Customer balances and Money we owe matched the hand calculation; `check_ledger` reported all accounts reconcile.
+- Wrote `AQUA_SURE_Test_Guide.pdf` (built by `source/build_test_guide.py`): commands for a separate test database on port 8001, every form with the values to enter, and the figures each screen should show.
+- Wording issues found (no effect on figures), listed in the guide's last section: "Add ..." headings on setup forms, "Record payment" / "Payment ... recorded", "drop" in route messages, "Posted" statuses, three-decimal planned material on Home, and a salesman's Home saying "no work areas".
