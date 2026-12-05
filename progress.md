@@ -382,3 +382,12 @@ Every control account still reconciled. Measured on SQLite with the test client:
 - Checks: full suite 392 tests OK (5 PostgreSQL-only skipped); `ruff check` and `ruff format --check` clean; `makemigrations --check` reports no changes.
 - Browser check on the local database: desktop and 375 px; Money received shows the bill wording; with the drawer open the top bar and page are inert, and both return on close; no sideways scroll.
 - Local only (not committed): demo data loaded into `aquasure/db.sqlite3` through the posting services; `check_ledger` reports all accounts reconcile.
+
+## 2026-12-06 — Profit and production
+
+- Owner walk-through found: no "can make" figure before planning, no place for a shortfall reason, no material sanity check, and costs, sales and profit spread over three pages.
+- Built (see `task_plan.md` Phase 10): capacity table and warning on the plan form; "Why fewer?" and the material check on "Mark bottles made" (migration `production.0002_batch_shortfall`, additive); the "Profit and production" page and "Profit this month" dashboard card; plain words on batch, receipt and sale pages.
+- Profit uses only `profit_and_loss()`, so it equals the accountant's Profit and loss report; per-product sales use the sales report's netting with a reconciling line to the ledger.
+- Each task was reviewed, then the whole plan; no Critical or Important findings remained.
+- Checks: full suite 447 tests OK (5 PostgreSQL-only skipped); ruff clean; `makemigrations --check` clean.
+- Browser check on the local database: plan of 100 with 6 possible showed the warning; plan of 6 saved; completion with 4 made blocked until "Power cut" was chosen; the reason shows on the batch and on the new page; page profit 61,560.00 − 33,725.22 − 6,500.00 = 21,334.78 and the product totals match.

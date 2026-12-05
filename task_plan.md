@@ -186,6 +186,18 @@ Spec: `docs/superpowers/specs/2026-12-05-plain-form-labels-design.md`. Plan: `do
 - [ ] Follow-up: help text is not announced by screen readers (`aria-describedby` points to an id the templates do not set); project-wide, 3 template lines.
 - [ ] Follow-up: list column headers, admin and accountant/Setup forms keep the old field names.
 
+### Phase 10 — Profit and production (code complete)
+
+Spec: `docs/superpowers/specs/2026-12-06-profit-and-production-design.md`. Plan: `docs/superpowers/plans/2026-12-06-profit-and-production.md`.
+
+- [x] Plan form shows "What you can make now" per product (free material = stock less material of planned batches) and warns before planning more ("Plan anyway").
+- [x] "Mark bottles made" asks "Why fewer?" (reason + note) when fewer were made, and warns when material use is outside 90–120 % of expected. Migration `production.0002_batch_shortfall`.
+- [x] New page "Profit and production" (month picker): money from sales, cost of bottles sold, other costs, profit — same figure as the Profit and loss report; batches with reasons; bottles sold per product with a reconciling line. Dashboard card "Profit this month".
+- [x] Plain words on batch, receipt and sale pages and messages; 2-decimal display.
+- [x] Checks on SQLite: 447 tests (5 PostgreSQL-only skipped), ruff, migrations. Browser walk-through on the local database.
+- [ ] Follow-up wording pass: "1 bottles" plural; PKR prefix on "Cost each"/"Unit cost"; receipt detail Warehouse/Accepted/Rejected; "Planned" column on the completion form; remaining "Batch …" messages; note under rounded cost tables.
+- [ ] Follow-up: show "Plan anyway" only after a capacity warning; enforce note length in `complete_batch`.
+
 ## Errors log
 
 | Date | Error | Resolution |
