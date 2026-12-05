@@ -32,8 +32,8 @@
             <th scope="col">Material</th>
             <th scope="col" class="num">Ordered</th>
             <th scope="col" class="num">Outstanding</th>
-            <th scope="col" class="num">Accepted</th>
-            <th scope="col" class="num">Rejected</th>
+            <th scope="col" class="num">Good quantity</th>
+            <th scope="col" class="num">Rejected quantity</th>
           </tr>
         </thead>
         <tbody>
@@ -45,11 +45,13 @@
             <td>
               <label class="visually-hidden" for="{{ row.accepted.id_for_label }}">{{ row.accepted.label }}</label>
               {{ row.accepted }}
+              <p class="field-help">{{ row.accepted.help_text }}</p>
               {% if row.accepted.errors %}<p class="field-error" id="{{ row.accepted.auto_id }}-error">{{ row.accepted.errors|join:" " }}</p>{% endif %}
             </td>
             <td>
               <label class="visually-hidden" for="{{ row.rejected.id_for_label }}">{{ row.rejected.label }}</label>
               {{ row.rejected }}
+              <p class="field-help">{{ row.rejected.help_text }}</p>
               {% if row.rejected.errors %}<p class="field-error" id="{{ row.rejected.auto_id }}-error">{{ row.rejected.errors|join:" " }}</p>{% endif %}
             </td>
           </tr>

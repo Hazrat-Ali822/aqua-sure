@@ -27,7 +27,7 @@ class AllocationFieldsMixin:
         self.invoices = invoices
         for invoice in invoices:
             self.fields[f"apply_{invoice.pk}"] = forms.DecimalField(
-                label=f"Apply to {invoice.invoice_number}",
+                label=f"Put towards bill {invoice.invoice_number}",
                 max_digits=14,
                 decimal_places=2,
                 min_value=Decimal("0"),
@@ -68,10 +68,10 @@ class AllocationFieldsMixin:
             for invoice in self.invoices
         ]
         return Table(
-            "Apply to open invoices",
-            ["Invoice", "Date", "Due", "Total", "Balance", "Apply (PKR)"],
+            "Put towards open bills",
+            ["Bill", "Date", "Due", "Total", "Balance", "Put towards (PKR)"],
             rows,
-            empty="This customer has no open invoices.",
+            empty="This customer has no open bills.",
             hint=hint,
         )
 
@@ -114,7 +114,7 @@ class PaymentForm(AllocationFieldsMixin, AccessibleErrorsMixin, forms.Form):
     def tables(self):
         return [
             self.allocation_table(
-                "Leave an invoice empty to skip it. Anything not applied stays as customer credit."
+                "Leave a bill empty to skip it. Anything not applied stays as customer credit."
             )
         ]
 
@@ -138,7 +138,7 @@ class ApplyCreditForm(AllocationFieldsMixin, AccessibleErrorsMixin, forms.Form):
         return []
 
     def tables(self):
-        return [self.allocation_table("Leave an invoice empty to skip it.")]
+        return [self.allocation_table("Leave a bill empty to skip it.")]
 
 
 class SupplierPaymentForm(AccessibleErrorsMixin, forms.Form):

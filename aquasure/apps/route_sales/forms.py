@@ -30,6 +30,13 @@ class LoadForm(MasterDataForm):
             "route_area",
             "remarks",
         ]
+        labels = {
+            "load_date": "Date",
+            "vehicle_location": "Vehicle",
+            "source_warehouse": "From godown",
+            "route_area": "Area",
+            "remarks": "Notes",
+        }
         widgets = {"remarks": forms.Textarea(attrs={"rows": 2})}
 
     def __init__(self, *args, **kwargs):

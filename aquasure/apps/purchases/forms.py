@@ -18,6 +18,10 @@ class PurchaseOrderForm(MasterDataForm):
         model = PurchaseOrder
         fields = ["supplier", "warehouse", "order_date", "expected_date", "notes"]
         widgets = {"notes": forms.Textarea(attrs={"rows": 2})}
+        labels = {
+            "warehouse": "Deliver to godown",
+            "expected_date": "Expected delivery date",
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -34,7 +38,13 @@ class PurchaseItemForm(MasterDataForm):
     class Meta:
         model = PurchaseOrderItem
         fields = ["raw_material", "ordered_qty", "unit_price", "discount", "tax"]
-        labels = {"unit_price": "Unit price (PKR)"}
+        labels = {
+            "raw_material": "Material",
+            "ordered_qty": "Quantity",
+            "unit_price": "Price per unit (PKR)",
+            "discount": "Discount (PKR)",
+            "tax": "Tax (PKR)",
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -73,9 +83,11 @@ class ReceiptForm(AccessibleErrorsMixin, forms.Form):
     """Header of a goods receipt plus accepted/rejected inputs for each outstanding order line."""
 
     warehouse = forms.ModelChoiceField(
-        queryset=Warehouse.objects.filter(active=True, warehouse_type=WarehouseType.MAIN)
+        label="Godown", queryset=Warehouse.objects.filter(active=True, warehouse_type=WarehouseType.MAIN)
     )
-    received_date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
+    received_date = forms.DateField(
+        label="Date received", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
+    )
     notes = forms.CharField(
         max_length=1000,
         required=False,
@@ -88,9 +100,13 @@ class ReceiptForm(AccessibleErrorsMixin, forms.Form):
         super().__init__(*args, **kwargs)
         self.items = items
         for item in items:
-            for kind in ("accepted", "rejected"):
+            for kind, label, help_text in (
+                ("accepted", "good quantity", "Goes into stock."),
+                ("rejected", "rejected quantity", "Not taken into stock; stays on the order."),
+            ):
                 self.fields[f"{kind}_{item.pk}"] = forms.DecimalField(
-                    label=f"{kind.capitalize()} {item.raw_material}",
+                    label=f"{item.raw_material.name}: {label}",
+                    help_text=help_text,
                     max_digits=14,
                     decimal_places=3,
                     min_value=Decimal("0"),

@@ -42,6 +42,17 @@ class ExpenseForm(MasterDataForm):
             "load",
             "receipt_reference",
         ]
+        labels = {
+            "category": "Type of expense",
+            "expense_date": "Date",
+            "description": "What it was for",
+            "payee": "Paid to",
+            "amount": "Amount (PKR)",
+            "payment_mode": "How it was paid",
+            "paid_from": "Paid from (cash or bank)",
+            "load": "Salesman load",
+            "receipt_reference": "Bill or receipt number",
+        }
 
     note = "The expense posts nothing until it is approved. Approved expenses cannot be edited."
 

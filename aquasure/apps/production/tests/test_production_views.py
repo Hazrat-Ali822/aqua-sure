@@ -165,7 +165,9 @@ class ProductionScreenTests(TestCase):
             f"used_{self.cap.pk}": "10",
         }
         response = self.client.post(reverse("production:batch_complete", args=[batch.pk]), data)
-        self.assertContains(response, "must equal the actual output", status_code=400)
+        self.assertContains(
+            response, "Good bottles plus bad bottles must equal bottles made.", status_code=400
+        )
         batch.refresh_from_db()
         self.assertEqual(batch.status, BatchStatus.PLANNED)
 

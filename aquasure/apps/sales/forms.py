@@ -153,9 +153,10 @@ class EmptiesFieldsMixin:
 class CounterSaleForm(PaymentFieldsMixin, EmptiesFieldsMixin, AccessibleErrorsMixin, forms.Form):
     customer = forms.ModelChoiceField(queryset=Customer.objects.filter(active=True))
     warehouse = forms.ModelChoiceField(
-        label="Sell from", queryset=Warehouse.objects.filter(active=True, warehouse_type=WarehouseType.MAIN)
+        label="Sell from godown",
+        queryset=Warehouse.objects.filter(active=True, warehouse_type=WarehouseType.MAIN),
     )
-    invoice_date = forms.DateField(widget=DATE_INPUT)
+    invoice_date = forms.DateField(label="Sale date", widget=DATE_INPUT)
     notes = forms.CharField(max_length=1000, required=False, widget=forms.Textarea(attrs={"rows": 2}))
     submission_key = forms.UUIDField(widget=forms.HiddenInput, initial=uuid.uuid4)
 

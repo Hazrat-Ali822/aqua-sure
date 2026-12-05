@@ -92,11 +92,14 @@ class BatchForm(AccessibleErrorsMixin, forms.Form):
         ),
     )
     warehouse = forms.ModelChoiceField(
+        label="Godown",
         queryset=Warehouse.objects.filter(active=True, warehouse_type=WarehouseType.MAIN),
-        help_text="Materials are taken from, and accepted output goes into, this warehouse.",
+        help_text="Material is taken from this godown, and good bottles go into it.",
     )
-    production_date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
-    planned_qty = forms.DecimalField(label="Planned output (units)", min_value=Decimal("0.001"), **QTY)
+    production_date = forms.DateField(
+        label="Date", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
+    )
+    planned_qty = forms.DecimalField(label="Bottles to make", min_value=Decimal("0.001"), **QTY)
     supervisor = forms.ModelChoiceField(
         queryset=Employee.objects.filter(employment_status__in=WORKING_STATUSES), required=False
     )
@@ -113,9 +116,14 @@ class BatchForm(AccessibleErrorsMixin, forms.Form):
 class CompleteBatchForm(AccessibleErrorsMixin, forms.Form):
     """Actual output, actual material use, and quality measurements for one batch."""
 
-    actual_qty = forms.DecimalField(label="Actual output", min_value=Decimal("0.001"), **QTY)
-    accepted_qty = forms.DecimalField(label="Accepted (enters stock)", min_value=Decimal("0"), **QTY)
-    rejected_qty = forms.DecimalField(label="Rejected (kept out of stock)", min_value=Decimal("0"), **QTY)
+    actual_qty = forms.DecimalField(
+        label="Bottles made",
+        help_text="All bottles filled, good and bad.",
+        min_value=Decimal("0.001"),
+        **QTY,
+    )
+    accepted_qty = forms.DecimalField(label="Good bottles (go to stock)", min_value=Decimal("0"), **QTY)
+    rejected_qty = forms.DecimalField(label="Bad bottles (kept out of stock)", min_value=Decimal("0"), **QTY)
     completion_key = forms.UUIDField(widget=forms.HiddenInput, initial=uuid.uuid4)
 
     def __init__(self, *args, batch, parameters, **kwargs):
@@ -133,7 +141,7 @@ class CompleteBatchForm(AccessibleErrorsMixin, forms.Form):
                 label=f"{parameter} measured", max_digits=14, decimal_places=4, required=False
             )
             self.fields[f"remarks_{parameter.pk}"] = forms.CharField(
-                label=f"{parameter} remarks", max_length=255, required=False
+                label=f"{parameter} notes", max_length=255, required=False
             )
 
     def clean(self):
@@ -142,7 +150,7 @@ class CompleteBatchForm(AccessibleErrorsMixin, forms.Form):
             cleaned.get(name) for name in ("actual_qty", "accepted_qty", "rejected_qty")
         )
         if None not in (actual, accepted, rejected) and accepted + rejected != actual:
-            raise forms.ValidationError("Accepted plus rejected output must equal the actual output.")
+            raise forms.ValidationError("Good bottles plus bad bottles must equal bottles made.")
         return cleaned
 
     def material_rows(self):
