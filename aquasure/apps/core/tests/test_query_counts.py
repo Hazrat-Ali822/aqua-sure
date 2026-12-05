@@ -38,6 +38,8 @@ PAGES = (
     ("reports:sales", {"group_by": "customer"}),
     ("reports:receivables", {}),
     ("reports:stock_movement", {}),
+    ("production:batch_create", {}),
+    ("reports:profit_production", {}),
 )
 
 
@@ -45,7 +47,7 @@ class QueryCountTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.admin = User.objects.create_superuser("admin", password="a-long-test-password-1")
-        cls.main = factories.warehouse()
+        cls.main = factories.warehouse(is_default=True)
         cls.added = 0
 
     def add_sales(self, count: int) -> None:

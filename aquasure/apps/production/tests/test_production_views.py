@@ -140,8 +140,70 @@ class ProductionScreenTests(TestCase):
         self.assertEqual(StockBalance.objects.get(product_variant=self.bottle).quantity_on_hand, D("198"))
         self.assertEqual(StockBalance.objects.get(raw_material=self.cap).quantity_on_hand, D("300"))
         detail = self.client.get(reverse("production:batch_detail", args=[batch.pk]))
-        self.assertContains(detail, "Cost per accepted unit")
+        self.assertContains(detail, "Cost per good bottle")
         self.assertContains(detail, "Pass")
+
+    def test_batch_pages_use_plain_words(self):
+        self.adjust_in()
+        self.create_and_approve_recipe()
+        self.client.force_login(self.supervisor)
+        plan_page = self.client.get(reverse("production:batch_create"))
+        self.assertContains(
+            plan_page, "The recipe in use on this date decides how much material each bottle needs."
+        )
+        self.assertNotContains(plan_page, "approved recipe in effect")
+        self.assertContains(plan_page, '<a href="' + reverse("production:batch_list") + '">Bottles made</a>')
+        self.assertNotContains(plan_page, "Production batches")
+        response = self.client.post(
+            reverse("production:batch_create"),
+            {
+                "product_variant": str(self.bottle.pk),
+                "warehouse": str(self.main.pk),
+                "production_date": timezone.localdate().isoformat(),
+                "planned_qty": "200",
+            },
+            follow=True,
+        )
+        batch = ProductionBatch.objects.get()
+        self.assertContains(response, f"Plan {batch.batch_number} saved.")
+        self.assertNotContains(response, "planned.")
+        self.assertContains(response, '<a href="' + reverse("production:batch_list") + '">Bottles made</a>')
+        for text in ("Godown", "Should make", "Should use"):
+            self.assertContains(response, text)
+        for text in ("Warehouse", "Planned output", ">Planned</th>"):
+            self.assertNotContains(response, text)
+
+        form = self.client.get(reverse("production:batch_complete", args=[batch.pk])).context["form"]
+        done = self.client.post(
+            reverse("production:batch_complete", args=[batch.pk]),
+            {
+                "actual_qty": "200",
+                "accepted_qty": "198",
+                "rejected_qty": "2",
+                "completion_key": str(form["completion_key"].value()),
+                f"used_{self.cap.pk}": "200",
+            },
+            follow=True,
+        )
+        self.assertContains(done, f"Bottles saved and added to stock ({batch.batch_number}).")
+        self.assertNotContains(done, "completed and posted")
+        for text in ("Made", "Good", "Bad", "Cost per good bottle", "Material cost", "Used", "Cost each"):
+            self.assertContains(done, text)
+        for text in (
+            "Actual output",
+            "Accepted",
+            "Rejected",
+            "Cost per accepted unit",
+            "Unit cost",
+            ">Actual<",
+        ):
+            self.assertNotContains(done, text)
+        # Cost per good bottle and cost each are shown with 2 decimals (400.00 / 198 = 2.0202...).
+        self.assertContains(done, "PKR 2.02")
+        self.assertNotContains(done, "2.0202")
+        self.assertNotContains(done, "2.0000")
+        batch.refresh_from_db()
+        self.assertEqual(batch.unit_cost.as_tuple().exponent, -4)  # stored value is unchanged
 
     def test_unreconciled_output_is_rejected_on_the_form(self):
         self.adjust_in()

@@ -102,6 +102,9 @@
           </details>
         </li>
         {% endif %}
+        {% if perms.accounting.view_financial_reports %}
+        <li><a href="{% url 'reports:profit_production' %}"{% if nav_key == "profit_production" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="award" %}Profit and production</a></li>
+        {% endif %}
         {% if perms.reports %}
         <li><a href="{% url 'reports:index' %}"{% if nav_key == "reports" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="clipboard" %}Reports</a></li>
         {% endif %}

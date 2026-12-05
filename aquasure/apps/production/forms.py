@@ -9,10 +9,11 @@ from django.utils import timezone
 from apps.catalog.models import ProductVariant
 from apps.core.crud import quantity
 from apps.core.forms import AccessibleErrorsMixin, MasterDataForm
+from apps.core.numbers import round_quantity
 from apps.employees.models import WORKING_STATUSES, Employee
 from apps.inventory.models import Warehouse, WarehouseType
 
-from .models import QualityParameter, Recipe, RecipeItem
+from .models import ProductionBatch, QualityParameter, Recipe, RecipeItem
 
 QTY = {"max_digits": 14, "decimal_places": 3}
 
@@ -104,6 +105,11 @@ class BatchForm(AccessibleErrorsMixin, forms.Form):
         queryset=Employee.objects.filter(employment_status__in=WORKING_STATUSES), required=False
     )
     notes = forms.CharField(max_length=1000, required=False, widget=forms.Textarea(attrs={"rows": 2}))
+    plan_anyway = forms.BooleanField(
+        label="Plan anyway",
+        required=False,
+        help_text="Tick this to save the plan even though there is not enough material.",
+    )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -124,11 +130,28 @@ class CompleteBatchForm(AccessibleErrorsMixin, forms.Form):
     )
     accepted_qty = forms.DecimalField(label="Good bottles (go to stock)", min_value=Decimal("0"), **QTY)
     rejected_qty = forms.DecimalField(label="Bad bottles (kept out of stock)", min_value=Decimal("0"), **QTY)
+    shortfall_reason = forms.ChoiceField(
+        label="Why fewer?",
+        choices=[("", "Choose a reason"), *ProductionBatch.ShortfallReason.choices],
+        required=False,
+        help_text="Needed only when fewer bottles were made than planned.",
+    )
+    shortfall_note = forms.CharField(label="Note", max_length=255, required=False)
+    numbers_confirmed = forms.BooleanField(
+        label="These numbers are correct",
+        required=False,
+        help_text="Tick this to save even though the material used looks unusual.",
+    )
     completion_key = forms.UUIDField(widget=forms.HiddenInput, initial=uuid.uuid4)
+
+    # Material used outside this share of the expected amount needs a tick to continue.
+    LOW_USE = Decimal("0.9")
+    HIGH_USE = Decimal("1.2")
 
     def __init__(self, *args, batch, parameters, **kwargs):
         super().__init__(*args, **kwargs)
         self.batch = batch
+        self.needs_confirmation = False
         self.rows = list(batch.consumptions.select_related("raw_material__unit"))
         self.parameters = list(parameters)
         self.initial.setdefault("actual_qty", batch.planned_qty)
@@ -151,7 +174,45 @@ class CompleteBatchForm(AccessibleErrorsMixin, forms.Form):
         )
         if None not in (actual, accepted, rejected) and accepted + rejected != actual:
             raise forms.ValidationError("Good bottles plus bad bottles must equal bottles made.")
+        if actual is not None:
+            self._clean_shortfall(cleaned, actual)
+        if actual is not None and not self.errors and not cleaned.get("numbers_confirmed"):
+            warnings = self.material_warnings(actual, cleaned)
+            if warnings:
+                self.needs_confirmation = True
+                for warning in warnings:
+                    self.add_error(None, warning)
         return cleaned
+
+    def _clean_shortfall(self, cleaned, actual):
+        if actual >= self.batch.planned_qty:
+            cleaned["shortfall_reason"] = cleaned["shortfall_note"] = ""
+            return
+        reason = cleaned.get("shortfall_reason")
+        if not reason:
+            self.add_error("shortfall_reason", "Choose why fewer bottles were made.")
+        elif (
+            reason == ProductionBatch.ShortfallReason.OTHER and not cleaned.get("shortfall_note", "").strip()
+        ):
+            self.add_error("shortfall_note", "Write a short note for Other.")
+
+    def material_warnings(self, actual, cleaned) -> list[str]:
+        """Warn for each material used far below or above what this many bottles usually need."""
+        warnings = []
+        for row in self.rows:
+            used = cleaned.get(f"used_{row.raw_material_id}")
+            if used is None:
+                continue
+            expected = row.planned_qty * actual / self.batch.planned_qty
+            if expected * self.LOW_USE <= used <= expected * self.HIGH_USE:
+                continue
+            unit = row.raw_material.unit.symbol
+            warnings.append(
+                f"Check the numbers: {quantity(actual)} bottles usually need about "
+                f"{quantity(round_quantity(expected))} {unit} of {row.raw_material}, "
+                f"but {quantity(used)} was entered."
+            )
+        return warnings
 
     def material_rows(self):
         return [

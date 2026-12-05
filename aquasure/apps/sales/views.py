@@ -296,7 +296,7 @@ class CounterSaleView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView)
                 "nav_key": "invoices",
                 "heading": "New sale",
                 "list_url": reverse("sales:invoice_list"),
-                "verbose_name_plural": "sales invoices",
+                "verbose_name_plural": "sales",
                 "form_note": "Posting takes the goods out of stock. Anything not paid now is added to the "
                 "customer's balance, within their credit limit.",
             },
@@ -328,7 +328,7 @@ class CounterSaleView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView)
         except SalesError as exc:
             form.add_error(None, str(exc))
             return self.render_forms(form, formset, status=400)
-        messages.success(request, f"Invoice {invoice.invoice_number} posted.")
+        messages.success(request, f"Sale saved ({invoice.invoice_number}).")
         return HttpResponseRedirect(reverse("sales:invoice_detail", args=[invoice.pk]))
 
 
@@ -336,6 +336,7 @@ class InvoiceDetailView(DocumentDetailView):
     model = SalesInvoice
     nav_key = "invoices"
     list_url_name = "sales:invoice_list"
+    list_label = "Sales"
 
     def status(self):
         invoice = self.object
@@ -349,11 +350,11 @@ class InvoiceDetailView(DocumentDetailView):
         drop = getattr(invoice, "drop", None)
         fields = [
             ("Customer", str(invoice.customer)),
-            ("Invoice date", date_text(invoice.invoice_date)),
+            ("Sale date", date_text(invoice.invoice_date)),
             ("Due date", date_text(invoice.due_date)),
             ("Channel", invoice.get_channel_display()),
             ("Salesman", str(invoice.salesman) if invoice.salesman else ""),
-            ("Goods left from", str(invoice.warehouse)),
+            ("Sold from godown", str(invoice.warehouse)),
             (
                 "Order",
                 link(invoice.order.order_number, reverse("sales:order_detail", args=[invoice.order_id]))
@@ -374,7 +375,7 @@ class InvoiceDetailView(DocumentDetailView):
         ]
         if self.request.user.has_perm("inventory.view_stockmovement"):
             # Cost is shown to the roles that already see stock costs in the movement ledger.
-            fields.append(("Cost of goods", money(invoice.cost_total)))
+            fields.append(("Cost of these bottles", money(invoice.cost_total)))
         return fields
 
     def document_sections(self):

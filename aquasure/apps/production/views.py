@@ -18,8 +18,10 @@ from apps.core.crud import (
     quantity,
 )
 from apps.core.documents import Action, DocumentActionView, DocumentDetailView, Section
+from apps.inventory.models import Warehouse
 from apps.inventory.services import available_quantity
 
+from .capacity import production_capacity
 from .forms import BatchForm, CompleteBatchForm, QualityParameterForm, RecipeForm, RecipeItemFormSet
 from .models import BatchStatus, ProductionBatch, QualityParameter, Recipe, RecipeStatus
 from .services import (
@@ -256,35 +258,58 @@ class BatchListView(RecordListView):
 
 class BatchCreateView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
     permission_required = "production.add_productionbatch"
-    template_name = "masterdata/form.html"
+    template_name = "production/batch_form.html"
 
     def render_form(self, form, status=200):
+        default = Warehouse.objects.filter(is_default=True).first()
         return self.render_to_response(
             {
                 "form": form,
+                "capacity": production_capacity(default, timezone.localdate()) if default else [],
                 "nav_key": "batches",
                 "heading": "Plan bottles to make",
                 "list_url": reverse("production:batch_list"),
-                "verbose_name_plural": "production batches",
-                "form_note": "The batch uses the approved recipe in effect on the production date. "
-                "Material use is planned from it and confirmed when the batch is completed.",
+                "verbose_name_plural": "bottles made",
+                "form_note": "The recipe in use on this date decides how much material each bottle needs.",
             },
             status=status,
         )
 
+    @staticmethod
+    def capacity_warning(data) -> str | None:
+        """The warning when more is planned than the chosen godown's material can make."""
+        for line in production_capacity(data["warehouse"], data["production_date"]):
+            if line.variant == data["product_variant"]:
+                if line.can_make is not None and data["planned_qty"] > line.can_make:
+                    return (
+                        f"Only {line.can_make} bottles can be made with the material in this godown "
+                        f"({line.limited_by.name} runs out first). Tick the box to plan anyway."
+                    )
+                break
+        return None
+
     def get(self, request):
-        return self.render_form(BatchForm())
+        form = BatchForm()
+        del form.fields["plan_anyway"]  # only offered once the plan is more than can be made
+        return self.render_form(form)
 
     def post(self, request):
         form = BatchForm(request.POST)
         if not form.is_valid():
             return self.render_form(form, status=400)
+        data = form.cleaned_data
+        plan_anyway = data.pop("plan_anyway")
+        if not plan_anyway:
+            warning = self.capacity_warning(data)
+            if warning:
+                form.add_error(None, warning)
+                return self.render_form(form)
         try:
-            batch = plan_batch(user=request.user, request=request, **form.cleaned_data)
+            batch = plan_batch(user=request.user, request=request, **data)
         except ProductionError as exc:
             form.add_error(None, str(exc))
             return self.render_form(form, status=400)
-        messages.success(request, f"Batch {batch.batch_number} planned.")
+        messages.success(request, f"Plan {batch.batch_number} saved.")
         return HttpResponseRedirect(reverse("production:batch_detail", args=[batch.pk]))
 
 
@@ -292,6 +317,7 @@ class BatchDetailView(DocumentDetailView):
     model = ProductionBatch
     nav_key = "batches"
     list_url_name = "production:batch_list"
+    list_label = "Bottles made"
 
     def status(self):
         batch = self.object
@@ -304,23 +330,30 @@ class BatchDetailView(DocumentDetailView):
         fields = [
             ("Product", str(b.product_variant)),
             ("Recipe", link(str(b.recipe), reverse("production:recipe_detail", args=[b.recipe_id]))),
-            ("Warehouse", str(b.warehouse)),
+            ("Godown", str(b.warehouse)),
             ("Production date", f"{b.production_date:%Y-%m-%d}"),
-            ("Planned output", quantity(b.planned_qty)),
+            ("Should make", quantity(b.planned_qty)),
             ("Supervisor", str(b.supervisor) if b.supervisor else ""),
             ("Created by", str(b.created_by)),
             ("Notes", b.notes),
         ]
         if b.status == BatchStatus.COMPLETED:
             fields += [
-                ("Actual output", quantity(b.actual_qty)),
-                ("Accepted", quantity(b.accepted_qty)),
-                ("Rejected", quantity(b.rejected_qty)),
+                ("Made", quantity(b.actual_qty)),
+                *self.shortfall_fields(b),
+                ("Good", quantity(b.accepted_qty)),
+                ("Bad", quantity(b.rejected_qty)),
                 ("Material cost", money(b.material_cost)),
-                ("Cost per accepted unit", f"PKR {b.unit_cost:,.4f}" if b.unit_cost is not None else ""),
+                ("Cost per good bottle", f"PKR {b.unit_cost:,.2f}" if b.unit_cost is not None else ""),
                 ("Completed by", f"{b.completed_by} on {timezone.localtime(b.completed_at):%Y-%m-%d %H:%M}"),
             ]
         return fields
+
+    @staticmethod
+    def shortfall_fields(b):
+        if not b.shortfall_reason:
+            return []
+        return [("Why fewer?", b.get_shortfall_reason_display()), ("Note", b.shortfall_note)]
 
     def document_sections(self):
         b = self.object
@@ -343,18 +376,18 @@ class BatchDetailView(DocumentDetailView):
                         str(row.raw_material),
                         f"{quantity(row.planned_qty)} {unit}",
                         quantity(row.actual_qty) if row.actual_qty is not None else "",
-                        f"{row.unit_cost:,.4f}" if row.unit_cost is not None else "",
+                        f"{row.unit_cost:,.2f}" if row.unit_cost is not None else "",
                         money(row.total_cost) if row.total_cost is not None else "",
                     ]
                 )
         if b.status == BatchStatus.PLANNED:
             materials = Section(
-                "Materials", ["Material", "Planned", "Available now", "Availability"], rows, numeric_from=1
+                "Materials", ["Material", "Should use", "Available now", "Availability"], rows, numeric_from=1
             )
         else:
             materials = Section(
                 "Materials",
-                ["Material", "Planned", "Actual", "Unit cost", "Total"],
+                ["Material", "Should use", "Used", "Cost each", "Total"],
                 rows,
                 numeric_from=1,
                 footer=["Total", "", "", "", money(b.material_cost)] if b.material_cost is not None else None,
@@ -434,7 +467,8 @@ class CompleteBatchView(LoginRequiredMixin, PermissionRequiredMixin, TemplateVie
         self.setup_batch(pk)
         form = self.make_form()
         if not form.is_valid():
-            return self.render_form(form, status=400)
+            # A material warning is not a bad request: the page asks the user to tick and send again.
+            return self.render_form(form, status=200 if form.needs_confirmation else 400)
         data = form.cleaned_data
         try:
             batch = complete_batch(
@@ -446,12 +480,14 @@ class CompleteBatchView(LoginRequiredMixin, PermissionRequiredMixin, TemplateVie
                 checks=[CheckEntry(p, value, remarks) for p, value, remarks in form.measurements()],
                 user=request.user,
                 completion_key=data["completion_key"],
+                shortfall_reason=data["shortfall_reason"],
+                shortfall_note=data["shortfall_note"],
                 request=request,
             )
         except ProductionError as exc:
             form.add_error(None, str(exc))
             return self.render_form(form, status=400)
-        messages.success(request, f"Batch {batch.batch_number} completed and posted to stock.")
+        messages.success(request, f"Bottles saved and added to stock ({batch.batch_number}).")
         return HttpResponseRedirect(reverse("production:batch_detail", args=[batch.pk]))
 
 

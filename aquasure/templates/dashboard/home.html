@@ -120,6 +120,16 @@
 </section>
 {% endif %}
 
+{% if profit is not None %}
+<section class="dash-section" aria-labelledby="profit-title">
+  <h2 id="profit-title">{% if profit.is_loss %}Loss this month{% else %}Profit this month{% endif %}</h2>
+  <article class="dash-card">
+    <p class="dash-label">Money from sales less the cost of bottles sold and all other costs. <a href="{% url 'reports:profit_production' %}">See Profit and production</a></p>
+    <p class="dash-figure{% if profit.is_loss %} figure-loss{% endif %}">{% if profit.is_loss %}Loss {% endif %}PKR {{ profit.profit_amount|floatformat:"2g" }}</p>
+  </article>
+</section>
+{% endif %}
+
 {% if stock is not None %}
 <section class="dash-section" aria-labelledby="stock-title">
   <h2 id="stock-title">Stock in godown</h2>

@@ -29,6 +29,7 @@ New screens must reuse these words, so the same thing is never called by two dif
 | Expenses and salary | Salary structures | Salary setup |
 | Expenses and salary | Salary advances | Advances |
 | Expenses and salary | Commission | Commission |
+| (top level) | (new) | Profit and production |
 | (top level) | Reports | Reports |
 | Setup | Master data | Setup |
 | Setup | Warehouses | Godowns |
@@ -68,6 +69,23 @@ Every list, create, edit, detail and report page uses the same name as its menu 
 | Ledger reconciliation | Ledger check |
 
 "Profit and loss" keeps its name because the page accepts any date range.
+
+## Profit and production page
+
+The owner's page for one calendar month (`reports:profit_production`). Its figures use these names; the accountant's names are shown for reference only.
+
+| Where | Accountant's name | Owner's name |
+| --- | --- | --- |
+| Money this month | Revenue (total) | Money from sales |
+| Money this month | Cost of sales | Cost of bottles sold (one line per account name under it) |
+| Money this month | Operating expenses | Other costs (one line per account name, largest first) |
+| Money this month | Net profit / Net loss | Profit / Loss (the word is always written; red only repeats it) |
+| Bottles made this month | Planned / Actual / Accepted / Rejected | Should make / Made / Good / Bad |
+| Bottles made this month | Shortfall reason | Why fewer? |
+| Bottles made this month | Cost per accepted unit | Cost per good bottle |
+| Bottles sold this month | Net sales / Cost / Gross margin | Money from sales / Cost of these bottles / Earned on bottles |
+| Bottles sold this month | (ledger amounts not on an invoice line) | Other sales income and costs (not by product) |
+| Home card | Net profit for the month | Profit this month / Loss this month |
 
 ## Form labels
 
@@ -114,3 +132,16 @@ Daily forms use these labels. Model names, list columns and admin keep their old
 | Salesman load | Remarks | Notes |
 
 Labels that were already plain stay as they are (for example "Paid by", "Received by", "Payment collected (PKR)", "Product", "Customer").
+
+## Detail pages and messages
+
+| Where | Old | New |
+| --- | --- | --- |
+| Bottles made (detail) | Warehouse / Planned output / Actual output / Accepted / Rejected / Cost per accepted unit | Godown / Should make / Made / Good / Bad / Cost per good bottle |
+| Bottles made (materials) | Planned / Actual / Unit cost | Should use / Used / Cost each |
+| Bottles made (messages) | Batch PB-... planned. / Batch PB-... completed and posted to stock. | Plan PB-... saved. / Bottles saved and added to stock (PB-...). |
+| Stock received | Post goods receipt / Goods receipt GRN-... posted. | Save stock received / Stock received and added to the godown (GRN-...). |
+| Sales (detail) | Invoice SI-... posted. / Invoice date / Goods left from / Cost of goods | Sale saved (SI-...). / Sale date / Sold from godown / Cost of these bottles |
+| Profit and production | "this month" always | "this month" for the current month, otherwise the month's name ("Money in November 2026") |
+
+Unit prices and costs on these pages show 2 decimals (stored values keep 4).

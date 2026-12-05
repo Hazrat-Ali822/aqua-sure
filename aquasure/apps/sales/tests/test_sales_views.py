@@ -99,6 +99,21 @@ class SalesViewTests(TestCase):
         self.assertEqual(StockBalance.objects.get(warehouse=self.main).quantity_on_hand, D("90"))
         self.assertEqual(customer_holding(self.shop, self.bottle.container_type), 10)
 
+    def test_sale_pages_use_plain_words(self):
+        self.login(self.officer)
+        form_page = self.client.get(reverse("sales:invoice_create"))
+        self.assertContains(form_page, '<a href="' + reverse("sales:invoice_list") + '">Sales</a>')
+        self.assertNotContains(form_page, "Sales invoices")
+        response = self.counter_sale(user=self.owner)
+        invoice = SalesInvoice.objects.get()
+        detail = self.client.get(response.url)
+        self.assertIn(f"Sale saved ({invoice.invoice_number}).", [str(m) for m in detail.context["messages"]])
+        self.assertContains(detail, '<a href="' + reverse("sales:invoice_list") + '">Sales</a>')
+        for text in ("Sale date", "Sold from godown", "Cost of these bottles"):
+            self.assertContains(detail, text)
+        for text in ("Invoice date", "Goods left from", "Cost of goods", "Invoices<"):
+            self.assertNotContains(detail, text)
+
     def test_counter_sale_errors_are_shown_without_posting(self):
         response = self.counter_sale(amount_received="100", method="mobile_wallet")
         self.assertEqual(response.status_code, 400)
@@ -113,9 +128,9 @@ class SalesViewTests(TestCase):
         self.counter_sale()
         url = reverse("sales:invoice_detail", args=[SalesInvoice.objects.get().pk])
         self.assertContains(self.client.get(url), "Balance due")
-        self.assertNotContains(self.client.get(url), "Cost of goods")
+        self.assertNotContains(self.client.get(url), "Cost of these bottles")
         self.login(self.accountant)
-        self.assertContains(self.client.get(url), "Cost of goods")
+        self.assertContains(self.client.get(url), "Cost of these bottles")
 
     def test_order_create_and_confirm(self):
         self.login(self.officer)

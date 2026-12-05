@@ -20,7 +20,14 @@
     {% include "app/_form_field.html" with field=form.actual_qty %}
     {% include "app/_form_field.html" with field=form.accepted_qty %}
     {% include "app/_form_field.html" with field=form.rejected_qty %}
+    {% include "app/_form_field.html" with field=form.shortfall_reason %}
+    {% include "app/_form_field.html" with field=form.shortfall_note %}
   </div>
+  {% if form.needs_confirmation %}
+  <div class="form-grid">
+    {% include "app/_form_field.html" with field=form.numbers_confirmed %}
+  </div>
+  {% endif %}
   {{ form.completion_key }}
 
   <section class="subforms" aria-labelledby="materials-title">

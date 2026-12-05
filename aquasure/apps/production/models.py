@@ -155,6 +155,13 @@ class BatchStatus(models.TextChoices):
 class ProductionBatch(TimeStampedModel):
     """A production run (FR-017). Completing it posts consumption and accepted output to stock."""
 
+    class ShortfallReason(models.TextChoices):
+        MATERIAL_SHORT = "material_short", "Material ran short"
+        MACHINE_BREAKDOWN = "machine_breakdown", "Machine breakdown"
+        POWER_CUT = "power_cut", "Power cut"
+        BAD_MATERIAL = "bad_material", "Bad material"
+        OTHER = "other", "Other"
+
     batch_number = models.CharField(max_length=20, unique=True, editable=False)
     product_variant = models.ForeignKey(
         "catalog.ProductVariant", on_delete=models.PROTECT, related_name="batches"
@@ -200,6 +207,10 @@ class ProductionBatch(TimeStampedModel):
         editable=False,
     )
     completion_key = models.UUIDField(null=True, blank=True, unique=True, editable=False)
+    shortfall_reason = models.CharField(
+        "why fewer", max_length=20, choices=ShortfallReason.choices, blank=True, editable=False
+    )
+    shortfall_note = models.CharField(max_length=255, blank=True, editable=False)
 
     class Meta:
         ordering = ["-production_date", "-id"]

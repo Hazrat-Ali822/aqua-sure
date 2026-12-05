@@ -1,0 +1,161 @@
+{% extends "app/shell.html" %}
+
+{% block title %}Profit and production{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Profit and production</h1>
+    <p>Money and bottles for {{ start|date:"F Y" }} ({{ start|date:"Y-m-d" }} to {{ end|date:"Y-m-d" }}).</p>
+  </div>
+</div>
+
+<form method="get" class="filter-bar list-filters">
+  <div class="field">
+    <label for="id_month">Month</label>
+    <select name="month" id="id_month">
+      {% for value, label in months %}<option value="{{ value }}"{% if value == selected_month %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  <button class="btn btn-outline btn-sm" type="submit">Show</button>
+</form>
+
+<section class="detail-section" aria-labelledby="money-title">
+  <h2 id="money-title">Money {{ in_month }}</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th scope="col">What</th><th scope="col" class="num">Amount</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Money from sales</th><td class="num">PKR {{ summary.sales|floatformat:"2g" }}</td></tr>
+        <tr><th scope="row">Cost of bottles sold</th><td class="num">PKR {{ summary.cost_of_sales|floatformat:"2g" }}</td></tr>
+        {% for line in summary.cost_of_sales_lines %}
+        <tr class="sub-row"><td>{{ line.name }}</td><td class="num">PKR {{ line.amount|floatformat:"2g" }}</td></tr>
+        {% endfor %}
+        <tr><th scope="row">Other costs</th><td class="num">PKR {{ summary.other_costs|floatformat:"2g" }}</td></tr>
+        {% for line in summary.other_cost_lines %}
+        <tr class="sub-row"><td>{{ line.name }}</td><td class="num">PKR {{ line.amount|floatformat:"2g" }}</td></tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr{% if summary.is_loss %} class="figure-loss"{% endif %}>
+          <th scope="row">{% if summary.is_loss %}Loss{% else %}Profit{% endif %}</th>
+          <td class="num">PKR {{ summary.profit_amount|floatformat:"2g" }}</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  <p>Profit is money from sales less the cost of bottles sold and all other costs. It is the same figure as the <a href="{% url 'accounting:profit_loss' %}?start={{ start|date:'Y-m-d' }}&amp;end={{ end|date:'Y-m-d' }}">Profit and loss</a> report for {{ month_label }}.</p>
+</section>
+
+{% if batches is not None %}
+<section class="detail-section" aria-labelledby="made-title">
+  <h2 id="made-title">Bottles made {{ in_month }}</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">Date</th>
+          <th scope="col">Product</th>
+          <th scope="col" class="num">Should make</th>
+          <th scope="col" class="num">Made</th>
+          <th scope="col" class="num">Good</th>
+          <th scope="col" class="num">Bad</th>
+          <th scope="col">Why fewer?</th>
+          <th scope="col" class="num">Material cost</th>
+          <th scope="col" class="num">Cost per good bottle</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in batches.rows %}
+        <tr>
+          <td>{{ row.batch.production_date|date:"Y-m-d" }}</td>
+          <td>{{ row.batch.product_variant }}</td>
+          <td class="num">{{ row.batch.planned_qty|floatformat:"-3g" }}</td>
+          <td class="num">{{ row.batch.actual_qty|floatformat:"-3g" }}</td>
+          <td class="num">{{ row.batch.accepted_qty|floatformat:"-3g" }}</td>
+          <td class="num">{{ row.batch.rejected_qty|floatformat:"-3g" }}</td>
+          <td>{{ row.why_fewer }}</td>
+          <td class="num">PKR {{ row.batch.material_cost|floatformat:"2g" }}</td>
+          <td class="num">{% if row.batch.unit_cost is not None %}PKR {{ row.batch.unit_cost|floatformat:"2g" }}{% else %}—{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="9"><div class="empty-state">No bottles were made {{ in_month }}.</div></td></tr>
+        {% endfor %}
+      </tbody>
+      {% if batches.rows %}
+      <tfoot>
+        <tr>
+          <th scope="row" colspan="2">Total</th>
+          <td class="num">{{ batches.total_planned|floatformat:"-3g" }}</td>
+          <td class="num">{{ batches.total_made|floatformat:"-3g" }}</td>
+          <td class="num">{{ batches.total_good|floatformat:"-3g" }}</td>
+          <td class="num">{{ batches.total_bad|floatformat:"-3g" }}</td>
+          <td></td>
+          <td class="num">PKR {{ batches.total_material_cost|floatformat:"2g" }}</td>
+          <td></td>
+        </tr>
+      </tfoot>
+      {% endif %}
+    </table>
+  </div>
+  <p><a href="{% url 'reports:production' %}?start={{ start|date:'Y-m-d' }}&amp;end={{ end|date:'Y-m-d' }}">See the Bottles made report</a></p>
+</section>
+{% endif %}
+
+{% if products is not None %}
+<section class="detail-section" aria-labelledby="sold-title">
+  <h2 id="sold-title">Bottles sold {{ in_month }}</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">Product</th>
+          <th scope="col" class="num">Sold</th>
+          <th scope="col" class="num">Money from sales</th>
+          <th scope="col" class="num">Cost of these bottles</th>
+          <th scope="col" class="num">Earned on bottles</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for line in products.lines %}
+        <tr>
+          <td>{{ line.name }}</td>
+          <td class="num">{{ line.quantity|floatformat:"-3g" }}</td>
+          <td class="num">PKR {{ line.sales|floatformat:"2g" }}</td>
+          <td class="num">PKR {{ line.cost|floatformat:"2g" }}</td>
+          <td class="num">PKR {{ line.earned|floatformat:"2g" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5"><div class="empty-state">No bottles were sold {{ in_month }}.</div></td></tr>
+        {% endfor %}
+        {% if products.other %}
+        <tr>
+          <td>{{ products.other.name }}</td>
+          <td class="num">—</td>
+          <td class="num">PKR {{ products.other.sales|floatformat:"2g" }}</td>
+          <td class="num">PKR {{ products.other.cost|floatformat:"2g" }}</td>
+          <td class="num">PKR {{ products.other.earned|floatformat:"2g" }}</td>
+        </tr>
+        {% endif %}
+      </tbody>
+      {% if products.lines or products.other %}
+      <tfoot>
+        <tr>
+          <th scope="row">Total</th>
+          <td class="num">{{ products.total_quantity|floatformat:"-3g" }}</td>
+          <td class="num">PKR {{ products.total_sales|floatformat:"2g" }}</td>
+          <td class="num">PKR {{ products.total_cost|floatformat:"2g" }}</td>
+          <td class="num">PKR {{ products.total_earned|floatformat:"2g" }}</td>
+        </tr>
+      </tfoot>
+      {% endif %}
+    </table>
+  </div>
+  {% if perms.reports.view_sales_report %}
+  <p><a href="{% url 'reports:sales' %}?start={{ start|date:'Y-m-d' }}&amp;end={{ end|date:'Y-m-d' }}&amp;group_by=product">See the Sales and profit report</a></p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

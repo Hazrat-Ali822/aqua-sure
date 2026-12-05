@@ -2,6 +2,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.utils import timezone
 from django.views.generic import TemplateView
 
+from apps.reports.profit import month_range, month_summary
 from apps.reports.queries import total_receivable
 
 from . import metrics
@@ -38,8 +39,11 @@ class DashboardView(LoginRequiredMixin, TemplateView):
         can_see_payments = user.has_perm("payments.view_customerpayment") and can_see_sales
         can_see_receivables = user.has_perm("reports.view_receivables_report")
         can_see_stock = user.has_perm("inventory.view_stockbalance")
+        can_see_profit = user.has_perm("accounting.view_financial_reports")
 
         money_to_collect = total_receivable() if can_see_receivables else None
+        # The same call and month as the Profit and production page, so the figures always agree.
+        profit = month_summary(*month_range(None, today)) if can_see_profit else None
         periods = []
         for label, key in PERIODS:
             start, end = ranges[key]
@@ -74,10 +78,16 @@ class DashboardView(LoginRequiredMixin, TemplateView):
                 "quick_actions": quick_actions,
                 "periods": periods,
                 "money_to_collect": money_to_collect,
+                "profit": profit,
                 "stock": stock,
                 "attention": attention,
                 "has_anything": bool(
-                    quick_actions or periods or money_to_collect is not None or stock is not None or attention
+                    quick_actions
+                    or periods
+                    or money_to_collect is not None
+                    or profit is not None
+                    or stock is not None
+                    or attention
                 ),
             }
         )

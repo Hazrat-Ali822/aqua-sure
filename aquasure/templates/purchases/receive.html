@@ -7,7 +7,7 @@
   <div>
     <p class="breadcrumb"><a href="{{ detail_url }}">{{ purchase.purchase_number }}</a></p>
     <h1>Receive stock</h1>
-    <p>{{ purchase.supplier }}. Only accepted quantities enter stock; rejected goods stay on order for the supplier to replace.</p>
+    <p>{{ purchase.supplier }}. Only the good quantity goes into stock. Rejected items stay on the order for the supplier to replace.</p>
   </div>
 </div>
 
@@ -64,7 +64,7 @@
   </section>
 
   <div class="form-actions">
-    <button class="btn btn-primary" type="submit">Post goods receipt</button>
+    <button class="btn btn-primary" type="submit">Save stock received</button>
     <a class="btn btn-outline" href="{{ detail_url }}">Cancel</a>
   </div>
 </form>

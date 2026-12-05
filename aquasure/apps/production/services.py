@@ -210,6 +210,8 @@ def complete_batch(
     checks: list[CheckEntry],
     user,
     completion_key: uuid.UUID,
+    shortfall_reason: str = "",
+    shortfall_note: str = "",
     request=None,
 ) -> ProductionBatch:
     """Post actual consumption and accepted output (FR-017 to FR-020).
@@ -230,6 +232,11 @@ def complete_batch(
         raise ProductionError("Enter the actual output of the batch.")
     if accepted < 0 or rejected < 0 or accepted + rejected != actual:
         raise ProductionError("Accepted plus rejected output must equal the actual output.")
+
+    if actual >= batch.planned_qty:
+        shortfall_reason = shortfall_note = ""
+    elif shortfall_reason and shortfall_reason not in ProductionBatch.ShortfallReason.values:
+        raise ProductionError("Choose why fewer bottles were made.")
 
     rows = {row.raw_material_id: row for row in batch.consumptions.select_related("raw_material")}
     unknown = set(consumption) - set(rows)
@@ -312,6 +319,8 @@ def complete_batch(
     batch.completed_at = now
     batch.completed_by = user
     batch.completion_key = completion_key
+    batch.shortfall_reason = shortfall_reason
+    batch.shortfall_note = shortfall_note.strip()
     batch.save()
     record_event(
         AuditEvent.Action.RECORD_POSTED,
@@ -322,6 +331,8 @@ def complete_batch(
             "accepted": str(accepted),
             "rejected": str(rejected),
             "material_cost": str(batch.material_cost),
+            "shortfall_reason": batch.shortfall_reason,
+            "shortfall_note": batch.shortfall_note,
         },
     )
     return batch

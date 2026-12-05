@@ -318,7 +318,7 @@ class ReceiveGoodsView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView
         except PurchaseError as exc:
             form.add_error(None, str(exc))
             return self.render_form(form, status=400)
-        messages.success(request, f"Goods receipt {receipt.receipt_number} posted.")
+        messages.success(request, f"Stock received and added to the godown ({receipt.receipt_number}).")
         return HttpResponseRedirect(reverse("purchases:receipt_detail", args=[receipt.pk]))
 
 
@@ -347,6 +347,7 @@ class ReceiptDetailView(DocumentDetailView):
     model = PurchaseReceipt
     nav_key = "receipts"
     list_url_name = "purchases:receipt_list"
+    list_label = "Stock received"
 
     def status(self):
         return "Posted", "ok"
@@ -382,7 +383,7 @@ class ReceiptDetailView(DocumentDetailView):
                 quantity(item.received_qty),
                 quantity(item.accepted_qty),
                 quantity(item.rejected_qty),
-                f"{item.unit_cost:,.4f}",
+                f"{item.unit_cost:,.2f}",
                 money(item.accepted_qty * item.unit_cost),
             ]
             for item in self.object.items.select_related("purchase_item__raw_material")

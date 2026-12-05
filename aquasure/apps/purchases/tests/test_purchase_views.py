@@ -146,6 +146,42 @@ class PurchaseScreenTests(TestCase):
         self.assertEqual(StockBalance.objects.get(raw_material=self.cap).quantity_on_hand, D("400"))
         self.assertContains(self.client.get(reverse("purchases:receipt_detail", args=[receipt.pk])), "DN-77")
 
+    def test_receipt_pages_use_plain_words(self):
+        self.create_order()
+        purchase = PurchaseOrder.objects.get()
+        self.approve(purchase)
+        item = purchase.items.get()
+        self.client.force_login(self.store)
+        page = self.client.get(reverse("purchases:receipt_create", args=[purchase.pk]))
+        self.assertContains(
+            page,
+            "Only the good quantity goes into stock. Rejected items stay on the order "
+            "for the supplier to replace.",
+        )
+        self.assertContains(page, "Save stock received")
+        self.assertNotContains(page, "Post goods receipt")
+        self.assertNotContains(page, "Only accepted quantities")
+        key = page.context["form"]["submission_key"].value()
+        response = self.client.post(
+            reverse("purchases:receipt_create", args=[purchase.pk]),
+            {
+                "warehouse": str(self.main.pk),
+                "received_date": timezone.localdate().isoformat(),
+                "submission_key": str(key),
+                f"accepted_{item.pk}": "400",
+                f"rejected_{item.pk}": "10",
+            },
+            follow=True,
+        )
+        receipt = PurchaseReceipt.objects.get()
+        self.assertContains(response, f"Stock received and added to the godown ({receipt.receipt_number}).")
+        self.assertNotContains(response, "posted.")
+        self.assertContains(
+            response, '<a href="' + reverse("purchases:receipt_list") + '">Stock received</a>'
+        )
+        # Unit cost is shown with 2 decimals.
+        self.assertNotContains(response, ".0000")
+
     def test_over_receipt_shows_error(self):
         self.create_order()
         purchase = PurchaseOrder.objects.get()

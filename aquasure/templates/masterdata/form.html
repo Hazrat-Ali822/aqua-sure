@@ -10,6 +10,8 @@
   </div>
 </div>
 
+{% block before_form %}{% endblock %}
+
 <form method="post" class="panel form-panel" novalidate>
   {% csrf_token %}
   {% if form.non_field_errors %}

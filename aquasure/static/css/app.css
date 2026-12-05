@@ -584,6 +584,27 @@ body.app {
   color: var(--danger);
 }
 
+/* A loss is also written as the word "Loss"; the colour only repeats it. */
+.dash-figure.figure-loss,
+.data-table tr.figure-loss th,
+.data-table tr.figure-loss td {
+  color: var(--danger);
+}
+
+.data-table .sub-row td:first-child {
+  padding-left: 28px;
+}
+
+/* Total rows headed by a row heading read as normal text, like the body rows. */
+.data-table tfoot th {
+  border-top: 2px solid var(--line);
+  background: transparent;
+  font-size: 0.9375rem;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ocean);
+}
+
 .chip {
   display: inline-flex;
   padding: 4px 12px;

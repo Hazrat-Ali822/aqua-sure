@@ -1,11 +1,12 @@
 from django.urls import path
 
-from . import views
+from . import profit_views, views
 
 app_name = "reports"
 
 urlpatterns = [
     path("", views.ReportIndexView.as_view(), name="index"),
+    path("profit-and-production/", profit_views.ProfitProductionView.as_view(), name="profit_production"),
     path("sales/", views.SalesReportView.as_view(), name="sales"),
     path("receivables/", views.ReceivablesReportView.as_view(), name="receivables"),
     path("payables/", views.PayablesReportView.as_view(), name="payables"),
