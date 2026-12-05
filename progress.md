@@ -357,3 +357,18 @@ Every control account still reconciled. Measured on SQLite with the test client:
   - **1280 px:** on the dashboard every group was closed. Clicking "Sales" opened it, and its "Invoices" link opened the invoices page with Sales open and Invoices highlighted.
   - **375 px:** on the loads page the drawer showed only Routes open, with Loads highlighted. The page does not scroll sideways.
   - **Console:** no errors.
+
+## 2026-12-05 — Simple dashboard and plain wording
+
+- The owner of the business is not an accountant, so the dashboard and wording were simplified without changing any business rule (see `task_plan.md` Phase 8).
+- New `apps/dashboard/metrics.py` (read-only aggregate queries) and `apps/reports/queries.py` (`total_receivable()`, equal to the receivables report total).
+- Product quantities on the dashboard are never added across variants and use "units", the same unit as the stock list.
+- Each task was reviewed separately, then the whole branch was reviewed; its findings were fixed and re-reviewed.
+- Checks: full suite 381 tests OK (5 PostgreSQL-only skipped); `ruff check` and `ruff format --check` clean; `makemigrations --check` reports no changes.
+- Browser check on a throwaway database seeded through the services:
+  - **Owner, 1280 px:** all cards show; "20 fewer than planned", "used more than planned" and "Below minimum" warnings appear; money to collect (PKR 9,000.00) equals sales minus money received.
+  - **Owner, 375 px:** cards stack; the page does not scroll sideways.
+  - **Storekeeper:** sees stock received, stock in godown and needs attention only; no money figures.
+  - **Page markup:** no inline styles or scripts on the dashboard.
+- **Not changed (agreed scope):** form field labels; "drop" wording in route-page section titles, columns and messages; back links on detail pages that come from model names; the "Stock movements" related link on the stock page.
+- Nothing is committed yet; the user has not approved commits.

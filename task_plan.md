@@ -164,6 +164,19 @@ Exit condition from SRS section 12: UAT sign-off, backup restore verified, produ
 - [ ] PostgreSQL: the test suite and a restore drill on the production server (see the production checklist).
 - [ ] Production checklist completed on the real server.
 
+### Phase 8 — Simple dashboard and plain wording (code complete, uncommitted)
+
+Spec: `docs/superpowers/specs/2026-12-02-simple-dashboard-design.md`. Plan: `docs/superpowers/plans/2026-12-02-simple-dashboard.md`. Branch: `feature/simple-dashboard`.
+
+- [x] Dashboard shows the business chain for Today and This month: stock received, bottles made against plan (with material used), sales net of returns, money received; plus money to collect, stock in godown and items needing attention. Each figure follows the permission of its existing report or list.
+- [x] Website enquiries, failed sign-ins and the roles panel removed from the dashboard.
+- [x] Sidebar regrouped with plain names; accountant screens under "For accountant". Glossary in `docs/plain-wording.md`.
+- [x] Page titles, add buttons, headings, back links and report titles match the sidebar names.
+- [x] Checks pass on SQLite: 381 tests (5 PostgreSQL-only skipped), ruff, migrations. Browser check at desktop and 375 px.
+- [ ] Owner reviews the new dashboard and wording.
+- [ ] Commit (waiting for the user's approval).
+- [ ] Possible next step: plain labels inside forms (field labels), driven by the forms the owner struggles with.
+
 ## Errors log
 
 | Date | Error | Resolution |
