@@ -195,8 +195,9 @@ Spec: `docs/superpowers/specs/2026-12-06-profit-and-production-design.md`. Plan:
 - [x] New page "Profit and production" (month picker): money from sales, cost of bottles sold, other costs, profit — same figure as the Profit and loss report; batches with reasons; bottles sold per product with a reconciling line. Dashboard card "Profit this month".
 - [x] Plain words on batch, receipt and sale pages and messages; 2-decimal display.
 - [x] Checks on SQLite: 447 tests (5 PostgreSQL-only skipped), ruff, migrations. Browser walk-through on the local database.
-- [ ] Follow-up wording pass: "1 bottles" plural; PKR prefix on "Cost each"/"Unit cost"; receipt detail Warehouse/Accepted/Rejected; "Planned" column on the completion form; remaining "Batch …" messages; note under rounded cost tables.
-- [ ] Follow-up: show "Plan anyway" only after a capacity warning; enforce note length in `complete_batch`.
+- [x] Wording pass: "1 bottle" singular; PKR on "Cost each"; receipt detail Godown/Good/Cost each; "Should use" on the completion form; "Plan … cancelled" / "Cancel plan"; note under rounded cost tables.
+- [x] "Plan anyway" shown only with the capacity warning; `complete_batch` refuses a note over 255 characters.
+- [ ] Follow-up: receipt status "Posted", "Purchase order" and "Stock movement" labels on the receipt page.
 
 ## Errors log
 

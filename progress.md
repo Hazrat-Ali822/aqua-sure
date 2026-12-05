@@ -391,3 +391,9 @@ Every control account still reconciled. Measured on SQLite with the test client:
 - Each task was reviewed, then the whole plan; no Critical or Important findings remained.
 - Checks: full suite 447 tests OK (5 PostgreSQL-only skipped); ruff clean; `makemigrations --check` clean.
 - Browser check on the local database: plan of 100 with 6 possible showed the warning; plan of 6 saved; completion with 4 made blocked until "Power cut" was chosen; the reason shows on the batch and on the new page; page profit 61,560.00 − 33,725.22 − 6,500.00 = 21,334.78 and the product totals match.
+
+## 2026-12-06 — Wording and small fixes after profit and production
+
+- "1 bottle" singular in the capacity table and warning; "Cost each" and receipt cost show "PKR" with a note that totals use the exact cost; receipt and order pages say Godown / Good / Cost each / Value of good quantity; completion form says "Should use"; plan messages and button say "Plan … cancelled", "Cancel plan", and "The bottles for plan … are already saved, or the plan was cancelled."
+- "Plan anyway" appears only with the capacity warning; `complete_batch` refuses a shortfall note over 255 characters.
+- Checks: full suite 454 tests OK (5 PostgreSQL-only skipped); ruff clean; `makemigrations --check` clean. Browser check of the plan form, a completed batch and a receipt page on the local database.
