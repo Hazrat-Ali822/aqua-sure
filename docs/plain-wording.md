@@ -143,5 +143,9 @@ Labels that were already plain stay as they are (for example "Paid by", "Receive
 | Stock received | Post goods receipt / Goods receipt GRN-... posted. | Save stock received / Stock received and added to the godown (GRN-...). |
 | Sales (detail) | Invoice SI-... posted. / Invoice date / Goods left from / Cost of goods | Sale saved (SI-...). / Sale date / Sold from godown / Cost of these bottles |
 | Profit and production | "this month" always | "this month" for the current month, otherwise the month's name ("Money in November 2026") |
+| Bottles made (other messages) | Batch PB-... cancelled. / Batch PB-... is not open for completion. / Cancel batch | Plan PB-... cancelled. / The bottles for plan PB-... are already saved, or the plan was cancelled. / Cancel plan |
+| Mark bottles made (materials column) | Planned | Should use |
+| Stock received (detail) | Warehouse / Accepted / Unit cost / Accepted value | Godown / Good / Cost each / Value of good quantity |
+| Order to supplier (detail) | Accepted (column) / Warehouse (receipts table) | Good / Godown |
 
-Unit prices and costs on these pages show 2 decimals (stored values keep 4).
+Unit prices and costs on these pages show 2 decimals with "PKR" (stored values keep 4). Under tables with a rounded "Cost each", a line says the total uses the exact cost. Counts read "1 bottle", "2 bottles".

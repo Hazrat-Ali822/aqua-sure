@@ -179,7 +179,7 @@ class PurchaseDetailView(DocumentDetailView):
                 [
                     "Material",
                     "Ordered",
-                    "Accepted",
+                    "Good",
                     "Rejected",
                     "Outstanding",
                     "Unit price",
@@ -193,7 +193,7 @@ class PurchaseDetailView(DocumentDetailView):
             ),
             Section(
                 "Stock received",
-                ["Receipt", "Date", "Received by", "Warehouse"],
+                ["Receipt", "Date", "Received by", "Godown"],
                 receipts,
                 empty="Nothing received yet.",
             ),
@@ -364,7 +364,7 @@ class ReceiptDetailView(DocumentDetailView):
                 ),
             ),
             ("Supplier", str(receipt.purchase.supplier)),
-            ("Warehouse", str(receipt.warehouse)),
+            ("Godown", str(receipt.warehouse)),
             ("Received on", f"{receipt.received_date:%Y-%m-%d}"),
             ("Received by", str(receipt.received_by)),
             (
@@ -383,7 +383,7 @@ class ReceiptDetailView(DocumentDetailView):
                 quantity(item.received_qty),
                 quantity(item.accepted_qty),
                 quantity(item.rejected_qty),
-                f"{item.unit_cost:,.2f}",
+                money(item.unit_cost),
                 money(item.accepted_qty * item.unit_cost),
             ]
             for item in self.object.items.select_related("purchase_item__raw_material")
@@ -391,8 +391,9 @@ class ReceiptDetailView(DocumentDetailView):
         return [
             Section(
                 "Items",
-                ["Material", "Received", "Accepted", "Rejected", "Unit cost", "Accepted value"],
+                ["Material", "Received", "Good", "Rejected", "Cost each", "Value of good quantity"],
                 rows,
                 numeric_from=1,
+                note="Cost each is rounded to 2 decimals; the value uses the exact cost.",
             )
         ]

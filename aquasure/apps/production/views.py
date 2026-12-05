@@ -281,8 +281,9 @@ class BatchCreateView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView)
         for line in production_capacity(data["warehouse"], data["production_date"]):
             if line.variant == data["product_variant"]:
                 if line.can_make is not None and data["planned_qty"] > line.can_make:
+                    bottles = "bottle" if line.can_make == 1 else "bottles"
                     return (
-                        f"Only {line.can_make} bottles can be made with the material in this godown "
+                        f"Only {line.can_make} {bottles} can be made with the material in this godown "
                         f"({line.limited_by.name} runs out first). Tick the box to plan anyway."
                     )
                 break
@@ -296,6 +297,7 @@ class BatchCreateView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView)
     def post(self, request):
         form = BatchForm(request.POST)
         if not form.is_valid():
+            del form.fields["plan_anyway"]  # only offered with the capacity warning
             return self.render_form(form, status=400)
         data = form.cleaned_data
         plan_anyway = data.pop("plan_anyway")
@@ -376,7 +378,7 @@ class BatchDetailView(DocumentDetailView):
                         str(row.raw_material),
                         f"{quantity(row.planned_qty)} {unit}",
                         quantity(row.actual_qty) if row.actual_qty is not None else "",
-                        f"{row.unit_cost:,.2f}" if row.unit_cost is not None else "",
+                        money(row.unit_cost),
                         money(row.total_cost) if row.total_cost is not None else "",
                     ]
                 )
@@ -391,6 +393,7 @@ class BatchDetailView(DocumentDetailView):
                 rows,
                 numeric_from=1,
                 footer=["Total", "", "", "", money(b.material_cost)] if b.material_cost is not None else None,
+                note="Cost each is rounded to 2 decimals; the total uses the exact cost.",
             )
         checks = [
             [
@@ -420,7 +423,7 @@ class BatchDetailView(DocumentDetailView):
             )
             actions.append(
                 Action(
-                    "Cancel batch",
+                    "Cancel plan",
                     reverse("production:batch_cancel", args=[b.pk]),
                     style="danger",
                     needs_reason=True,
@@ -459,7 +462,11 @@ class CompleteBatchView(LoginRequiredMixin, PermissionRequiredMixin, TemplateVie
     def get(self, request, pk):
         self.setup_batch(pk)
         if self.batch.status != BatchStatus.PLANNED:
-            messages.error(request, f"Batch {self.batch.batch_number} is not open for completion.")
+            messages.error(
+                request,
+                f"The bottles for plan {self.batch.batch_number} are already saved, "
+                "or the plan was cancelled.",
+            )
             return HttpResponseRedirect(reverse("production:batch_detail", args=[self.batch.pk]))
         return self.render_form(self.make_form())
 
@@ -495,7 +502,7 @@ class CancelBatchView(DocumentActionView):
     model = ProductionBatch
     permission_required = "production.change_productionbatch"
     errors = (ProductionError,)
-    success_message = "Batch {document.batch_number} cancelled."
+    success_message = "Plan {document.batch_number} cancelled."
     detail_url_name = "production:batch_detail"
 
     def perform(self, document, reason):

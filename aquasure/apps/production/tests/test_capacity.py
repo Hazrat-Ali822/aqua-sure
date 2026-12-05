@@ -253,3 +253,22 @@ class PlanFormCapacityTests(TestCase):
             RecipeItem.objects.create(recipe=recipe, raw_material=self.cap, quantity_required=D("1"))
             approve_recipe(recipe, user=factories.user(f"u{n}"))
         self.assertEqual(count(), few)
+
+    def test_one_bottle_is_written_in_the_singular(self):
+        plan_batch(
+            product_variant=self.variant,
+            warehouse=self.main,
+            production_date=TODAY,
+            planned_qty=D("49"),
+            user=factories.user("planner"),
+        )
+        self.client.force_login(self.supervisor)
+        page = self.client.get(reverse("production:batch_create"))
+        self.assertContains(page, "<td>1 bottle</td>", html=True)
+        response = self.post("2")
+        self.assertContains(response, "Only 1 bottle can be made with the material in this godown")
+        self.assertNotContains(response, "1 bottles")
+
+    def test_plan_anyway_is_offered_only_after_the_capacity_warning(self):
+        response = self.post("")
+        self.assertNotContains(response, "Plan anyway", status_code=400)

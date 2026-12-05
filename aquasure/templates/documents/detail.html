@@ -70,6 +70,7 @@
       {% endif %}
     </table>
   </div>
+  {% if section.note %}<p class="field-help">{{ section.note }}</p>{% endif %}
 </section>
 {% endfor %}
 {% endblock %}

@@ -237,6 +237,9 @@ def complete_batch(
         shortfall_reason = shortfall_note = ""
     elif shortfall_reason and shortfall_reason not in ProductionBatch.ShortfallReason.values:
         raise ProductionError("Choose why fewer bottles were made.")
+    note_limit = ProductionBatch._meta.get_field("shortfall_note").max_length
+    if len(shortfall_note.strip()) > note_limit:
+        raise ProductionError(f"Keep the note under {note_limit} characters.")
 
     rows = {row.raw_material_id: row for row in batch.consumptions.select_related("raw_material")}
     unknown = set(consumption) - set(rows)

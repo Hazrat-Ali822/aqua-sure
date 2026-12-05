@@ -181,6 +181,14 @@ class PurchaseScreenTests(TestCase):
         )
         # Unit cost is shown with 2 decimals.
         self.assertNotContains(response, ".0000")
+        # The receipt page uses the same words as the receive form.
+        self.assertContains(response, "Godown")
+        for header in ("Good", "Rejected", "Cost each", "Value of good quantity"):
+            self.assertContains(response, f'<th scope="col" class="num">{header}</th>')
+        self.assertContains(response, "PKR 2.50")
+        for old in (">Warehouse<", ">Accepted<", ">Unit cost<", "Accepted value"):
+            self.assertNotContains(response, old)
+        self.assertContains(response, "Cost each is rounded to 2 decimals; the value uses the exact cost.")
 
     def test_over_receipt_shows_error(self):
         self.create_order()

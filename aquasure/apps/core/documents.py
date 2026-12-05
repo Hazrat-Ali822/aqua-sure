@@ -35,6 +35,7 @@ class Section:
     empty: str = "Nothing to show."
     footer: list | None = None
     numeric_from: int | None = None  # index of the first right-aligned (numeric) column
+    note: str = ""  # optional plain-text line shown under the table
 
 
 class DocumentDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):

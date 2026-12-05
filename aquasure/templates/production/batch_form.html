@@ -20,7 +20,7 @@
           {% if line.can_make is None %}
           <td colspan="2">No recipe yet</td>
           {% else %}
-          <td>{{ line.can_make }} bottles</td>
+          <td>{{ line.can_make }} bottle{{ line.can_make|pluralize }}</td>
           <td>{{ line.limited_by.name }}</td>
           {% endif %}
         </tr>

@@ -70,6 +70,53 @@ class CompletionShortfallTests(ProductionFixtures, TestCase):
         self.assertContains(detail, "Power cut")
         self.assertContains(detail, "Generator failed")
 
+    def test_completed_batch_page_uses_plain_words_and_pkr(self):
+        batch = self.plan()
+        self.post(batch, shortfall_reason="power_cut")
+        detail = self.client.get(reverse("production:batch_detail", args=[batch.pk]))
+        self.assertContains(detail, '<th scope="col" class="num">Cost each</th>')
+        self.assertNotRegex(detail.content.decode(), r'<td class="num">\d+\.\d\d</td>')
+        self.assertContains(detail, "Cost each is rounded to 2 decimals; the total uses the exact cost.")
+
+    def test_completion_form_says_should_use(self):
+        batch = self.plan()
+        page = self.client.get(reverse("production:batch_complete", args=[batch.pk]))
+        self.assertContains(page, '<th scope="col" class="num">Should use</th>')
+        self.assertNotContains(page, ">Planned<")
+
+    def test_closed_plan_message_is_plain(self):
+        batch = self.plan()
+        self.post(batch, shortfall_reason="power_cut")
+        response = self.client.get(reverse("production:batch_complete", args=[batch.pk]), follow=True)
+        self.assertContains(response, f"The bottles for plan {batch.batch_number} are already saved")
+        self.assertNotContains(response, "is not open for completion")
+
+    def test_cancel_message_is_plain(self):
+        batch = self.plan()
+        detail = self.client.get(reverse("production:batch_detail", args=[batch.pk]))
+        self.assertContains(detail, "Cancel plan")
+        self.assertNotContains(detail, "Cancel batch")
+        response = self.client.post(
+            reverse("production:batch_cancel", args=[batch.pk]), {"reason": "Order changed"}, follow=True
+        )
+        self.assertContains(response, f"Plan {batch.batch_number} cancelled.")
+
+    def test_service_refuses_a_note_longer_than_255_characters(self):
+        batch = self.plan()
+        with self.assertRaisesMessage(ProductionError, "Keep the note under 255 characters."):
+            complete_batch(
+                batch,
+                actual_qty=D("100"),
+                accepted_qty=D("100"),
+                rejected_qty=D("0"),
+                consumption={self.cap.pk: D("100"), self.label.pk: D("102")},
+                checks=[],
+                user=self.user,
+                completion_key=uuid.uuid4(),
+                shortfall_reason="other",
+                shortfall_note="x" * 256,
+            )
+
     def test_full_output_ignores_the_reason(self):
         batch = self.plan("100")
         response = self.post(batch, shortfall_reason="power_cut", shortfall_note="Ignored")
