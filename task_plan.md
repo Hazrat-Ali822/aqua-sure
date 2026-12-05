@@ -174,8 +174,17 @@ Spec: `docs/superpowers/specs/2026-12-02-simple-dashboard-design.md`. Plan: `doc
 - [x] Page titles, add buttons, headings, back links and report titles match the sidebar names.
 - [x] Checks pass on SQLite: 381 tests (5 PostgreSQL-only skipped), ruff, migrations. Browser check at desktop and 375 px.
 - [ ] Owner reviews the new dashboard and wording.
-- [ ] Commit (waiting for the user's approval).
-- [ ] Possible next step: plain labels inside forms (field labels), driven by the forms the owner struggles with.
+- [x] Committed and pushed to `main`.
+
+### Phase 9 — Plain labels on daily forms, account bar at the top (code complete)
+
+Spec: `docs/superpowers/specs/2026-12-05-plain-form-labels-design.md`. Plan: `docs/superpowers/plans/2026-12-05-plain-form-labels.md`.
+
+- [x] Daily forms use plain labels and help text: Order to supplier, Receive stock, Plan bottles to make, Mark bottles made, New sale, Money received (bills), New expense, Salesman load. Glossary updated.
+- [x] Name, Change password and Sign out moved from the sidebar foot to a top bar at the top right; the phone drawer makes it inert while open.
+- [x] Checks on SQLite: 392 tests (5 PostgreSQL-only skipped), ruff, migrations. Browser check at desktop and 375 px.
+- [ ] Follow-up: help text is not announced by screen readers (`aria-describedby` points to an id the templates do not set); project-wide, 3 template lines.
+- [ ] Follow-up: list column headers, admin and accountant/Setup forms keep the old field names.
 
 ## Errors log
 

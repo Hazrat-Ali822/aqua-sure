@@ -34,6 +34,8 @@
   - `ruff format --check .`
 - **Planning files:** `task_plan.md`, `findings.md` and `progress.md` at the repository root record the plan, the decisions and the session log. Read them at the start of a task and update them as you work.
 - **Spec documents:** to change a spec, edit `source/build_srs.py` or `source/build_erd.py` and re-run it. Never hand-edit the PDFs.
+- **Plain wording:** the owner is not an accountant. User-facing text uses the simple English words in `docs/plain-wording.md`; new screens reuse them.
+- **Testing deployment:** the owner tests every change on PythonAnywhere (free plan, SQLite, `config.settings.staging`). After every push, give the owner the update commands from `aquasure/README.md` ("Update after a push"), plus any extra step that push needs (a new `.env` variable, a new management command).
 
 ---
 

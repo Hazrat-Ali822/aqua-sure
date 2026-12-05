@@ -372,3 +372,13 @@ Every control account still reconciled. Measured on SQLite with the test client:
   - **Page markup:** no inline styles or scripts on the dashboard.
 - **Not changed (agreed scope):** form field labels; "drop" wording in route-page section titles, columns and messages; back links on detail pages that come from model names; the "Stock movements" related link on the stock page.
 - Nothing is committed yet; the user has not approved commits.
+
+## 2026-12-05 — Plain form labels and the account bar
+
+- Daily forms now use the plain words in `docs/plain-wording.md` ("Form labels" section), with label and help-text changes only; no migrations.
+- "Mark bottles made" error now reads "Good bottles plus bad bottles must equal bottles made."; Receive stock columns read "Good quantity" / "Rejected quantity"; Money received reads "Put towards open bills" / "Bill".
+- Name, Change password and Sign out moved to a `header.app-topbar` at the top right, outside `<main>` so the skip link lands on the content. The phone drawer makes the top bar inert while open.
+- Each task was reviewed, then the whole change; a review found the drawer did not cover the new top bar, which is fixed and tested.
+- Checks: full suite 392 tests OK (5 PostgreSQL-only skipped); `ruff check` and `ruff format --check` clean; `makemigrations --check` reports no changes.
+- Browser check on the local database: desktop and 375 px; Money received shows the bill wording; with the drawer open the top bar and page are inert, and both return on close; no sideways scroll.
+- Local only (not committed): demo data loaded into `aquasure/db.sqlite3` through the posting services; `check_ledger` reports all accounts reconcile.

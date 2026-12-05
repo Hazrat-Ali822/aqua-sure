@@ -172,7 +172,7 @@ On the **Web** tab:
 
 1. Open `https://<username>.pythonanywhere.com/` and sign in at `/app/login/`.
 2. **Check the recorded IP address.** The sign-in lockout and the enquiry limit use it.
-   1. Open the ERP **Audit log** and check that your sign-in shows your own public IP address.
+   1. Open the ERP **Activity log** (sidebar: For accountant) and check that your sign-in shows your own public IP address.
    2. Check that a client cannot fake its address. In a PythonAnywhere Bash console, make one failed sign-in that claims a fake address:
 
       ```bash
@@ -184,7 +184,7 @@ On the **Web** tab:
         -d "username=nobody&password=wrong-password" "$SITE/app/login/"
       ```
 
-      It prints `200`, and the Audit log shows a new "Sign-in failed" event.
+      It prints `200`, and the Activity log shows a new "Sign-in failed" event.
    3. That event must not show `203.0.113.9`.
    4. If every event shows the same internal address, or the fake address appears, set `NUM_PROXIES` to match what the host sends, then reload.
 
