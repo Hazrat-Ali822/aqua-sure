@@ -56,7 +56,8 @@ class PhoneMenuTests(TestCase):
             'class="app-menu-toggle" type="button" aria-expanded="true" aria-controls="app-menu" hidden', page
         )
         self.assertIn('<div class="app-menu" id="app-menu">', page)
-        # Account links are inside the menu, before the main content.
+        # Account links are in the top bar of the main content, not in the menu.
+        self.assertLess(page.index('id="app-menu"'), page.index('id="main"'))
         self.assertLess(page.index('id="app-menu"'), page.index("Sign out"))
         self.assertLess(page.index("Sign out"), page.index('id="main"'))
 
@@ -71,6 +72,15 @@ class PhoneMenuTests(TestCase):
         self.assertIn('src="/static/js/app.js" defer', page)
         self.assertNotIn("<script>", page)
         self.assertIsNotNone(finders.find("js/app.js"))
+
+    def test_open_drawer_makes_the_account_bar_inert_too(self):
+        path = finders.find("js/app.js")
+        with open(path, encoding="utf-8") as script:
+            source = script.read()
+        behind = source.split("const behind = [", 1)[1].split("]", 1)[0]
+        self.assertIn('".app-topbar"', behind)
+        self.assertIn('getElementById("main")', behind)
+        self.assertIn('".app-sidebar-head"', behind)
 
 
 class SidebarGroupTests(TestCase):
@@ -136,3 +146,32 @@ class FlashMessageTests(TestCase):
         page = self.render_with((messages.error, "<b>Load</b> is closed."))
         self.assertIn("&lt;b&gt;Load&lt;/b&gt; is closed.", page)
         self.assertNotIn("<b>Load</b>", page)
+
+
+class AccountBarTests(TestCase):
+    """The signed-in user's name, Change password and Sign out sit at the top right of the page."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = User.objects.create_user("person", password="x-long-password-1", first_name="Asad")
+
+    def test_account_controls_are_in_the_top_bar_not_the_sidebar(self):
+        page = render_shell(self.user)
+        sidebar = page.split('<aside class="app-sidebar"', 1)[1].split("</aside>", 1)[0]
+        before_main, main = page.split('<main class="app-main"', 1)
+        top_bar = before_main.split('<header class="app-topbar">', 1)[1].split("</header>", 1)[0]
+        for text in ("Asad", "Change password", "Sign out"):
+            self.assertNotIn(text, sidebar)
+            self.assertNotIn(text, main)
+        self.assertIn("Asad", top_bar)
+        self.assertIn('role="group" aria-label="Your account"', top_bar)
+        self.assertIn(reverse("accounts:password_change"), top_bar)
+        self.assertIn(f'<form method="post" action="{reverse("accounts:logout")}">', top_bar)
+        self.assertIn("csrfmiddlewaretoken", top_bar)
+
+    def test_account_bar_comes_before_the_page_content(self):
+        page = render_shell(self.user, add_messages=[(messages.success, "Saved.")])
+        # The bar is outside <main>, so "skip to content" lands on the page content, not on it.
+        self.assertLess(page.index('class="app-account"'), page.index('<main class="app-main"'))
+        self.assertNotIn('class="app-account"', page.split('<main class="app-main"', 1)[1])
+        self.assertLess(page.index('class="app-account"'), page.index("Saved."))

@@ -154,31 +154,32 @@
         {% endif %}
       </ul>
     </nav>
-    <div class="app-sidebar-foot">
-      <div class="app-user">
-        <strong>{{ user.get_full_name|default:user.get_username }}</strong>
-        <span>{{ user.get_username }}</span>
-      </div>
-      <a class="link-button" href="{% url 'accounts:password_change' %}">{% include "website/_icon.html" with name="key" %}Change password</a>
-      <form method="post" action="{% url 'accounts:logout' %}">
-        {% csrf_token %}
-        <button class="link-button" type="submit">{% include "website/_icon.html" with name="logout" %}Sign out</button>
-      </form>
-    </div>
     </div>
   </aside>
   <div class="app-menu-backdrop" hidden></div>
-  <main class="app-main" id="main" tabindex="-1">
-    {% if messages %}
-      {# Each message keeps its level's style; warnings and info share the neutral style. #}
-      {% for message in messages %}
-        {% if message.level_tag == "error" %}<div class="alert alert-error" role="alert">{{ message }}</div>
-        {% elif message.level_tag == "success" %}<div class="alert alert-success" role="status">{{ message }}</div>
-        {% else %}<div class="alert alert-info" role="status">{{ message }}</div>{% endif %}
-      {% endfor %}
-    {% endif %}
-    {% block content %}{% endblock %}
-  </main>
+  <div class="app-content">
+    <header class="app-topbar">
+      <div class="app-account" role="group" aria-label="Your account">
+        <span class="app-account-name" title="{{ user.get_username }}">{% include "website/_icon.html" with name="user" %}<span>{{ user.get_full_name|default:user.get_username }}</span></span>
+        <a class="account-link" href="{% url 'accounts:password_change' %}">{% include "website/_icon.html" with name="key" %}Change password</a>
+        <form method="post" action="{% url 'accounts:logout' %}">
+          {% csrf_token %}
+          <button class="account-link" type="submit">{% include "website/_icon.html" with name="logout" %}Sign out</button>
+        </form>
+      </div>
+    </header>
+    <main class="app-main" id="main" tabindex="-1">
+      {% if messages %}
+        {# Each message keeps its level's style; warnings and info share the neutral style. #}
+        {% for message in messages %}
+          {% if message.level_tag == "error" %}<div class="alert alert-error" role="alert">{{ message }}</div>
+          {% elif message.level_tag == "success" %}<div class="alert alert-success" role="status">{{ message }}</div>
+          {% else %}<div class="alert alert-info" role="status">{{ message }}</div>{% endif %}
+        {% endfor %}
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
 </div>
 {% endwith %}
 {% endblock %}

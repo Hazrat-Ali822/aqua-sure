@@ -289,54 +289,74 @@ body.app {
   color: var(--aqua-700);
 }
 
-.app-sidebar-foot {
-  margin-top: auto;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
+/* Signed-in user, Change password and Sign out, at the top right of every ERP page. */
+.app-account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 8px;
 }
 
-.app-user {
-  display: grid;
-  gap: 2px;
-  padding: 4px 12px 12px;
+/* Sits above the page content, in the same column as <main>, so "skip to content" skips it. */
+.app-content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
-.app-user strong {
+.app-topbar {
+  padding: clamp(12px, 1.5vw, 20px) clamp(20px, 3vw, 40px) 0;
+}
+
+.app-topbar + .app-main {
+  padding-top: 20px;
+}
+
+.app-account form {
+  margin: 0;
+}
+
+.app-account-name,
+.account-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
   font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.app-account-name {
+  min-width: 0;
+  max-width: 100%;
   color: var(--ocean);
 }
 
-.app-user span {
-  font-size: 0.8125rem;
-  color: var(--slate-muted);
+.app-account-name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.link-button {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 10px 12px;
+.account-link {
   border: 0;
   border-radius: 10px;
   background: none;
-  font: inherit;
-  font-size: 0.9375rem;
-  font-weight: 600;
+  font-family: inherit;
   color: var(--slate);
   cursor: pointer;
-  text-align: left;
   text-decoration: none;
 }
 
-.link-button svg {
-  width: 20px;
-  height: 20px;
+.app-account svg {
+  width: 18px;
+  height: 18px;
   color: var(--slate-muted);
 }
 
-.link-button:hover {
-  background: var(--ice);
+.account-link:hover {
+  background: var(--white);
   color: var(--ocean);
 }
 

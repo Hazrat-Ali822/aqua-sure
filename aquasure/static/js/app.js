@@ -16,6 +16,7 @@
   const behind = [
     document.querySelector(".skip-link"),
     document.querySelector(".app-sidebar-head"),
+    document.querySelector(".app-topbar"),
     document.getElementById("main"),
   ].filter(Boolean);
 
