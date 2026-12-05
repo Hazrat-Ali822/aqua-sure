@@ -326,7 +326,7 @@ class LoadDetailView(VisibleLoadMixin, DocumentDetailView):
             )
         if status == LoadStatus.ON_ROUTE and user.has_perm("route_sales.add_delivery"):
             actions.append(
-                Action("Record drop", reverse("route_sales:drop_create", args=[load.pk]), method="get")
+                Action("Record delivery", reverse("route_sales:drop_create", args=[load.pk]), method="get")
             )
         if status in (LoadStatus.ISSUED, LoadStatus.ON_ROUTE) and user.has_perm(
             "route_sales.check_in_salesmanload"
@@ -559,7 +559,7 @@ class SettleCashView(LoadFormView):
 class DropFormView(LoadFormView):
     permission_required = "route_sales.add_delivery"
     allowed_statuses = (LoadStatus.ON_ROUTE,)
-    submit_label = "Post drop"
+    submit_label = "Post delivery"
 
     def vehicle_stock(self):
         return {
@@ -599,7 +599,7 @@ class DropFormView(LoadFormView):
 
 
 class SpotDropView(DropFormView):
-    heading = "Record drop"
+    heading = "Record delivery"
     planned_drop = None
     form_note = "For a customer without a pre-booked order. Prices come from the customer's price list."
 
@@ -615,7 +615,7 @@ class SpotDropView(DropFormView):
 
 
 class PlannedDropView(DropFormView):
-    heading = "Post planned drop"
+    heading = "Post planned delivery"
 
     def get(self, request, pk):
         self.setup_drop(pk)
@@ -668,7 +668,7 @@ class DropListView(RecordListView):
     url_namespace = "route_sales"
     url_prefix = "drop"
     nav_key = "drops"
-    title = "Drops"
+    title = "Deliveries"
     description = "Customer visits on salesman loads. Drops are recorded from the load."
     row_opens_detail = True
     create_allowed = False
@@ -807,12 +807,12 @@ class DropDetailView(VisibleLoadMixin, DocumentDetailView):
         if drop.status == DropStatus.PLANNED:
             if drop.load.status == LoadStatus.ON_ROUTE and user.has_perm("route_sales.add_delivery"):
                 actions.append(
-                    Action("Post drop", reverse("route_sales:drop_post", args=[drop.pk]), method="get")
+                    Action("Post delivery", reverse("route_sales:drop_post", args=[drop.pk]), method="get")
                 )
             if user.has_perm("route_sales.change_salesmanload"):
                 actions.append(
                     Action(
-                        "Cancel planned drop",
+                        "Cancel planned delivery",
                         reverse("route_sales:drop_cancel", args=[drop.pk]),
                         style="danger",
                         needs_reason=True,

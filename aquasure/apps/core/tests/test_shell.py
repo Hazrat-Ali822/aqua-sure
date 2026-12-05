@@ -82,15 +82,15 @@ class SidebarGroupTests(TestCase):
         self.assertEqual(
             [heading for heading, _, _ in groups],
             [
-                "Sales",
-                "Routes",
-                "Accounting",
-                "Payroll",
-                "Purchasing",
-                "Production",
-                "Inventory",
-                "Master data",
-                "Administration",
+                "Buying",
+                "Making",
+                "Stock",
+                "Selling",
+                "Delivery",
+                "Expenses and salary",
+                "Setup",
+                "For accountant",
+                "Other",
             ],
         )
         # <details> opens on click natively, so no script is needed.

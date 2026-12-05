@@ -135,7 +135,7 @@ class StructureViewMixin:
 
 
 class StructureListView(StructureViewMixin, RecordListView):
-    title = "Salary structures"
+    title = "Salary setup"
     description = "Each employee's monthly pay, component by component, with the dates each amount applies."
     related_links = (("Salary components", "payroll:component_list", "payroll.view_salarycomponent"),)
     add_label = "Add salary line"
@@ -179,7 +179,7 @@ class AdvanceListView(RecordListView):
     url_namespace = "payroll"
     url_prefix = "advance"
     nav_key = "advances"
-    title = "Salary advances"
+    title = "Advances"
     row_opens_detail = True
     add_label = "Pay advance"
     columns = (
@@ -210,7 +210,7 @@ class AdvanceCreateView(SimplePostingView):
     submit_label = "Pay advance"
 
     def back(self):
-        return reverse("payroll:advance_list"), "Salary advances"
+        return reverse("payroll:advance_list"), "Advances"
 
     def get(self, request):
         return self.render_form(AdvanceForm())
@@ -282,7 +282,7 @@ class PeriodListView(RecordListView):
     url_namespace = "payroll"
     url_prefix = "period"
     nav_key = "payroll"
-    title = "Payroll"
+    title = "Salaries"
     description = "One period per month. Open a period to see its payroll register."
     row_opens_detail = True
     add_label = "Open payroll period"
@@ -304,7 +304,7 @@ class PeriodCreateView(SimplePostingView):
     submit_label = "Open period"
 
     def back(self):
-        return reverse("payroll:period_list"), "Payroll"
+        return reverse("payroll:period_list"), "Salaries"
 
     def get(self, request):
         return self.render_form(PeriodForm(initial={"month": timezone.localdate()}))
@@ -321,7 +321,7 @@ class PeriodDetailView(DocumentDetailView):
     model = PayrollPeriod
     nav_key = "payroll"
     list_url_name = "payroll:period_list"
-    list_label = "Payroll"
+    list_label = "Salaries"
 
     def payrolls(self):
         return self.object.payrolls.select_related("employee").order_by("employee__full_name")

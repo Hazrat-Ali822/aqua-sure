@@ -22,7 +22,8 @@ class WarehouseViewMixin:
 
 
 class WarehouseListView(WarehouseViewMixin, RecordListView):
-    title = "Warehouses and stock locations"
+    title = "Godowns"
+    add_label = "New godown"
     description = "Main and damaged-stock warehouses, and one stock location per route vehicle."
     columns = (
         Column("Code", "code"),

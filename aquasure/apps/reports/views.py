@@ -94,7 +94,7 @@ def limited(rows: list, report: Report) -> list:
 class SalesReportView(ReportView):
     permission_required = "reports.view_sales_report"
     slug = "sales"
-    title = "Sales and gross margin"
+    title = "Sales and profit"
     description = (
         "Invoiced sales less returns, with the cost the goods left stock at. Net sales and cost agree "
         "with sales revenue, sales returns and cost of goods sold in the profit and loss."
@@ -223,7 +223,7 @@ BUCKETS = ("Not yet due", "1-30 days", "31-60 days", "61-90 days", "Over 90 days
 class ReceivablesReportView(ReportView):
     permission_required = "reports.view_receivables_report"
     slug = "receivables-ageing"
-    title = "Receivables ageing"
+    title = "Money to collect"
     description = (
         "What each customer owes today, by how long it is overdue, less unapplied receipts and return "
         "credits. The total balance agrees with accounts receivable in the ledger."
@@ -308,7 +308,7 @@ class ReceivablesReportView(ReportView):
 class PayablesReportView(ReportView):
     permission_required = "reports.view_payables_report"
     slug = "payables-ageing"
-    title = "Payables ageing"
+    title = "Money we owe"
     description = (
         "What is owed to each supplier for goods received, by age. Payments are applied to the oldest "
         "receipts first. The total agrees with accounts payable in the ledger."
@@ -374,7 +374,7 @@ class PayablesReportView(ReportView):
 class RouteReportView(ReportView):
     permission_required = "reports.view_route_report"
     slug = "route-settlement"
-    title = "Route settlement"
+    title = "Salesman cash check"
     description = (
         "Each load in the period: what was loaded, sold, returned, damaged and short, and the cash "
         "collected, spent on the route, expected and handed over."
@@ -454,7 +454,7 @@ class RouteReportView(ReportView):
 class VehicleStockReportView(ReportView):
     permission_required = "reports.view_route_report"
     slug = "vehicle-stock"
-    title = "Stock on vehicles"
+    title = "Stock in vehicles"
     description = (
         "Stock in each vehicle's custody right now (SRS section 9), with the open load and salesman."
     )
@@ -513,7 +513,7 @@ class VehicleStockReportView(ReportView):
 class ProductionReportView(ReportView):
     permission_required = "reports.view_production_report"
     slug = "production"
-    title = "Production"
+    title = "Bottles made"
     description = "Completed batches in the period: output, yield, rejects, material cost and failed checks."
 
     def build(self, form):
@@ -585,7 +585,7 @@ class ProductionReportView(ReportView):
 class StockMovementReportView(ReportView):
     permission_required = "reports.view_stock_report"
     slug = "stock-movement"
-    title = "Stock movement summary"
+    title = "Stock in and out"
     description = (
         "Opening stock, stock in, stock out and closing stock for each item, in quantity and value at "
         "cost. For all locations together, transfers between locations are left out because they "
@@ -705,7 +705,7 @@ class StockMovementReportView(ReportView):
 class ExpenseReportView(ReportView):
     permission_required = "reports.view_expense_report"
     slug = "expenses"
-    title = "Expenses by category"
+    title = "Expenses by type"
     description = (
         "Approved expenses in the period by category, with how much was paid from route cash or is "
         "still payable."
@@ -776,7 +776,7 @@ class PayrollReportForm(DateRangeForm):
 class EmployeeCostReportView(ReportView):
     permission_required = "reports.view_payroll_report"
     slug = "employee-cost"
-    title = "Employee cost"
+    title = "Staff cost"
     description = "Approved and paid payrolls of the periods starting in the range, per employee."
     form_class = PayrollReportForm
 
@@ -847,15 +847,15 @@ class EmployeeCostReportView(ReportView):
 # ---- Index ----------------------------------------------------------------------------------------------
 
 REPORTS = (
-    ("Sales and gross margin", "reports:sales", "reports.view_sales_report"),
-    ("Receivables ageing", "reports:receivables", "reports.view_receivables_report"),
-    ("Payables ageing", "reports:payables", "reports.view_payables_report"),
-    ("Route settlement", "reports:route", "reports.view_route_report"),
-    ("Stock on vehicles", "reports:vehicle_stock", "reports.view_route_report"),
-    ("Production", "reports:production", "reports.view_production_report"),
-    ("Stock movement summary", "reports:stock_movement", "reports.view_stock_report"),
-    ("Expenses by category", "reports:expenses", "reports.view_expense_report"),
-    ("Employee cost", "reports:employee_cost", "reports.view_payroll_report"),
+    ("Sales and profit", "reports:sales", "reports.view_sales_report"),
+    ("Money to collect", "reports:receivables", "reports.view_receivables_report"),
+    ("Money we owe", "reports:payables", "reports.view_payables_report"),
+    ("Salesman cash check", "reports:route", "reports.view_route_report"),
+    ("Stock in vehicles", "reports:vehicle_stock", "reports.view_route_report"),
+    ("Bottles made", "reports:production", "reports.view_production_report"),
+    ("Stock in and out", "reports:stock_movement", "reports.view_stock_report"),
+    ("Expenses by type", "reports:expenses", "reports.view_expense_report"),
+    ("Staff cost", "reports:employee_cost", "reports.view_payroll_report"),
 )
 
 

@@ -1,12 +1,12 @@
 {% extends "app/shell.html" %}
 
-{% block title %}Complete batch {{ batch.batch_number }}{% endblock %}
+{% block title %}Mark bottles made for {{ batch.batch_number }}{% endblock %}
 
 {% block content %}
 <div class="page-header">
   <div>
     <p class="breadcrumb"><a href="{{ detail_url }}">{{ batch.batch_number }}</a></p>
-    <h1>Complete batch {{ batch.batch_number }}</h1>
+    <h1>Mark bottles made for {{ batch.batch_number }}</h1>
     <p>{{ batch.product_variant }}. Posting takes the materials out of stock and puts only the accepted output into stock.</p>
   </div>
 </div>
@@ -77,7 +77,7 @@
   </section>
 
   <div class="form-actions">
-    <button class="btn btn-primary" type="submit">Complete and post</button>
+    <button class="btn btn-primary" type="submit">Mark bottles made</button>
     <a class="btn btn-outline" href="{{ detail_url }}">Back</a>
   </div>
 </form>

@@ -55,7 +55,8 @@ class PurchaseViewMixin:
 
 
 class PurchaseListView(PurchaseViewMixin, RecordListView):
-    title = "Purchase orders"
+    title = "Orders to suppliers"
+    add_label = "New order to supplier"
     row_opens_detail = True
     columns = (
         Column("Number", "purchase_number"),
@@ -191,7 +192,7 @@ class PurchaseDetailView(DocumentDetailView):
                 numeric_from=1,
             ),
             Section(
-                "Goods receipts",
+                "Stock received",
                 ["Receipt", "Date", "Received by", "Warehouse"],
                 receipts,
                 empty="Nothing received yet.",
@@ -210,7 +211,7 @@ class PurchaseDetailView(DocumentDetailView):
             actions.append(Action("Approve", reverse("purchases:purchase_approve", args=[po.pk])))
         if po.status in RECEIVABLE_STATUSES and user.has_perm("purchases.add_purchasereceipt"):
             actions.append(
-                Action("Receive goods", reverse("purchases:receipt_create", args=[po.pk]), method="get")
+                Action("Receive stock", reverse("purchases:receipt_create", args=[po.pk]), method="get")
             )
         if (
             po.status in (PurchaseStatus.DRAFT, PurchaseStatus.APPROVED)
@@ -326,7 +327,7 @@ class ReceiptListView(RecordListView):
     url_namespace = "purchases"
     url_prefix = "receipt"
     nav_key = "receipts"
-    title = "Goods receipts"
+    title = "Stock received"
     description = "Posted receipts. To receive goods, open an approved purchase order."
     row_opens_detail = True
     create_allowed = False

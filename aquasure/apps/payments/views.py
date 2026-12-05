@@ -65,9 +65,9 @@ class PaymentListView(RecordListView):
     url_namespace = "payments"
     url_prefix = "payment"
     nav_key = "payments"
-    title = "Customer payments"
+    title = "Money received"
     row_opens_detail = True
-    add_label = "Record payment"
+    add_label = "New money received"
     columns = (
         Column("Receipt", "payment_number"),
         Column("Date", "payment_date"),
@@ -116,10 +116,10 @@ class PaymentCreateView(LoginRequiredMixin, PermissionRequiredMixin, TemplateVie
             {
                 "form": form,
                 "nav_key": "payments",
-                "heading": f"Record payment: {customer.name}",
+                "heading": f"Money received from {customer.name}",
                 "intro": f"Balance now {money(customer_balance(customer))}.",
                 "back_url": reverse("payments:payment_list"),
-                "back_label": "Customer payments",
+                "back_label": "Money received",
                 "submit_label": "Record payment",
             },
             status=status,
@@ -306,7 +306,7 @@ class AccountListView(RecordListView):
     url_namespace = "payments"
     url_prefix = "account"
     nav_key = "accounts"
-    title = "Customer accounts"
+    title = "Customer balances"
     description = "What each customer owes. Credit is unapplied payments and return credits."
     row_opens_detail = True
     create_allowed = False
@@ -347,7 +347,7 @@ class AccountDetailView(DocumentDetailView):
     model = Customer
     nav_key = "accounts"
     list_url_name = "payments:account_list"
-    list_label = "customer accounts"
+    list_label = "Customer balances"
 
     def get_permission_required(self):
         return (VIEW_PAYMENTS,)
@@ -474,7 +474,7 @@ class SupplierPaymentListView(RecordListView):
     url_namespace = "payments"
     url_prefix = "supplier_payment"
     nav_key = "supplier_payments"
-    title = "Supplier payments"
+    title = "Payments to suppliers"
     row_opens_detail = True
     add_label = "Pay supplier"
     related_links = (("Supplier balances", "payments:supplier_balances", "payments.view_supplierpayment"),)
@@ -503,7 +503,7 @@ class SupplierPaymentCreateView(LoginRequiredMixin, PermissionRequiredMixin, Tem
                 "intro": "The payment reduces what is owed to the supplier for goods received. Paying more "
                 "than is owed leaves an advance with the supplier.",
                 "back_url": reverse("payments:supplier_payment_list"),
-                "back_label": "Supplier payments",
+                "back_label": "Payments to suppliers",
                 "submit_label": "Record payment",
             },
             status=status,
@@ -540,7 +540,7 @@ class SupplierPaymentDetailView(DocumentDetailView):
     model = SupplierPayment
     nav_key = "supplier_payments"
     list_url_name = "payments:supplier_payment_list"
-    list_label = "Supplier payments"
+    list_label = "Payments to suppliers"
 
     def status(self):
         return "Posted", "ok"

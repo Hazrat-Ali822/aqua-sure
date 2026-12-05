@@ -1,12 +1,12 @@
 {% extends "app/shell.html" %}
 
-{% block title %}Receive goods: {{ purchase.purchase_number }}{% endblock %}
+{% block title %}Receive stock: {{ purchase.purchase_number }}{% endblock %}
 
 {% block content %}
 <div class="page-header">
   <div>
     <p class="breadcrumb"><a href="{{ detail_url }}">{{ purchase.purchase_number }}</a></p>
-    <h1>Receive goods</h1>
+    <h1>Receive stock</h1>
     <p>{{ purchase.supplier }}. Only accepted quantities enter stock; rejected goods stay on order for the supplier to replace.</p>
   </div>
 </div>

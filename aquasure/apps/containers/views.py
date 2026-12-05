@@ -28,7 +28,7 @@ class HoldingListView(RecordListView):
     url_namespace = "containers"
     url_prefix = "holding"
     nav_key = "containers"
-    title = "Containers with customers"
+    title = "Bottles with customers"
     description = "Returnable containers each customer holds, kept separately from water stock."
     create_allowed = False
     columns = (

@@ -64,7 +64,7 @@ class StockBalanceListView(RecordListView):
     url_namespace = "inventory"
     url_prefix = "balance"
     nav_key = "stock"
-    title = "Stock on hand"
+    title = "Stock in godown"
     description = "Current quantity and weighted-average cost by warehouse. Values exclude overheads."
     create_allowed = False
     columns = (
@@ -142,7 +142,7 @@ class StockMovementListView(RecordListView):
     url_namespace = "inventory"
     url_prefix = "movement"
     nav_key = "movements"
-    title = "Stock movements"
+    title = "Stock in and out"
     description = "The posted stock ledger. Entries are never edited; corrections are reversals."
     row_opens_detail = True
     create_allowed = False

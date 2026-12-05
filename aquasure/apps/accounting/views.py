@@ -372,7 +372,7 @@ class PeriodListView(RecordListView):
     url_namespace = "accounting"
     url_prefix = "period"
     nav_key = "periods"
-    title = "Accounting periods"
+    title = "Month closing"
     description = "Periods are calendar months, opened automatically by the first posting in the month."
     row_opens_detail = True
     create_allowed = False
@@ -398,7 +398,7 @@ class PeriodDetailView(DocumentDetailView):
     model = AccountingPeriod
     nav_key = "periods"
     list_url_name = "accounting:period_list"
-    list_label = "Accounting periods"
+    list_label = "Month closing"
 
     def status(self):
         return (self.object.get_status_display(), "ok" if self.object.is_open else "muted")
@@ -569,7 +569,7 @@ class BalanceSheetView(ReportView):
 
 class LedgerView(ReportView):
     nav_key = "trial_balance"
-    title = "Account ledger"
+    title = "Account details"
     form_class = LedgerForm
 
     def report(self, form):
@@ -614,7 +614,7 @@ class LedgerView(ReportView):
 
 class ReconciliationView(ReportView):
     nav_key = "reconciliation"
-    title = "Ledger reconciliation"
+    title = "Ledger check"
 
     def report(self, form):
         checks = run_checks()

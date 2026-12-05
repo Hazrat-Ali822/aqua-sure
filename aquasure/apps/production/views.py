@@ -57,7 +57,8 @@ class ParameterViewMixin:
 
 
 class ParameterListView(ParameterViewMixin, RecordListView):
-    title = "Quality parameters"
+    title = "Quality checks"
+    add_label = "New quality check"
     description = (
         "Limits must come from approved laboratory or regulatory requirements; leave them empty if unknown."
     )
@@ -230,9 +231,9 @@ class BatchListView(RecordListView):
     url_namespace = "production"
     url_prefix = "batch"
     nav_key = "batches"
-    title = "Production batches"
+    title = "Bottles made"
     row_opens_detail = True
-    add_label = "Plan batch"
+    add_label = "Plan bottles to make"
     columns = (
         Column("Batch", "batch_number"),
         Column("Date", "production_date"),
@@ -262,7 +263,7 @@ class BatchCreateView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView)
             {
                 "form": form,
                 "nav_key": "batches",
-                "heading": "Plan a production batch",
+                "heading": "Plan bottles to make",
                 "list_url": reverse("production:batch_list"),
                 "verbose_name_plural": "production batches",
                 "form_note": "The batch uses the approved recipe in effect on the production date. "
@@ -382,7 +383,7 @@ class BatchDetailView(DocumentDetailView):
         b, user, actions = self.object, self.request.user, []
         if b.status == BatchStatus.PLANNED and user.has_perm("production.change_productionbatch"):
             actions.append(
-                Action("Complete batch", reverse("production:batch_complete", args=[b.pk]), method="get")
+                Action("Mark bottles made", reverse("production:batch_complete", args=[b.pk]), method="get")
             )
             actions.append(
                 Action(

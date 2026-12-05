@@ -64,7 +64,8 @@ class OrderViewMixin:
 
 
 class OrderListView(OrderViewMixin, RecordListView):
-    title = "Sales orders"
+    title = "Customer orders"
+    add_label = "New customer order"
     description = "Pre-booked orders. Confirmed orders are delivered by putting them on a salesman load."
     row_opens_detail = True
     columns = (
@@ -251,10 +252,10 @@ class InvoiceListView(RecordListView):
     url_namespace = "sales"
     url_prefix = "invoice"
     nav_key = "invoices"
-    title = "Sales invoices"
+    title = "Sales"
     description = "Posted invoices from counter sales and route drops."
     row_opens_detail = True
-    add_label = "Counter sale"
+    add_label = "New sale"
     columns = (
         Column("Invoice", "invoice_number"),
         Column("Date", "invoice_date"),
@@ -293,7 +294,7 @@ class CounterSaleView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView)
                 "formset_item_name": "item",
                 "formset_hint": "Leave unused rows empty. Prices come from the customer's price list.",
                 "nav_key": "invoices",
-                "heading": "Counter sale",
+                "heading": "New sale",
                 "list_url": reverse("sales:invoice_list"),
                 "verbose_name_plural": "sales invoices",
                 "form_note": "Posting takes the goods out of stock. Anything not paid now is added to the "
@@ -530,7 +531,7 @@ class ReturnListView(RecordListView):
     url_namespace = "sales"
     url_prefix = "return"
     nav_key = "returns"
-    title = "Sales returns"
+    title = "Returns"
     description = "To return goods, open the invoice they were sold on."
     row_opens_detail = True
     create_allowed = False
