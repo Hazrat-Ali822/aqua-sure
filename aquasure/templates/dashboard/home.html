@@ -1,37 +1,155 @@
 {% extends "app/shell.html" %}
 
-{% block title %}Dashboard{% endblock %}
+{% block title %}Home{% endblock %}
 
 {% block content %}
 <div class="page-header">
   <div>
-    <h1>Welcome, {{ user.first_name|default:user.get_username }}</h1>
+    <h1>Home</h1>
     <p>{% now "l, j F Y" %}</p>
   </div>
 </div>
 
-{% if tiles %}
-<div class="tile-grid">
-  {% for tile in tiles %}
-  <a class="tile" href="{% url tile.url_name %}">
-    <span class="tile-value">{{ tile.value }}</span>
-    <span class="tile-label">{{ tile.label }}</span>
-  </a>
-  {% endfor %}
-</div>
+{% if not has_anything %}
+<p class="empty-state">Your account has no work areas yet. Ask the owner to give you access.</p>
 {% endif %}
 
-<section class="panel" aria-labelledby="access-title">
-  <h2 id="access-title">Your access</h2>
-  {% if roles %}
-  <p>You can use the modules assigned to these roles:</p>
-  <ul class="chip-list">
-    {% for role in roles %}<li class="chip">{{ role }}</li>{% endfor %}
+{% if quick_actions %}
+<section class="dash-section" aria-labelledby="quick-title">
+  <h2 id="quick-title">Quick actions</h2>
+  <ul class="quick-actions">
+    {% for label, url_name in quick_actions %}
+    <li><a class="quick-action" href="{% url url_name %}">{{ label }}</a></li>
+    {% endfor %}
   </ul>
-  {% elif user.is_superuser %}
-  <p>You are a system administrator with full access.</p>
+</section>
+{% endif %}
+
+{% for period in periods %}
+<section class="dash-section" aria-labelledby="period-{{ forloop.counter }}-title">
+  <h2 id="period-{{ forloop.counter }}-title">{{ period.label }}</h2>
+  <div class="dash-grid">
+    {% if period.stock_received %}
+    <article class="dash-card">
+      <h3><a href="{% url 'purchases:receipt_list' %}">Stock received</a></h3>
+      {% if period.stock_received.count %}
+      <p class="dash-figure">{{ period.stock_received.count }} {{ period.stock_received.count|pluralize:"delivery,deliveries" }}</p>
+      <ul class="dash-lines">
+        {% for line in period.stock_received.lines %}
+        <li><span>{{ line.name }}</span><span>{{ line.quantity|floatformat:"-3g" }} {{ line.unit }}</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="dash-empty">Nothing yet</p>
+      {% endif %}
+    </article>
+    {% endif %}
+
+    {% if period.made is not None %}
+    <article class="dash-card">
+      <h3><a href="{% url 'reports:production' %}">Bottles made</a></h3>
+      {% if period.made or period.used %}
+      <ul class="dash-lines">
+        {% for line in period.made %}
+        <li>
+          <span>{{ line.name }}</span>
+          <span>
+            {{ line.made|floatformat:"-3g" }} made of {{ line.planned|floatformat:"-3g" }} planned{% if line.rejected %}, {{ line.rejected|floatformat:"-3g" }} rejected{% endif %}
+            {% if line.shortfall %}<strong class="dash-warning">{{ line.shortfall|floatformat:"-3g" }} fewer than planned</strong>{% endif %}
+          </span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% if period.used %}
+      <h4>Material used</h4>
+      <ul class="dash-lines">
+        {% for line in period.used %}
+        <li>
+          <span>{{ line.name }}</span>
+          <span>
+            {{ line.used|floatformat:"-3g" }} {{ line.unit }} used of {{ line.planned|floatformat:"-3g" }} planned
+            {% if line.overused %}<strong class="dash-warning">used more than planned</strong>{% endif %}
+          </span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      {% else %}
+      <p class="dash-empty">Nothing yet</p>
+      {% endif %}
+    </article>
+    {% endif %}
+
+    {% if period.sales %}
+    <article class="dash-card">
+      <h3><a href="{% url 'reports:sales' %}">Sales</a></h3>
+      {% if period.sales.lines %}
+      <p class="dash-figure">PKR {{ period.sales.amount|floatformat:"2g" }}</p>
+      <ul class="dash-lines">
+        {% for line in period.sales.lines %}
+        <li><span>{{ line.name }}</span><span>{{ line.quantity|floatformat:"-3g" }} {{ line.unit }}</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="dash-empty">Nothing yet</p>
+      {% endif %}
+    </article>
+    {% endif %}
+
+    {% if period.money_received is not None %}
+    <article class="dash-card">
+      <h3><a href="{% url 'payments:payment_list' %}">Money received</a></h3>
+      {% if period.money_received %}
+      <p class="dash-figure">PKR {{ period.money_received|floatformat:"2g" }}</p>
+      {% else %}
+      <p class="dash-empty">Nothing yet</p>
+      {% endif %}
+    </article>
+    {% endif %}
+  </div>
+</section>
+{% endfor %}
+
+{% if money_to_collect is not None %}
+<section class="dash-section" aria-labelledby="collect-title">
+  <h2 id="collect-title">Money to collect</h2>
+  <article class="dash-card">
+    <p class="dash-label">Owed by customers, all time. <a href="{% url 'reports:receivables' %}">See who owes</a></p>
+    <p class="dash-figure">PKR {{ money_to_collect|floatformat:"2g" }}</p>
+  </article>
+</section>
+{% endif %}
+
+{% if stock is not None %}
+<section class="dash-section" aria-labelledby="stock-title">
+  <h2 id="stock-title">Stock in godown</h2>
+  {% if stock %}
+  <ul class="dash-lines dash-card">
+    {% for line in stock %}
+    <li>
+      <span>{{ line.name }}</span>
+      <span>
+        {{ line.quantity|floatformat:"-3g" }} {{ line.unit }}
+        {% if line.below_minimum %}<strong class="dash-warning">Below minimum</strong>{% endif %}
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+  <p><a href="{% url 'inventory:balance_list' %}">See all stock</a></p>
   {% else %}
-  <p>No role is assigned to your account yet. Ask an administrator to assign one.</p>
+  <p class="dash-empty">Nothing yet</p>
   {% endif %}
 </section>
+{% endif %}
+
+{% if attention %}
+<section class="dash-section" aria-labelledby="attention-title">
+  <h2 id="attention-title">Needs attention</h2>
+  <ul class="dash-lines dash-card">
+    {% for label, count, url_name in attention %}
+    <li><a href="{% url url_name %}">{{ label }}</a><strong>{{ count }}</strong></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
 {% endblock %}

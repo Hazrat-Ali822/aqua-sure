@@ -17,11 +17,16 @@ from apps.inventory.models import AdjustmentReason
 from apps.inventory.services import StockLine, post_adjustment
 from apps.payments.models import PaymentMethod
 from apps.payments.services import PaymentInput
+from apps.production.models import Recipe, RecipeItem
+from apps.production.services import approve_recipe, assign_recipe_version, complete_batch, plan_batch
+from apps.purchases.models import PurchaseOrder, PurchaseOrderItem
+from apps.purchases.services import ReceiptLine, approve_purchase, assign_purchase_number, receive_goods
 from apps.sales.services import InvoiceLine, post_counter_sale
 
 D = Decimal
 TODAY = timezone.localdate()
 PAGES = (
+    ("dashboard:home", {}),
     ("inventory:balance_list", {}),
     ("inventory:movement_list", {}),
     ("sales:invoice_list", {}),
@@ -71,6 +76,64 @@ class QueryCountTests(TestCase):
                 submission_key=uuid.uuid4(),
             )
 
+    def add_production(self, count: int) -> None:
+        """Each round adds a new raw material (received, in stock), a recipe and a completed batch
+        that used more of the material than planned."""
+        supplier = getattr(self, "supplier", None) or factories.supplier()
+        self.supplier = supplier
+        for _ in range(count):
+            n = self.produced = getattr(self, "produced", 0) + 1
+            material = factories.material(f"RM-{n}", f"Material {n}")
+            variant = factories.variant(f"PV-{n}", D(100 + n))
+            purchase = PurchaseOrder(
+                supplier=supplier, warehouse=self.main, order_date=TODAY, created_by=self.admin
+            )
+            assign_purchase_number(purchase)
+            purchase.save()
+            line = PurchaseOrderItem(
+                purchase=purchase, raw_material=material, ordered_qty=D("500"), unit_price=D("2.50")
+            )
+            line.calculate()
+            line.save()
+            purchase.recalculate_totals()
+            purchase.save()
+            approve_purchase(purchase, user=self.admin)
+            receive_goods(
+                purchase,
+                lines=[ReceiptLine(line, D("490"), D("10"))],
+                warehouse=self.main,
+                received_date=TODAY,
+                user=self.admin,
+                submission_key=uuid.uuid4(),
+            )
+            recipe = Recipe(
+                product_variant=variant,
+                recipe_code=f"std-{n}",
+                output_qty=D("100"),
+                effective_from=TODAY.replace(year=2020),
+            )
+            assign_recipe_version(recipe)
+            recipe.save()
+            RecipeItem.objects.create(recipe=recipe, raw_material=material, quantity_required=D("100"))
+            approve_recipe(recipe, user=self.admin)
+            batch = plan_batch(
+                product_variant=variant,
+                warehouse=self.main,
+                production_date=TODAY,
+                planned_qty=D("100"),
+                user=self.admin,
+            )
+            complete_batch(
+                batch,
+                actual_qty=D("100"),
+                accepted_qty=D("98"),
+                rejected_qty=D("2"),
+                consumption={material.pk: D("110")},
+                checks=[],
+                user=self.admin,
+                completion_key=uuid.uuid4(),
+            )
+
     def counts(self) -> dict:
         self.client.force_login(self.admin)
         result = {}
@@ -83,8 +146,10 @@ class QueryCountTests(TestCase):
 
     def test_queries_do_not_grow_with_rows(self):
         self.add_sales(2)
+        self.add_production(2)
         few = self.counts()
         self.add_sales(5)
+        self.add_production(5)
         many = self.counts()
         for page, count in few.items():
             with self.subTest(page=page):

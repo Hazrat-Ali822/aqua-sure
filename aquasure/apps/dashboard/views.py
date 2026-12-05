@@ -1,41 +1,84 @@
-from datetime import timedelta
-
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.utils import timezone
 from django.views.generic import TemplateView
 
-from apps.audit.models import AuditEvent
-from apps.website.models import Enquiry
+from apps.reports.queries import total_receivable
+
+from . import metrics
+
+# Label, URL name and the permission needed to add the record.
+QUICK_ACTIONS = (
+    ("Receive stock", "purchases:purchase_list", "purchases.add_purchasereceipt"),
+    ("Plan bottles to make", "production:batch_create", "production.add_productionbatch"),
+    ("New sale", "sales:invoice_create", "sales.add_salesinvoice"),
+    ("Money received", "payments:payment_create", "payments.add_customerpayment"),
+    ("New expense", "expenses:expense_create", "expenses.add_expense"),
+)
+
+PERIODS = (("Today", "today"), ("This month", "month"))
 
 
 class DashboardView(LoginRequiredMixin, TemplateView):
-    """Landing page after sign-in. Each tile appears only when the user holds its permission."""
+    """Landing page after sign-in: what the business did, in plain words.
+
+    A figure is computed and shown only when the user holds the permission that guards it.
+    """
 
     template_name = "dashboard/home.html"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         user = self.request.user
-        tiles = []
-        if user.has_perm("website.view_enquiry"):
-            tiles.append(
-                {
-                    "label": "New website enquiries",
-                    "value": Enquiry.objects.filter(status=Enquiry.Status.NEW).count(),
-                    "url_name": "website_staff:enquiry_list",
-                }
-            )
-        if user.has_perm("audit.view_auditevent"):
-            since = timezone.now() - timedelta(hours=24)
-            tiles.append(
-                {
-                    "label": "Failed sign-ins, last 24 hours",
-                    "value": AuditEvent.objects.filter(
-                        action=AuditEvent.Action.LOGIN_FAILED, occurred_at__gte=since
-                    ).count(),
-                    "url_name": "audit:event_list",
-                }
-            )
-        context["tiles"] = tiles
-        context["roles"] = list(user.groups.values_list("name", flat=True))
+        today = timezone.localdate()
+        ranges = metrics.period_ranges(today)
+
+        can_see_receipts = user.has_perm("purchases.view_purchasereceipt")
+        can_see_production = user.has_perm("reports.view_production_report")
+        can_see_sales = user.has_perm("reports.view_sales_report")
+        can_see_payments = user.has_perm("payments.view_customerpayment") and can_see_sales
+        can_see_receivables = user.has_perm("reports.view_receivables_report")
+        can_see_stock = user.has_perm("inventory.view_stockbalance")
+
+        money_to_collect = total_receivable() if can_see_receivables else None
+        periods = []
+        for label, key in PERIODS:
+            start, end = ranges[key]
+            period = {
+                "label": label,
+                "stock_received": None,
+                "made": None,
+                "used": None,
+                "sales": None,
+                "money_received": None,
+            }
+            if can_see_receipts:
+                count, lines = metrics.stock_received(start, end)
+                period["stock_received"] = {"count": count, "lines": lines}
+            if can_see_production:
+                period["made"] = metrics.bottles_made(start, end)
+                period["used"] = metrics.material_used(start, end)
+            if can_see_sales:
+                amount, lines = metrics.sales(start, end)
+                period["sales"] = {"amount": amount, "lines": lines}
+            if can_see_payments:
+                period["money_received"] = metrics.money_received(start, end)
+            if any(value is not None for key_, value in period.items() if key_ != "label"):
+                periods.append(period)
+
+        quick_actions = [(label, url_name) for label, url_name, perm in QUICK_ACTIONS if user.has_perm(perm)]
+        stock = metrics.stock_in_godown() if can_see_stock else None
+        attention = metrics.needs_attention(user, today)
+
+        context.update(
+            {
+                "quick_actions": quick_actions,
+                "periods": periods,
+                "money_to_collect": money_to_collect,
+                "stock": stock,
+                "attention": attention,
+                "has_anything": bool(
+                    quick_actions or periods or money_to_collect is not None or stock is not None or attention
+                ),
+            }
+        )
         return context
