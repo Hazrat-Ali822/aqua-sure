@@ -403,3 +403,11 @@ Every control account still reconciled. Measured on SQLite with the test client:
 - Walked the whole workflow in the browser on a fresh database: setup, order and receipt, capacity warning, plan and completion with a shortfall reason, sale with part payment, later payment, expense with approval, salesman route (sign-in, load, accept, delivery, check-in with a short bottle, cash settlement), supplier payment. Every figure on Home, Profit and production, Customer balances and Money we owe matched the hand calculation; `check_ledger` reported all accounts reconcile.
 - Wrote `AQUA_SURE_Test_Guide.pdf` (built by `source/build_test_guide.py`): commands for a separate test database on port 8001, every form with the values to enter, and the figures each screen should show.
 - Wording issues found (no effect on figures), listed in the guide's last section: "Add ..." headings on setup forms, "Record payment" / "Payment ... recorded", "drop" in route messages, "Posted" statuses, three-decimal planned material on Home, and a salesman's Home saying "no work areas".
+
+## 2026-12-06 — Wording pass from the test walk-through
+
+- Setup lists and forms say "New ..." instead of "Add ..."; the shared CRUD view has a `record_name` for plain names in headings and messages (godown, order to supplier).
+- Godown form: "Godown type", "Default godown". Money received starts on a "Money received" screen, saves with "Save money received" and says "Money received and saved (RCT-...)". Supplier payments say "Save payment", "Payment to supplier saved (SP-...)" and status "Paid"; stock received status "Received". Route messages say "deliveries" / "Delivery saved (DL-...)".
+- Home shows material and bottle figures without trailing zeros (one decimal at most) and offers a "Salesman loads" button to anyone who can see loads, so a salesman's Home is no longer empty.
+- Test guide (`AQUA_SURE_Test_Guide.pdf`, v1.1) and `docs/plain-wording.md` updated to the new words.
+- Checks: full suite 461 tests OK (5 PostgreSQL-only skipped); ruff clean; `makemigrations --check` clean. Browser check on the local database: godown list and form, Money received screen, Home buttons and material figures; no console errors.

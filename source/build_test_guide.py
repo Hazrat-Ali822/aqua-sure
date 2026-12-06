@@ -22,7 +22,7 @@ d.title_page(
     "Step-by-step data entry to test the whole system on your own computer",
     [
         ("Document", "Test guide"),
-        ("Version", "1.0 | 6 December 2026"),
+        ("Version", "1.1 | 6 December 2026"),
         ("Database", "A fresh local SQLite test database"),
         ("Time needed", "About 60 to 90 minutes"),
     ],
@@ -108,11 +108,11 @@ d.h2("A1. Main godown: Setup > Godowns > New godown")
 d.table(FIELD, [
     ["Code", "MAIN"],
     ["Name", "Main godown"],
-    ["Warehouse type", "Main warehouse"],
-    ["Default warehouse", "Ticked"],
+    ["Godown type", "Main warehouse"],
+    ["Default godown", "Ticked"],
 ], W2)
 
-d.h2("A2. Units: Setup > Products > Units > Add unit (twice)")
+d.h2("A2. Units: Setup > Products > Units > New unit (twice)")
 d.table(["Field", "First unit", "Second unit"], [
     ["Name", "Piece", "Litre"],
     ["Symbol", "pc", "L"],
@@ -120,10 +120,10 @@ d.table(["Field", "First unit", "Second unit"], [
     ["Decimal places", "0", "3"],
 ], [0.38, 0.31, 0.31])
 
-d.h2("A3. Bottle type for returnable bottles: Setup > Products > Container types > Add container type")
+d.h2("A3. Bottle type for returnable bottles: Setup > Products > Container types > New container type")
 d.table(FIELD, [["Code", "BTL-19"], ["Name", "19 L bottle"]], W2)
 
-d.h2("A4. Product: Setup > Products > Add product")
+d.h2("A4. Product: Setup > Products > New product")
 d.p("The product has sizes (variants). Fill the first size row on this screen and save.")
 d.table(FIELD, [
     ["Product code", "WATER"],
@@ -144,7 +144,7 @@ d.table(FIELD, [
     ["Returnable container", "Not ticked"],
 ], W2)
 
-d.h2("A5. Prices: Setup > Prices > Add product price (twice)")
+d.h2("A5. Prices: Setup > Prices > New product price (twice)")
 d.table(["Field", "First price", "Second price"], [
     ["Product variant", "AQUA SURE Water 19 L (AS-19L)", "AQUA SURE Water 1.5 L (AS-1500)"],
     ["Price type", "Retail", "Retail"],
@@ -152,7 +152,7 @@ d.table(["Field", "First price", "Second price"], [
     ["Effective from", "The first day of this month", "The first day of this month"],
 ], [0.3, 0.35, 0.35])
 
-d.h2("A6. Raw materials: Setup > Raw materials > Add raw material (four times)")
+d.h2("A6. Raw materials: Setup > Raw materials > New raw material (four times)")
 d.table(["Material code", "Name", "Unit", "Minimum stock"], [
     ["PRE-19", "Preform 19 L", "Piece (pc)", "50"],
     ["CAP-55", "Cap 55 mm", "Piece (pc)", "100"],
@@ -162,15 +162,15 @@ d.table(["Material code", "Name", "Unit", "Minimum stock"], [
 
 d.h2("A7. People: Setup > Employees, Suppliers, Customers")
 d.table(["Screen", "Fields"], [
-    ["Employees > Add employee", "Employee code EMP-01; Full name Imran Ali; Designation Production supervisor"],
-    ["Suppliers > Add supplier", "Supplier code NOOR; Name Al-Noor Packaging; Phone 0300 0000000; "
+    ["Employees > New employee", "Employee code EMP-01; Full name Imran Ali; Designation Production supervisor"],
+    ["Suppliers > New supplier", "Supplier code NOOR; Name Al-Noor Packaging; Phone 0300 0000000; "
      "Payment terms (days) 15"],
-    ["Customers > Add customer", "Customer code MADINA; Name Madina General Store; Customer type Retailer; "
+    ["Customers > New customer", "Customer code MADINA; Name Madina General Store; Customer type Retailer; "
      "Price list Retail; Credit limit (PKR) 50000; Payment terms (days) 7; Address row: Label Shop, "
      "Address Main Bazaar, Shop 12, City Lahore"],
 ], [0.3, 0.7])
 
-d.h2("A8. Recipe: Making > Recipes > Add recipe, then Approve")
+d.h2("A8. Recipe: Making > Recipes > New recipe, then Approve")
 d.p("The recipe says how much material 100 bottles need. Wastage is the extra allowed for breakage.")
 d.table(FIELD, [
     ["Product variant", "AQUA SURE Water 19 L (AS-19L)"],
@@ -197,7 +197,7 @@ d.table(FIELD, [
     ["Material row 1", "Preform 19 L; Quantity 500; Price per unit (PKR) 95"],
     ["Material row 2", "Cap 55 mm; Quantity 500; Price per unit (PKR) 6"],
 ], W2)
-d.p("Press Save. On the order page press Approve.")
+d.p("The page is headed New order to supplier. Press Save. On the order page press Approve.")
 d.table(CHECK, [
     ["Order page after saving", "PO-000001, status Draft, Total PKR 50,500.00"],
     ["After Approve", "Message \"Purchase order PO-000001 approved.\" and a Receive stock button."],
@@ -212,7 +212,7 @@ d.table(["Material", "Good quantity", "Rejected quantity"], [
 d.p("Press Save stock received.")
 d.table(CHECK, [
     ["Message", "Stock received and added to the godown (GRN-000001)."],
-    ["Stock received page", "Good 490 and 500; Rejected 10; Cost each PKR 95.00 and PKR 6.00"],
+    ["Stock received page", "Status Received; Good 490 and 500; Rejected 10; Cost each PKR 95.00 and PKR 6.00"],
     ["Stock > Stock in godown", "Preform 19 L 490, Cap 55 mm 500"],
     ["Home > Today > Stock received", "1 delivery: Cap 55 mm 500 pc, Preform 19 L 490 pc"],
 ], W2)
@@ -284,20 +284,20 @@ d.table(CHECK, [
 ], W2)
 
 d.h2("D2. Money received later: Selling > Money received > New money received")
-d.p("Choose the customer Madina General Store and press Continue. Then fill:")
+d.p("The screen is headed Money received. Choose the customer Madina General Store and press Continue. Then fill:")
 d.table(FIELD, [
     ["Amount (PKR)", "5000"],
     ["Paid by", "Cash"],
     ["Put towards bill SI-000001", "5000"],
 ], W2)
 d.table(CHECK, [
-    ["Message", "Payment RCT-000002 recorded."],
+    ["Message", "Money received and saved (RCT-000002)."],
     ["Selling > Customer balances", "Madina General Store balance PKR 3,000.00"],
 ], W2)
 
 # ---------------------------------------------------------------- Expense
 d.h1("7. Part E: Record an expense")
-d.h2("E1. Expense type (once): Expenses and salary > Expenses > Expense categories > Add")
+d.h2("E1. Expense type (once): Expenses and salary > Expenses > Expense categories > New expense category")
 d.table(FIELD, [
     ["Code", "POWER"],
     ["Name", "Electricity bill"],
@@ -354,10 +354,10 @@ d.p("A salesman takes bottles on a vehicle, delivers to customers, brings back w
 
 d.h2("G1. Vehicle and its stock place")
 d.table(["Screen", "Fields"], [
-    ["Setup > Vehicles > Add vehicle", "Registration number LEB-1234; Vehicle type Pickup"],
-    ["Setup > Godowns > New godown", "Code VAN-1; Name Pickup LEB-1234; Warehouse type Vehicle stock; "
-     "Vehicle LEB-1234 (Pickup); Default warehouse NOT ticked"],
-    ["Setup > Employees > Add employee", "Employee code EMP-02; Full name Bilal Ahmed; Designation Salesman"],
+    ["Setup > Vehicles > New vehicle", "Registration number LEB-1234; Vehicle type Pickup"],
+    ["Setup > Godowns > New godown", "Code VAN-1; Name Pickup LEB-1234; Godown type Vehicle stock; "
+     "Vehicle LEB-1234 (Pickup); Default godown NOT ticked"],
+    ["Setup > Employees > New employee", "Employee code EMP-02; Full name Bilal Ahmed; Designation Salesman"],
 ], [0.32, 0.68])
 
 d.h2("G2. Sign-in for the salesman: Other > Users and settings")
@@ -369,7 +369,7 @@ d.bullets([
     "Back in the app: Setup > Employees > Bilal Ahmed > Edit; Sign-in account: bilal; Save.",
 ])
 
-d.h2("G3. Load the vehicle (as owner): Delivery > Salesman loads > Add salesman load")
+d.h2("G3. Load the vehicle (as owner): Delivery > Salesman loads > New salesman load")
 d.table(FIELD, [
     ["Salesman", "Bilal Ahmed (EMP-02)"],
     ["Vehicle", "Pickup LEB-1234 (VAN-1)"],
@@ -381,8 +381,8 @@ d.table(CHECK, [["Load page", "LD-000001, status Issued, awaiting salesman"]], W
 
 d.h2("G4. Accept and deliver (as the salesman)")
 d.bullets([
-    "Sign out. Sign in as bilal. The menu shows Sales, Money received, Customer balances, Salesman loads, "
-    "Deliveries, Commission, Products, Prices and Customers.",
+    "Sign out. Sign in as bilal. Home shows a Salesman loads button, and the menu shows Sales, Money received, "
+    "Customer balances, Salesman loads, Deliveries, Commission, Products, Prices and Customers.",
     "Open Delivery > Salesman loads > LD-000001 and press Accept load and start route.",
     "Press Record delivery and fill the form below, then press Post delivery.",
 ])
@@ -395,8 +395,8 @@ d.table(FIELD, [
     ["Empties collected: 19 L bottle", "10"],
 ], W2)
 d.table(CHECK, [
-    ["Load page after accepting", "Status On route"],
-    ["Delivery page", "DL-000001 (Madina General Store) Delivered"],
+    ["Load page after accepting", "Message \"Load LD-000001 accepted. You can now record deliveries.\" Status On route"],
+    ["Delivery page", "Message \"Delivery saved (DL-000001).\" DL-000001 (Madina General Store) Delivered"],
 ], W2)
 
 d.h2("G5. Check in what came back (as owner)")
@@ -427,7 +427,7 @@ d.table(CHECK, [
 
 # ---------------------------------------------------------------- Pay supplier
 d.h1("10. Part H: Pay the supplier")
-d.p("Buying > Payments to suppliers > Pay supplier.")
+d.p("Buying > Payments to suppliers > Pay supplier. Fill the form and press Save payment.")
 d.table(FIELD, [
     ["Supplier", "Al-Noor Packaging (NOOR)"],
     ["Amount (PKR)", "30000"],
@@ -435,7 +435,7 @@ d.table(FIELD, [
     ["Cheque or transaction ID", "TRX-445566"],
 ], W2)
 d.table(CHECK, [
-    ["Message", "Supplier payment SP-000001 recorded."],
+    ["Message", "Payment to supplier saved (SP-000001)."],
     ["Reports > Money we owe", "Al-Noor Packaging PKR 19,550.00 (stock received 49,550 - paid 30,000)"],
 ], W2)
 
@@ -467,19 +467,11 @@ d.table(["Where", "Expected figure"], [
 ], [0.38, 0.62])
 
 # ---------------------------------------------------------------- Known issues
-d.h1("13. Known wording issues found during testing")
-d.p("These do not change any figure, but some screens still use older words. They are listed for a later "
-    "clean-up.")
+d.h1("13. Words still to clean up")
+d.p("These do not change any figure. They are left for a later pass.")
 d.bullets([
-    "Setup screens use \"Add ...\" headings and \"warehouse\" in some places (for example \"Add warehouse\", "
-    "\"Warehouse type\", \"Default warehouse\").",
-    "The order screen heading says \"Add purchase order\" while the menu says Orders to suppliers.",
-    "Money received starts on a screen headed \"Record payment\" and ends with \"Payment RCT-... recorded.\"",
-    "Route screens still say \"drop\" in some messages (\"You can now record drops.\", \"Drop DL-... "
-    "posted.\").",
-    "Several pages show the status \"Posted\".",
-    "On Home, planned material can show three decimals (for example 489.600 planned).",
-    "A salesman's Home page says \"Your account has no work areas yet\" even though the menu shows his loads.",
+    "Choice lists still say \"Main warehouse\", \"Vehicle stock\" and \"Damaged stock\" for the godown type.",
+    "Accountant screens (journals, returns) still show the status \"Posted\".",
 ])
 
 d.build()
