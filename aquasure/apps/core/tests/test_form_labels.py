@@ -204,3 +204,72 @@ class SellingFormLabelTests(PlainLabelTestCase):
                 "remarks": "Notes",
             },
         )
+
+
+class PlainPageWordingTests(PlainLabelTestCase):
+    """Headings, statuses and messages found in the workflow walk-through use plain words."""
+
+    def test_new_record_pages_say_new_and_godown(self):
+        response = self.page("inventory:warehouse_create")
+        self.assertContains(response, "<h1>New godown</h1>", html=True)
+        self.assertContainsAll(response, "Godown type", "Default godown")
+        self.assertNotContains(response, "Add warehouse")
+        response = self.page("purchases:purchase_create")
+        self.assertContains(response, "<h1>New order to supplier</h1>", html=True)
+        self.assertContains(self.page("catalog:unit_create"), "<h1>New unit</h1>", html=True)
+        self.assertContains(self.page("catalog:unit_list"), ">New unit</a>")
+
+    def test_saving_a_godown_uses_the_plain_name(self):
+        response = self.client.post(
+            reverse("inventory:warehouse_create"),
+            {"code": "SIDE", "name": "Side godown", "warehouse_type": "main", "address": "", "active": "on"},
+            follow=True,
+        )
+        self.assertContains(response, "Godown “Side godown (SIDE)” added.")
+
+    def test_money_received_screens_and_messages(self):
+        customer = factories.customer("C-9", "Corner Shop")
+        response = self.page("payments:payment_create")
+        self.assertContains(response, "<h1>Money received</h1>", html=True)
+        self.assertNotContains(response, "Record payment")
+        response = self.client.get(reverse("payments:payment_create") + f"?customer={customer.pk}")
+        self.assertContains(response, "Save money received")
+        response = self.client.post(
+            reverse("payments:payment_create") + f"?customer={customer.pk}",
+            {
+                "payment_date": TODAY.isoformat(),
+                "amount": "500",
+                "method": "cash",
+                "reference": "",
+                "notes": "",
+                "submission_key": str(uuid.uuid4()),
+            },
+            follow=True,
+        )
+        self.assertContains(response, "Money received and saved (RCT-")
+        self.assertNotContains(response, "recorded.")
+
+    def test_supplier_payment_and_receipt_statuses(self):
+        from apps.accounting.models import Account
+
+        supplier = factories.supplier("S-9", "Packaging House")
+        bank = Account.objects.filter(is_cash=True).order_by("code").first()
+        response = self.page("payments:supplier_payment_create")
+        self.assertContains(response, "Save payment")
+        self.assertNotContains(response, "Record payment")
+        response = self.client.post(
+            reverse("payments:supplier_payment_create"),
+            {
+                "supplier": supplier.pk,
+                "payment_date": TODAY.isoformat(),
+                "amount": "1000",
+                "paid_from": bank.pk,
+                "reference": "",
+                "notes": "",
+                "submission_key": str(uuid.uuid4()),
+            },
+            follow=True,
+        )
+        self.assertContains(response, "Payment to supplier saved (SP-")
+        self.assertContains(response, '<span class="status status-ok">Paid</span>', html=True)
+        self.assertNotContains(response, ">Posted<")

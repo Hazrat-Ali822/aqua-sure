@@ -19,6 +19,7 @@ class WarehouseViewMixin:
     url_namespace = "inventory"
     url_prefix = "warehouse"
     nav_key = "warehouses"
+    record_name = "godown"
 
 
 class WarehouseListView(WarehouseViewMixin, RecordListView):

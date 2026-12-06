@@ -261,3 +261,24 @@ class RouteViewTests(TestCase):
         self.assertRedirects(self.client.post(check_url, counts), detail_url)
         self.assertRedirects(self.client.post(check_url, counts), detail_url)
         self.assertEqual(StockBalance.objects.get(warehouse=self.main).quantity_on_hand, D("99"))
+
+    # Route messages use "delivery", and a salesman's Home leads to his loads.
+
+    def test_accept_and_delivery_messages_say_delivery(self):
+        load = self.create_load()
+        self.issue(load)
+        self.login(self.salesman_user)
+        response = self.client.post(reverse("route_sales:load_accept", args=[load.pk]), follow=True)
+        self.assertContains(response, f"Load {load.load_number} accepted. You can now record deliveries.")
+        response = self.client.post(
+            reverse("route_sales:drop_create", args=[load.pk]), self.drop_data(), follow=True
+        )
+        drop = load.drops.get()
+        self.assertContains(response, f"Delivery saved ({drop.delivery_number}).")
+        self.assertNotContains(response, "posted.")
+
+    def test_salesman_home_offers_his_loads(self):
+        self.login(self.salesman_user)
+        response = self.client.get(reverse("dashboard:home"))
+        self.assertContains(response, f'href="{reverse("route_sales:load_list")}">Salesman loads</a>')
+        self.assertNotContains(response, "Your account has no work areas yet")

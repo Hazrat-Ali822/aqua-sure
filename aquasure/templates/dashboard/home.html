@@ -54,8 +54,8 @@
         <li>
           <span>{{ line.name }}</span>
           <span>
-            {{ line.made|floatformat:"-3g" }} made of {{ line.planned|floatformat:"-3g" }} planned{% if line.rejected %}, {{ line.rejected|floatformat:"-3g" }} rejected{% endif %}
-            {% if line.shortfall %}<strong class="dash-warning">{{ line.shortfall|floatformat:"-3g" }} fewer than planned</strong>{% endif %}
+            {{ line.made|floatformat:"-1g" }} made of {{ line.planned|floatformat:"-1g" }} planned{% if line.rejected %}, {{ line.rejected|floatformat:"-1g" }} rejected{% endif %}
+            {% if line.shortfall %}<strong class="dash-warning">{{ line.shortfall|floatformat:"-1g" }} fewer than planned</strong>{% endif %}
           </span>
         </li>
         {% endfor %}
@@ -67,7 +67,7 @@
         <li>
           <span>{{ line.name }}</span>
           <span>
-            {{ line.used|floatformat:"-3g" }} {{ line.unit }} used of {{ line.planned|floatformat:"-3g" }} planned
+            {{ line.used|floatformat:"-1g" }} {{ line.unit }} used of {{ line.planned|floatformat:"-1g" }} planned
             {% if line.overused %}<strong class="dash-warning">used more than planned</strong>{% endif %}
           </span>
         </li>

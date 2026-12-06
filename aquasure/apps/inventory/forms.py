@@ -19,6 +19,7 @@ class WarehouseForm(MasterDataForm):
             "is_default",
             "active",
         ]
+        labels = {"warehouse_type": "Godown type", "is_default": "Default godown"}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

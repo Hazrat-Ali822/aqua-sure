@@ -206,7 +206,7 @@ class RecordListView(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMixi
                 "rows": rows,
                 "has_links": has_links,
                 "can_add": can_add,
-                "add_label": self.add_label or f"Add {self.model._meta.verbose_name}",
+                "add_label": self.add_label or f"New {self.model._meta.verbose_name}",
                 "create_url": reverse(self.url_name("create")) if can_add else "",
                 "query": self.search_query(),
                 "has_search": bool(self.search_fields),
@@ -251,9 +251,14 @@ class RecordFormMixin(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMix
     formset_hint = ""
     permission_action = ""
     audit_action = ""
+    # The plain name shown in headings and messages ("godown"); defaults to the model's name.
+    record_name = ""
 
     def get_permission_required(self):
         return (self.permission_name(self.permission_action),)
+
+    def plain_name(self) -> str:
+        return self.record_name or self.model._meta.verbose_name
 
     def get_formset(self):
         if self.formset_class is None:
@@ -359,7 +364,7 @@ class RecordFormMixin(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMix
             form.add_error(None, CONFLICT_MESSAGE)
             return self.render_invalid(form, formset)
         verb = "added" if creating else "updated"
-        label = self.model._meta.verbose_name.capitalize()
+        label = self.plain_name().capitalize()
         messages.success(self.request, f"{label} “{self.object}” {verb}.")
         return HttpResponseRedirect(self.get_success_url())
 
@@ -369,7 +374,7 @@ class RecordCreateView(RecordFormMixin, CreateView):
     audit_action = AuditEvent.Action.RECORD_CREATED
 
     def heading(self) -> str:
-        return f"Add {self.model._meta.verbose_name}"
+        return f"New {self.plain_name()}"
 
 
 class RecordUpdateView(RecordFormMixin, UpdateView):
@@ -386,4 +391,4 @@ class RecordUpdateView(RecordFormMixin, UpdateView):
         return self.render_to_response(self.get_context_data())
 
     def heading(self) -> str:
-        return f"Edit {self.model._meta.verbose_name}: {self.object}"
+        return f"Edit {self.plain_name()}: {self.object}"

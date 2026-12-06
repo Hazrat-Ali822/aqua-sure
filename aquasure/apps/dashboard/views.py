@@ -14,6 +14,7 @@ QUICK_ACTIONS = (
     ("New sale", "sales:invoice_create", "sales.add_salesinvoice"),
     ("Money received", "payments:payment_create", "payments.add_customerpayment"),
     ("New expense", "expenses:expense_create", "expenses.add_expense"),
+    ("Salesman loads", "route_sales:load_list", "route_sales.view_salesmanload"),
 )
 
 PERIODS = (("Today", "today"), ("This month", "month"))

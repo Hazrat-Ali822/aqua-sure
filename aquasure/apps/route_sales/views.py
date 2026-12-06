@@ -368,7 +368,7 @@ class LoadActionView(VisibleLoadMixin, DocumentActionView):
 
 class AcceptLoadView(LoadActionView):
     permission_required = "route_sales.view_salesmanload"
-    success_message = "Load {document.load_number} accepted. You can now record drops."
+    success_message = "Load {document.load_number} accepted. You can now record deliveries."
 
     def perform(self, document, reason):
         return accept_load(document, user=self.request.user, request=self.request)
@@ -592,7 +592,7 @@ class DropFormView(LoadFormView):
             request=self.request,
         )
         self.drop = drop
-        return f"Drop {drop.delivery_number} posted."
+        return f"Delivery saved ({drop.delivery_number})."
 
     def success_redirect(self):
         return HttpResponseRedirect(reverse("route_sales:drop_detail", args=[self.drop.pk]))

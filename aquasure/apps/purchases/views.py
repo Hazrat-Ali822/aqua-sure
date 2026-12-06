@@ -83,6 +83,7 @@ class PurchaseListView(PurchaseViewMixin, RecordListView):
 
 
 class PurchaseFormMixin(PurchaseViewMixin):
+    record_name = "order to supplier"
     formset_class = PurchaseItemFormSet
     formset_title = "Items"
     formset_item_name = "item"
@@ -350,7 +351,7 @@ class ReceiptDetailView(DocumentDetailView):
     list_label = "Stock received"
 
     def status(self):
-        return "Posted", "ok"
+        return "Received", "ok"
 
     def document_fields(self):
         receipt = self.object

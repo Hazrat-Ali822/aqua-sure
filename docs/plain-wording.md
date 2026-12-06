@@ -149,3 +149,17 @@ Labels that were already plain stay as they are (for example "Paid by", "Receive
 | Order to supplier (detail) | Accepted (column) / Warehouse (receipts table) | Good / Godown |
 
 Unit prices and costs on these pages show 2 decimals with "PKR" (stored values keep 4). Under tables with a rounded "Cost each", a line says the total uses the exact cost. Counts read "1 bottle", "2 bottles".
+
+## Headings, buttons and messages (second pass)
+
+| Where | Old | New |
+| --- | --- | --- |
+| Every setup list and form | Add ... (button and page heading) / Edit warehouse | New ... / Edit godown |
+| Godown form | Add warehouse / Warehouse type / Default warehouse / Warehouse "…" added. | New godown / Godown type / Default godown / Godown "…" added. |
+| Order to supplier form | Add purchase order / Purchase order "…" added. | New order to supplier / Order to supplier "…" added. |
+| Money received | Record payment (first screen and buttons) / Payment RCT-... recorded. | Money received / Save money received / Money received and saved (RCT-...). |
+| Payments to suppliers | Record payment / Supplier payment SP-... recorded. / Posted | Save payment / Payment to supplier saved (SP-...). / Paid |
+| Stock received (status) | Posted | Received |
+| Route | You can now record drops. / Drop DL-... posted. | You can now record deliveries. / Delivery saved (DL-...). |
+| Home | 489.600 planned | 489.6 planned |
+| Home (salesman) | Your account has no work areas yet | A Salesman loads button |

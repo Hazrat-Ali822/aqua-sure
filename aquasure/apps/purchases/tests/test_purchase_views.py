@@ -189,6 +189,7 @@ class PurchaseScreenTests(TestCase):
         for old in (">Warehouse<", ">Accepted<", ">Unit cost<", "Accepted value"):
             self.assertNotContains(response, old)
         self.assertContains(response, "Cost each is rounded to 2 decimals; the value uses the exact cost.")
+        self.assertContains(response, '<span class="status status-ok">Received</span>', html=True)
 
     def test_over_receipt_shows_error(self):
         self.create_order()

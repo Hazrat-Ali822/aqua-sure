@@ -120,7 +120,7 @@ class PaymentCreateView(LoginRequiredMixin, PermissionRequiredMixin, TemplateVie
                 "intro": f"Balance now {money(customer_balance(customer))}.",
                 "back_url": reverse("payments:payment_list"),
                 "back_label": "Money received",
-                "submit_label": "Record payment",
+                "submit_label": "Save money received",
             },
             status=status,
         )
@@ -153,7 +153,7 @@ class PaymentCreateView(LoginRequiredMixin, PermissionRequiredMixin, TemplateVie
         except PaymentError as exc:
             form.add_error(None, str(exc))
             return self.render_form(form, customer, status=400)
-        messages.success(request, f"Payment {payment.payment_number} recorded.")
+        messages.success(request, f"Money received and saved ({payment.payment_number}).")
         return HttpResponseRedirect(reverse("payments:payment_detail", args=[payment.pk]))
 
 
@@ -453,7 +453,7 @@ class AccountDetailView(DocumentDetailView):
         if self.request.user.has_perm("payments.add_customerpayment"):
             return [
                 Action(
-                    "Record payment",
+                    "Money received",
                     f"{reverse('payments:payment_create')}?customer={self.object.pk}",
                     method="get",
                 )
@@ -504,7 +504,7 @@ class SupplierPaymentCreateView(LoginRequiredMixin, PermissionRequiredMixin, Tem
                 "than is owed leaves an advance with the supplier.",
                 "back_url": reverse("payments:supplier_payment_list"),
                 "back_label": "Payments to suppliers",
-                "submit_label": "Record payment",
+                "submit_label": "Save payment",
             },
             status=status,
         )
@@ -532,7 +532,7 @@ class SupplierPaymentCreateView(LoginRequiredMixin, PermissionRequiredMixin, Tem
         except PaymentError as exc:
             form.add_error(None, str(exc))
             return self.render_form(form, status=400)
-        messages.success(request, f"Supplier payment {payment.payment_number} recorded.")
+        messages.success(request, f"Payment to supplier saved ({payment.payment_number}).")
         return HttpResponseRedirect(reverse("payments:supplier_payment_detail", args=[payment.pk]))
 
 
@@ -543,7 +543,7 @@ class SupplierPaymentDetailView(DocumentDetailView):
     list_label = "Payments to suppliers"
 
     def status(self):
-        return "Posted", "ok"
+        return "Paid", "ok"
 
     def document_fields(self):
         payment = self.object

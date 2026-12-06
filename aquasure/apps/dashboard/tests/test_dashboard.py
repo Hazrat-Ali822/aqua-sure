@@ -64,9 +64,10 @@ class DashboardTests(TestCase):
             ("sales:invoice_create", "New sale"),
             ("payments:payment_create", "Money received"),
             ("expenses:expense_create", "New expense"),
+            ("route_sales:load_list", "Salesman loads"),
         ):
             self.assertContains(response, f'<a class="quick-action" href="{reverse(url_name)}">{label}</a>')
-        self.assertEqual(len(response.context["quick_actions"]), 5)
+        self.assertEqual(len(response.context["quick_actions"]), 6)
         self.assertEqual([period["label"] for period in response.context["periods"]], ["Today", "This month"])
 
     def test_empty_install_renders(self):
@@ -221,6 +222,12 @@ class DashboardFiguresTests(TestCase):
         self.make_batch(100, 95, 100)
         response = self.open_dashboard()
         self.assertContains(response, "5 fewer than planned")
+
+    def test_material_figures_drop_trailing_zeros(self):
+        self.make_batch("48.4", "48", "48")
+        response = self.open_dashboard()
+        self.assertContains(response, "used of 48.4 planned")
+        self.assertNotContains(response, "48.400")
 
     def test_overuse_warning_text(self):
         self.make_batch(100, 100, 120)
