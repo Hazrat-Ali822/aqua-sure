@@ -1,3 +1,4 @@
+import re
 from io import StringIO
 from unittest import mock
 
@@ -30,6 +31,22 @@ class SyncRolesTests(TestCase):
         for role, permissions in roles.ROLE_PERMISSIONS.items():
             with self.subTest(role=role):
                 self.assertEqual(self.group_permissions(role), set(permissions))
+
+    def test_no_role_lists_a_permission_twice(self):
+        # Permission bundles overlap (a "manage" bundle includes "view"), so a repeat is easy to make.
+        for role, permissions in roles.ROLE_PERMISSIONS.items():
+            with self.subTest(role=role):
+                self.assertEqual(len(permissions), len(set(permissions)))
+
+    def test_reported_permission_count_is_what_each_role_receives(self):
+        output = StringIO()
+        call_command("sync_roles", stdout=output)
+        line = re.compile(r"^(.+): (?:created|updated), (\d+) permission", re.MULTILINE)
+        reported = dict(line.findall(output.getvalue()))
+        self.assertEqual(set(reported), set(roles.ROLE_PERMISSIONS))
+        for role, count in reported.items():
+            with self.subTest(role=role):
+                self.assertEqual(int(count), Group.objects.get(name=role).permissions.count())
 
     def test_no_role_can_delete_records(self):
         for role, permissions in roles.ROLE_PERMISSIONS.items():

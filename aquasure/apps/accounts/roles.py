@@ -160,7 +160,7 @@ ALL_REPORTS = (
     *PAYROLL_REPORT,
 )
 
-ROLE_PERMISSIONS: dict[str, tuple[str, ...]] = {
+_ROLE_PERMISSION_LISTS: dict[str, tuple[str, ...]] = {
     OWNER_ADMIN: (
         "accounts.view_user",
         "accounts.add_user",
@@ -313,4 +313,11 @@ ROLE_PERMISSIONS: dict[str, tuple[str, ...]] = {
         *VIEW_ALL_COMMISSION,
         *ALL_REPORTS,
     ),
+}
+
+# The bundles above overlap (a "manage" bundle includes "view"), so a permission can be listed twice,
+# as the owner's "view all sales" and "manage sales orders" both do. Drop repeats and keep the order,
+# so the count that sync_roles prints is the number of permissions the role really gets.
+ROLE_PERMISSIONS: dict[str, tuple[str, ...]] = {
+    role: tuple(dict.fromkeys(names)) for role, names in _ROLE_PERMISSION_LISTS.items()
 }
