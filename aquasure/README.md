@@ -190,16 +190,19 @@ On the **Web** tab:
 
 ### 7. Update after a push
 
+The repository is private, so `git pull` asks for your GitHub username and a token, as in step 1. The server does not save the token; if the old one has expired, create a new read-only token first. Run the pull on its own and wait for it to finish. Pasted together with other commands, the lines after it are typed into the username and password prompts.
+
 ```bash
 cd ~/aqua-sure && git pull
-cd aquasure && workon aquasure
-pip install -r requirements.txt
-python manage.py migrate
-python manage.py sync_roles
-python manage.py collectstatic --noinput
 ```
 
-Then click **Reload** on the Web tab.
+When the pull has finished, run the rest as one line. It stops at the first step that fails:
+
+```bash
+cd ~/aqua-sure/aquasure && workon aquasure && pip install -r requirements.txt && python manage.py migrate && python manage.py sync_roles && python manage.py collectstatic --noinput && python manage.py check_ledger
+```
+
+`check_ledger` should end with "All accounts reconcile". Then click **Reload** on the Web tab.
 
 ### Notes
 
