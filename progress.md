@@ -459,3 +459,11 @@ Every control account still reconciled. Measured on SQLite with the test client:
 - Tests: `core/tests/test_back_links.py` (new); three older tests that looked for the breadcrumb markup now look for the top-bar link. Full suite 479 tests OK (5 PostgreSQL-only skipped); ruff clean.
 - Wrote `AQUA_SURE_Change_Report.pdf` (`source/build_change_report.py`; needs reportlab, which is in the system Python, not the project venv).
 - Not walked in the browser: the pages need a login the assistant cannot enter. The owner is checking them locally.
+
+## 2026-12-10 — Role permission count
+
+- `sync_roles` printed "152 permission(s)" for Owner / System Admin although the role gets 150. The owner's list in `apps/accounts/roles.py` named two permissions twice (`sales.view_salesorder` and `route_sales.view_salesmanload`), because "view all sales" and "manage sales orders and loads" both include them. The role itself was always right, since `group.permissions.set()` ignores repeats; only the printed count was off.
+- `ROLE_PERMISSIONS` now drops repeats and keeps the order, built from `_ROLE_PERMISSION_LISTS`, so overlapping bundles are safe to combine and the printed count is real. The other nine roles are unchanged.
+- Tests (`accounts/tests/test_roles.py`): no role lists a permission twice, and the count `sync_roles` prints equals what each role receives. Both failed before the fix (152 != 150, Owner only). Full suite 481 tests OK (5 PostgreSQL-only skipped); ruff clean.
+- The local `db.sqlite3` was migrated and `sync_roles` was run on it on the owner's request (14 migrations applied, backup beside it, `check_ledger` clean); nothing in this fix touches that database.
+
