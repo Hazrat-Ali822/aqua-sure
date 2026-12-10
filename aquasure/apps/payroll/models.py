@@ -15,6 +15,7 @@ from django.db.models import F, Q
 from django.utils import timezone
 
 from apps.core.fields import MONEY, NON_NEGATIVE, CodeField
+from apps.core.formats import show_date
 from apps.core.models import TimeStampedModel
 from apps.core.numbers import ZERO
 
@@ -66,7 +67,7 @@ class SalaryStructureLine(TimeStampedModel):
         ]
 
     def __str__(self) -> str:
-        return f"{self.employee.full_name}: {self.component} from {self.effective_from:%Y-%m-%d}"
+        return f"{self.employee.full_name}: {self.component} from {show_date(self.effective_from)}"
 
     def clean(self):
         if not (self.employee_id and self.component_id and self.effective_from):

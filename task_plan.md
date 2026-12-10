@@ -206,3 +206,17 @@ Spec: `docs/superpowers/specs/2026-12-06-profit-and-production-design.md`. Plan:
 | 2026-11-30 | `psql` against local PostgreSQL 18: `fe_sendauth: no password supplied` | Tests run on SQLite until the user creates a dev role and database. |
 | 2026-11-30 | Bash heredoc for the settings files failed (`unexpected EOF`) | Wrote those files with the editor tool instead. |
 | 2026-11-30 | Font URL test expected `&amp;` | Templates keep a raw `&` in the href, which is valid HTML5. The test was fixed. |
+
+### Phase 11 — Screen review and water theme (code complete)
+
+Review: `AQUA_SURE_UI_Review.pdf` (`source/build_ui_review.py`).
+
+- [x] Plain wording on list pages, columns, buttons, empty messages; "New …" button rule.
+- [x] One date format (8 Dec 2026).
+- [x] Forms: "Choose a …" dropdowns, whole-number arrows, unit decimals rule, Add another row, live sale total.
+- [x] Lists: clickable rows, no wrapping of short values, More menu.
+- [x] Phones: account links in the menu, Filters button, rows as cards.
+- [x] Water theme; Home quick actions in Aqua instead of dark blue.
+- [x] Printable bill on a sale.
+- [ ] Follow-up: the same Print bill for customer orders and stock received, if wanted.
+- [ ] Follow-up: live price and total on the customer order form (only New sale has it).

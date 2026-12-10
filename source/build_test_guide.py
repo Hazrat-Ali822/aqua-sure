@@ -22,7 +22,7 @@ d.title_page(
     "Step-by-step data entry to test the whole system on your own computer",
     [
         ("Document", "Test guide"),
-        ("Version", "1.1 | 6 December 2026"),
+        ("Version", "1.2 | 10 December 2026"),
         ("Database", "A fresh local SQLite test database"),
         ("Time needed", "About 60 to 90 minutes"),
     ],
@@ -304,7 +304,7 @@ d.table(FIELD, [
     ["Expense account", "6400 Electricity and utilities"],
     ["Can be paid from route cash", "Not ticked"],
 ], W2)
-d.h2("E2. The bill: Expenses and salary > Expenses > Record expense")
+d.h2("E2. The bill: Expenses and salary > Expenses > New expense")
 d.table(FIELD, [
     ["Type of expense", "Electricity bill"],
     ["What it was for", "Plant electricity for November"],
@@ -427,7 +427,7 @@ d.table(CHECK, [
 
 # ---------------------------------------------------------------- Pay supplier
 d.h1("10. Part H: Pay the supplier")
-d.p("Buying > Payments to suppliers > Pay supplier. Fill the form and press Save payment.")
+d.p("Buying > Payments to suppliers > New payment to supplier. Fill the form and press Save payment.")
 d.table(FIELD, [
     ["Supplier", "Al-Noor Packaging (NOOR)"],
     ["Amount (PKR)", "30000"],

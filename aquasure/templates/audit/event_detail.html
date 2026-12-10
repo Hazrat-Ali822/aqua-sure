@@ -2,17 +2,18 @@
 
 {% block title %}Audit event {{ event.pk }}{% endblock %}
 
+{% block topbar_links %}{% url 'audit:event_list' as back_to %}{% include "app/_topbar_back.html" with url=back_to label="Activity log" %}{% endblock %}
+
 {% block content %}
 <div class="page-header">
   <div>
-    <p class="breadcrumb"><a href="{% url 'audit:event_list' %}">Activity log</a></p>
     <h1>{{ event.get_action_display }}</h1>
   </div>
 </div>
 
 <section class="panel" aria-label="Event">
   <dl class="detail-grid">
-    <div><dt>Time</dt><dd>{{ event.occurred_at|date:"Y-m-d H:i:s" }}</dd></div>
+    <div><dt>Time</dt><dd>{{ event.occurred_at|date:"j M Y, H:i:s" }}</dd></div>
     <div><dt>User</dt><dd>{{ event.actor_username|default:"System" }}</dd></div>
     <div><dt>IP address</dt><dd>{{ event.ip_address|default:"—" }}</dd></div>
     <div><dt>Record type</dt><dd>{{ event.object_type|default:"—" }}</dd></div>

@@ -7,6 +7,7 @@ from django.utils import timezone
 from apps.accounting.models import Account
 from apps.core.crud import money
 from apps.core.documents import Table, table_row
+from apps.core.formats import show_date
 from apps.core.forms import AccessibleErrorsMixin
 from apps.customers.models import Customer
 from apps.suppliers.models import Supplier
@@ -58,8 +59,8 @@ class AllocationFieldsMixin:
             table_row(
                 invoice.invoice_number,
                 [
-                    f"{invoice.invoice_date:%Y-%m-%d}",
-                    f"{invoice.due_date:%Y-%m-%d}",
+                    show_date(invoice.invoice_date),
+                    show_date(invoice.due_date),
                     money(invoice.total),
                     money(invoice.balance_due),
                 ],

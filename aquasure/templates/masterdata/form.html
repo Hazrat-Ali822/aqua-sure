@@ -2,10 +2,11 @@
 
 {% block title %}{{ heading }}{% endblock %}
 
+{% block topbar_links %}{% include "app/_topbar_back.html" with url=list_url label=verbose_name_plural|capfirst %}{% endblock %}
+
 {% block content %}
 <div class="page-header">
   <div>
-    <p class="breadcrumb"><a href="{{ list_url }}">{{ verbose_name_plural|capfirst }}</a></p>
     <h1>{{ heading }}</h1>
   </div>
 </div>
@@ -25,24 +26,22 @@
   {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
 
   {% if formset %}
-  <section class="subforms" aria-labelledby="subforms-title">
+  <section class="subforms" aria-labelledby="subforms-title" data-formset="{{ formset.prefix }}">
     <h2 id="subforms-title">{{ formset_title }}</h2>
     {{ formset.management_form }}
     {% if formset.non_form_errors %}
     <div class="alert alert-error" role="alert">{% for error in formset.non_form_errors %}<p>{{ error }}</p>{% endfor %}</div>
     {% endif %}
-    {% for subform in formset %}
-    <fieldset class="subform">
-      <legend>{% if subform.instance.pk %}{{ subform.instance }}{% else %}New {{ formset_item_name }}{% endif %}</legend>
-      {% if subform.non_field_errors %}
-      <div class="alert alert-error" role="alert">{% for error in subform.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
-      {% endif %}
-      {% for hidden in subform.hidden_fields %}{{ hidden }}{% endfor %}
-      <div class="form-grid">
-        {% for field in subform.visible_fields %}{% include "app/_form_field.html" %}{% endfor %}
-      </div>
-    </fieldset>
-    {% endfor %}
+    <div class="subform-list" data-formset-rows>
+      {% for subform in formset %}{% include "app/_subform.html" with number=forloop.counter %}{% endfor %}
+    </div>
+    {# app.js copies this row when "Add another" is pressed; without JavaScript the button stays hidden. #}
+    <template data-formset-template>{% include "app/_subform.html" with subform=formset.empty_form number="__num__" %}</template>
+    <button class="btn btn-outline btn-sm add-row" type="button" data-add-row hidden>{% include "website/_icon.html" with name="plus" %}Add another {{ formset_item_name }}</button>
+    {% if price_table %}
+    {{ price_table|json_script:"price-table" }}
+    <p class="sale-total" data-sale-total hidden><span>Total at today's prices</span> <strong data-sale-total-amount></strong></p>
+    {% endif %}
     {% if formset_hint %}<p class="form-hint">{{ formset_hint }}</p>{% endif %}
   </section>
   {% endif %}

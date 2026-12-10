@@ -10,6 +10,7 @@ from django.views.generic import TemplateView
 
 from apps.core.crud import Column, ListFilter, RecordListView, money, quantity
 from apps.core.documents import Action, DocumentActionView, DocumentDetailView, Section
+from apps.core.formats import show_date, show_datetime
 
 from .models import MovementType, StockBalance, StockMovement, Warehouse
 from .services import REVERSIBLE_TYPES, StockError, StockLine, post_adjustment, reverse_movement
@@ -65,12 +66,12 @@ class StockBalanceListView(RecordListView):
     url_prefix = "balance"
     nav_key = "stock"
     title = "Stock in godown"
-    description = "Current quantity and weighted-average cost by warehouse. Values exclude overheads."
+    description = "How much of each item is in each godown, and its average cost."
     create_allowed = False
     columns = (
         Column("Item", lambda b: b.item),
         Column("Type", lambda b: "Product" if b.product_variant_id else "Raw material"),
-        Column("Warehouse", "warehouse.name"),
+        Column("Godown", "warehouse.name"),
         Column("On hand", lambda b: f"{quantity(b.quantity_on_hand)} {item_unit(b)}"),
         Column("Average cost", "average_cost", lambda v: f"PKR {v:,.4f}"),
         Column("Value", "value", money),
@@ -95,7 +96,7 @@ class StockBalanceListView(RecordListView):
         return (
             ListFilter(
                 name="warehouse",
-                label="Warehouse",
+                label="Godown",
                 options=(("", "All warehouses"), *warehouses),
                 lookups={value: Q(warehouse_id=int(value)) for value, _ in warehouses},
             ),
@@ -126,7 +127,7 @@ class StockBalanceListView(RecordListView):
         total = self.get_queryset().aggregate(total=Sum("total_value"))["total"]
         context["summary"] = f"Total value of the stock listed: {money(total or 0)}"
         context["related_links"] = (
-            [{"label": "Stock movements", "url": reverse("inventory:movement_list")}]
+            [{"label": "Stock in and out", "url": reverse("inventory:movement_list")}]
             if self.request.user.has_perm("inventory.view_stockmovement")
             else []
         )
@@ -138,21 +139,24 @@ class StockBalanceListView(RecordListView):
 
 
 class StockMovementListView(RecordListView):
+    back_link = ("Stock", "inventory:balance_list", "inventory.view_stockbalance")
     model = StockMovement
     url_namespace = "inventory"
     url_prefix = "movement"
     nav_key = "movements"
     title = "Stock in and out"
-    description = "The posted stock ledger. Entries are never edited; corrections are reversals."
+    description = (
+        "Every time stock came in or went out. Entries are never changed; a mistake is fixed by a new entry."
+    )
     row_opens_detail = True
     create_allowed = False
     columns = (
         Column("Number", "movement_number"),
         Column("Date", "movement_date"),
         Column("Type", "get_movement_type_display"),
-        Column("Warehouse", "warehouse.name"),
+        Column("Godown", "warehouse.name"),
         Column("Source", "source_number"),
-        Column("Posted by", "posted_by"),
+        Column("Saved by", "posted_by"),
     )
     search_fields = ("movement_number", "source_number", "notes")
     select_related = ("warehouse", "posted_by")
@@ -174,18 +178,18 @@ class StockMovementDetailView(DocumentDetailView):
     def status(self):
         if hasattr(self.object, "reversed_by"):
             return "Reversed", "warn"
-        return "Posted", "ok"
+        return "Saved", "ok"
 
     def document_fields(self):
         movement = self.object
         fields = [
             ("Type", movement.get_movement_type_display()),
-            ("Date", f"{movement.movement_date:%Y-%m-%d}"),
-            ("Warehouse", str(movement.warehouse)),
+            ("Date", show_date(movement.movement_date)),
+            ("Godown", str(movement.warehouse)),
             ("Source", source_link(movement)),
             ("Reason", movement.get_reason_display()),
-            ("Posted by", str(movement.posted_by)),
-            ("Posted at", f"{timezone.localtime(movement.posted_at):%Y-%m-%d %H:%M}"),
+            ("Saved by", str(movement.posted_by)),
+            ("Saved at", show_datetime(movement.posted_at)),
             ("Notes", movement.notes),
         ]
         reversal = getattr(movement, "reversed_by", None)

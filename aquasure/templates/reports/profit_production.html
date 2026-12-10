@@ -6,11 +6,11 @@
 <div class="page-header">
   <div>
     <h1>Profit and production</h1>
-    <p>Money and bottles for {{ start|date:"F Y" }} ({{ start|date:"Y-m-d" }} to {{ end|date:"Y-m-d" }}).</p>
+    <p>Money and bottles for {{ start|date:"F Y" }} ({{ start|date:"j M Y" }} to {{ end|date:"j M Y" }}).</p>
   </div>
 </div>
 
-<form method="get" class="filter-bar list-filters">
+<form method="get" class="filter-bar list-filters" data-auto-submit>
   <div class="field">
     <label for="id_month">Month</label>
     <select name="month" id="id_month">
@@ -70,7 +70,7 @@
       <tbody>
         {% for row in batches.rows %}
         <tr>
-          <td>{{ row.batch.production_date|date:"Y-m-d" }}</td>
+          <td>{{ row.batch.production_date|date:"j M Y" }}</td>
           <td>{{ row.batch.product_variant }}</td>
           <td class="num">{{ row.batch.planned_qty|floatformat:"-3g" }}</td>
           <td class="num">{{ row.batch.actual_qty|floatformat:"-3g" }}</td>

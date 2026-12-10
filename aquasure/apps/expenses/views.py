@@ -5,7 +5,6 @@ from django.db.models import Q
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
-from django.utils import timezone
 from django.utils.functional import cached_property
 from django.views.generic import TemplateView
 
@@ -21,6 +20,7 @@ from apps.core.crud import (
     money,
 )
 from apps.core.documents import Action, DocumentActionView, DocumentDetailView, link
+from apps.core.formats import show_date, show_datetime
 
 from .forms import ExpenseCategoryForm, ExpenseForm, PayExpenseForm
 from .models import Expense, ExpenseCategory, ExpenseStatus, PaymentMode
@@ -28,11 +28,11 @@ from .services import ExpenseError, approve_expense, assign_expense_number, canc
 
 
 def date_text(value) -> str:
-    return f"{value:%Y-%m-%d}" if value else ""
+    return show_date(value) if value else ""
 
 
 def when(value) -> str:
-    return f"{timezone.localtime(value):%Y-%m-%d %H:%M}" if value else ""
+    return show_datetime(value) if value else ""
 
 
 def journal_link(document, event: str = ""):
@@ -52,6 +52,7 @@ class CategoryViewMixin:
 
 
 class CategoryListView(CategoryViewMixin, RecordListView):
+    back_link = ("Expenses", "expenses:expense_list", "expenses.view_expense")
     columns = (
         Column("Code", "code"),
         Column("Name", "name"),
@@ -94,7 +95,7 @@ class ExpenseViewMixin:
 
 class ExpenseListView(ExpenseViewMixin, RecordListView):
     row_opens_detail = True
-    add_label = "Record expense"
+    add_label = "New expense"
     related_links = (("Categories", "expenses:category_list", "expenses.view_expensecategory"),)
     columns = (
         Column("Expense", "expense_number"),
@@ -277,7 +278,7 @@ class ExpensePayView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
                 "intro": f"{expense.description}: {money(expense.amount)}.",
                 "back_url": reverse("expenses:expense_detail", args=[expense.pk]),
                 "back_label": expense.expense_number,
-                "submit_label": "Record payment",
+                "submit_label": "Save payment",
             },
             status=status,
         )

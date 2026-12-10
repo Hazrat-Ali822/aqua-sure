@@ -2,10 +2,11 @@
 
 {% block title %}Receive stock: {{ purchase.purchase_number }}{% endblock %}
 
+{% block topbar_links %}{% include "app/_topbar_back.html" with url=detail_url label=purchase.purchase_number %}{% endblock %}
+
 {% block content %}
 <div class="page-header">
   <div>
-    <p class="breadcrumb"><a href="{{ detail_url }}">{{ purchase.purchase_number }}</a></p>
     <h1>Receive stock</h1>
     <p>{{ purchase.supplier }}. Only the good quantity goes into stock. Rejected items stay on the order for the supplier to replace.</p>
   </div>

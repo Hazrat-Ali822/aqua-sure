@@ -3,11 +3,13 @@
 {% block title %}Home{% endblock %}
 
 {% block content %}
-<div class="page-header">
+<div class="page-header welcome">
   <div>
+    <p class="welcome-date">{% now "l, j F Y" %}</p>
     <h1>Home</h1>
-    <p>{% now "l, j F Y" %}</p>
+    <p>Welcome back, {{ user.first_name|default:user.get_username }}. Here is your water business today.</p>
   </div>
+  <div class="welcome-art" aria-hidden="true">{% include "website/_icon.html" with name="drop" %}</div>
 </div>
 
 {% if not has_anything %}
@@ -18,8 +20,8 @@
 <section class="dash-section" aria-labelledby="quick-title">
   <h2 id="quick-title">Quick actions</h2>
   <ul class="quick-actions">
-    {% for label, url_name in quick_actions %}
-    <li><a class="quick-action" href="{% url url_name %}">{{ label }}</a></li>
+    {% for label, url_name, icon in quick_actions %}
+    <li><a class="quick-action" href="{% url url_name %}"><span class="quick-icon">{% include "website/_icon.html" with name=icon %}</span>{{ label }}</a></li>
     {% endfor %}
   </ul>
 </section>

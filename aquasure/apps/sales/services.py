@@ -18,6 +18,7 @@ from apps.catalog.models import ContainerType, ProductVariant
 from apps.catalog.services import get_effective_price
 from apps.containers.models import ContainerTransactionType
 from apps.containers.services import ContainerEntry, ContainerError, post_container_transactions
+from apps.core.formats import show_date
 from apps.core.models import next_document_number
 from apps.core.numbers import ZERO, round_money, round_quantity
 from apps.customers.models import Customer
@@ -59,7 +60,7 @@ def price_for(customer: Customer, variant: ProductVariant, on_date: date) -> Dec
     if price is None:
         raise SalesError(
             f"No {customer.get_price_type_display().lower()} price is set for {variant} on "
-            f"{on_date:%Y-%m-%d}. Add one under Prices first."
+            f"{show_date(on_date)}. Add one under Prices first."
         )
     return price.unit_price
 

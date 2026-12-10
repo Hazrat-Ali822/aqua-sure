@@ -411,3 +411,51 @@ Every control account still reconciled. Measured on SQLite with the test client:
 - Home shows material and bottle figures without trailing zeros (one decimal at most) and offers a "Salesman loads" button to anyone who can see loads, so a salesman's Home is no longer empty.
 - Test guide (`AQUA_SURE_Test_Guide.pdf`, v1.1) and `docs/plain-wording.md` updated to the new words.
 - Checks: full suite 461 tests OK (5 PostgreSQL-only skipped); ruff clean; `makemigrations --check` clean. Browser check on the local database: godown list and form, Money received screen, Home buttons and material figures; no console errors.
+
+## 2026-12-08 — Staff sign in button in the website top menu
+
+- The owner could not find the sign-in on the home page (it was only in the footer). Added a "Staff sign in" outline button beside "Request Delivery" in the website header (`templates/website/_header.html`, `.nav-actions` in `website.css`); the footer link stays.
+- The header's phone-menu breakpoint moved from 880px to 1020px, because the two buttons wrapped the menu between those widths.
+- Local run set up on this machine with Python 3.12 (3.10 is not installed) and SQLite; `.claude/launch.json` added for the preview server.
+- Checks: full suite 462 tests OK (5 PostgreSQL-only skipped); ruff clean. Browser check at desktop, 1024px, 1000px and 375px (menu open); no console errors.
+
+## 2026-12-08 — Filters apply on their own, no button
+
+- The owner asked that list filters (Active / Inactive / All, search and the like) show their result as soon as they are chosen, with no "Apply" / "Search" button to press.
+- `app.js`: in a `form[data-auto-submit]`, a dropdown submits on change, and a search or date box submits 0.6 s after the typing stops (the cursor is put back after the reload). The submit button is hidden but stays the form's default, so Enter works. Without JavaScript the button stays.
+- The attribute is on all six filter bars: the shared list page (`masterdata/list.html`), Website messages, Profit and production, the reports, the accounting reports and the Activity log.
+- Checks: full suite 464 tests OK (5 PostgreSQL-only skipped); ruff clean. Browser check on a throwaway SQLite database (port 8001, since deleted): Customers list — status dropdown and typed search apply on their own, button gone, no console errors. The date boxes on the reports were not walked in the browser.
+
+## 2026-12-08 — Staff sign in button removed again
+
+- The owner asked to take the "Staff sign in" button back out of the website top menu. Header template, `website.css` (including the 880px breakpoint) and the test are back to how they were; the footer link is the sign-in link.
+- Checks: full suite 463 tests OK (5 PostgreSQL-only skipped); ruff clean.
+
+## 2026-12-08 — Filters apply on their own
+
+- List filters (Active / Inactive / All, search, dates) apply as soon as they are chosen or typed; the Apply / Search / Show / Filter buttons are hidden (`form[data-auto-submit]` in `app.js`; typed boxes wait 0.6 s and keep the cursor). Without JavaScript the buttons stay.
+
+## 2026-12-10 — Screen review and water theme
+
+- Wrote `AQUA_SURE_UI_Review.pdf` (`source/build_ui_review.py`): eight recommendations from a walk through all 43 menu screens at desktop and phone width. The owner asked for all of them plus a water-company look.
+- Water theme (`app.css`, "Water theme" section): light ice background, sidebar wave, page headers as a light water ribbon with a wave, aqua line on cards, drop markers on section headings, Home welcome banner with a water drop, quick actions with icons in Aqua (dark blue stays on the website hero and footer).
+- Wording: plain words in list descriptions, columns, buttons and empty messages; one button rule ("New …" to make a record). See `docs/plain-wording.md`, "Third pass". Accountant screens keep their words.
+- Dates: one format, 8 Dec 2026 / 8 Dec 2026, 14:14 (`apps/core/formats.py`, `DATE_FORMAT`); CSV and date boxes keep ISO.
+- Forms: dropdowns start "Choose a …"; number arrows step by whole numbers (`step="any"`); a quantity may have only the decimals its unit allows (whole numbers for pieces) on raw materials, recipe rows and order rows; item rows have "Add another …" (`app/_subform.html`), and new rows have no Delete box; New sale shows each line's price and the total at today's prices (`sale_price_table`; the saved sale still prices on its date).
+- Lists: whole row opens the record; short values stay on one line; more than two extra page links go into a "More" menu; Website messages filter moved under the title.
+- Phones: account links moved into the menu; filters behind a "Filters" button; list rows show as cards.
+- Printable bill: "Print bill" on a sale page opens `sales/invoice_print.html` (print or save as PDF).
+- Test guide v1.2: "New expense" and "New payment to supplier".
+- Checks: full suite 471 tests OK (5 PostgreSQL-only skipped); ruff clean; `makemigrations --check` clean. Browser check on a copy of the local database (deleted afterwards): Home, Products, New sale (prices, total, Add another item), sale page, bill, Sales list as phone cards, phone menu and Filters button; all 43 menu pages and 6 new-record forms open with no dashes in dropdowns; no console errors.
+- Local runserver kept old styles in the browser (the owner saw the phone-menu account links on desktop and an unthemed sidebar). Stylesheet and script links now go through `{% asset %}` (`core/templatetags/navigation.py`), which adds `?v=<file change time>` when DEBUG is on; staging and production already use fingerprinted names. Full suite 473 tests OK; ruff clean.
+- Sign-in and Change password have a "Show password" tick box (`registration/_show_password.html`, `app.js`); the boxes go back to dots before the form is sent. Without JavaScript the tick box stays hidden. Full suite 474 tests OK; ruff clean; checked in the browser on the sign-in page.
+
+## 2026-12-10 — Menu and back-link fixes
+
+- Opening a sidebar group scrolls it into view (`app.js`, `details.app-nav-group` toggle).
+- The "More" dropdown is gone. A list page's extra links (`related_links`) now show in the top bar next to the account links (`app/shell.html`, `.topbar-links`). On phones the top bar shows only when the page has its own links.
+- Every page opened from those links has a back link in the top bar: `back_link = (label, url name, permission)` on `RecordListView` (`back_link_context` in `core/crud.py`), also set on Posting rules and Supplier balances. The link is left out when the user may not open the target.
+- The small breadcrumb above page titles is replaced everywhere by the same top-bar back link (`app/_topbar_back.html`, `{% block topbar_links %}` in 8 templates); `.breadcrumb` CSS removed.
+- Tests: `core/tests/test_back_links.py` (new); three older tests that looked for the breadcrumb markup now look for the top-bar link. Full suite 479 tests OK (5 PostgreSQL-only skipped); ruff clean.
+- Wrote `AQUA_SURE_Change_Report.pdf` (`source/build_change_report.py`; needs reportlab, which is in the system Python, not the project venv).
+- Not walked in the browser: the pages need a login the assistant cannot enter. The owner is checking them locally.

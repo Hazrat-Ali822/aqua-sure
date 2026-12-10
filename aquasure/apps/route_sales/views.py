@@ -4,7 +4,6 @@ from django.db.models import Q
 from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
-from django.utils import timezone
 from django.views.generic import TemplateView
 
 from apps.catalog.models import ProductVariant
@@ -18,6 +17,7 @@ from apps.core.crud import (
     quantity,
 )
 from apps.core.documents import Action, DocumentActionView, DocumentDetailView, Section, link
+from apps.core.formats import show_date, show_datetime
 from apps.expenses.services import approved_route_expenses
 from apps.inventory.models import StockBalance, StockMovement
 from apps.payments.services import PaymentInput
@@ -63,7 +63,7 @@ LOAD_TONES = {
 
 
 def when(value) -> str:
-    return f"{timezone.localtime(value):%Y-%m-%d %H:%M}" if value else ""
+    return show_datetime(value) if value else ""
 
 
 def own_loads(user):
@@ -100,7 +100,8 @@ class LoadViewMixin:
 class LoadListView(LoadViewMixin, RecordListView):
     title = "Salesman loads"
     description = (
-        "Each load is one trip: stock issued to a vehicle, the customer drops, and the end-of-day settlement."
+        "Each load is one trip: stock put on a vehicle, the deliveries, and the cash check "
+        "at the end of the day."
     )
     row_opens_detail = True
     columns = (
@@ -160,7 +161,7 @@ class LoadDetailView(VisibleLoadMixin, DocumentDetailView):
         load = self.object
         cash, non_cash = load_collections(load)
         fields = [
-            ("Load date", f"{load.load_date:%Y-%m-%d}"),
+            ("Load date", show_date(load.load_date)),
             ("Salesman", str(load.salesman)),
             ("Driver", str(load.driver) if load.driver else ""),
             ("Vehicle", str(load.vehicle) if load.vehicle else str(load.vehicle_location)),
@@ -276,7 +277,10 @@ class LoadDetailView(VisibleLoadMixin, DocumentDetailView):
                 numeric_from=1,
             ),
             Section(
-                "Drops", ["Drop", "Customer", "Status", "Invoice", "Collected"], drops, empty="No drops yet."
+                "Deliveries",
+                ["Delivery", "Customer", "Status", "Sale", "Collected"],
+                drops,
+                empty="No deliveries yet.",
             ),
             Section(
                 "Empty containers",
@@ -292,7 +296,7 @@ class LoadDetailView(VisibleLoadMixin, DocumentDetailView):
                 empty="No shortages.",
             ),
             Section(
-                "Stock movements",
+                "Stock in and out",
                 ["Movement", "Type", "Location", "Notes"],
                 movements,
                 empty="No stock moved yet.",
@@ -669,11 +673,11 @@ class DropListView(RecordListView):
     url_prefix = "drop"
     nav_key = "drops"
     title = "Deliveries"
-    description = "Customer visits on salesman loads. Drops are recorded from the load."
+    description = "Deliveries made by salesmen. Record a delivery from its salesman load."
     row_opens_detail = True
     create_allowed = False
     columns = (
-        Column("Drop", "delivery_number"),
+        Column("Delivery", "delivery_number"),
         Column("Load", "load.load_number"),
         Column("Customer", "customer.name"),
         Column("Status", "get_status_display"),
@@ -732,7 +736,7 @@ class DropDetailView(VisibleLoadMixin, DocumentDetailView):
                 else "Spot sale",
             ),
             (
-                "Invoice",
+                "Sale",
                 link(drop.invoice.invoice_number, reverse("sales:invoice_detail", args=[drop.invoice_id]))
                 if drop.invoice_id
                 else "",
@@ -749,7 +753,7 @@ class DropDetailView(VisibleLoadMixin, DocumentDetailView):
             ),
             ("Received by", drop.received_by_name),
             ("Delivered at", when(drop.delivered_at)),
-            ("Posted by", str(drop.posted_by) if drop.posted_by else ""),
+            ("Saved by", str(drop.posted_by) if drop.posted_by else ""),
             ("Notes", drop.notes),
         ]
 
@@ -843,7 +847,7 @@ class ShortageListView(RecordListView):
     url_prefix = "shortage"
     nav_key = "shortages"
     title = "Salesman shortages"
-    description = "Stock, empties and cash missing at settlement, charged to the salesman."
+    description = "Stock, empty bottles and cash missing at the end of a trip, charged to the salesman."
     row_opens_detail = True
     create_allowed = False
     columns = (

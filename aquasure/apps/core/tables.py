@@ -9,6 +9,7 @@ from django.http import HttpResponse
 from django.utils import timezone
 
 from apps.core.crud import quantity
+from apps.core.formats import show_date
 
 # Spreadsheet programs run cells starting with these as formulas (CSV injection).
 FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
@@ -57,7 +58,7 @@ def display(value, kind: str) -> str:
     if kind == "pct":
         return f"{value:.1f}%"
     if kind == "date" and isinstance(value, date):
-        return f"{value:%Y-%m-%d}"
+        return show_date(value)
     return str(value)
 
 

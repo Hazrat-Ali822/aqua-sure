@@ -122,6 +122,9 @@ ADMIN_URL = env("DJANGO_ADMIN_URL", default="admin/")
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "Asia/Karachi"
+# One way to show dates on every screen, for example 8 Dec 2026 (apps/core/formats.py does the same).
+DATE_FORMAT = "j M Y"
+DATETIME_FORMAT = "j M Y, H:i"
 USE_I18N = True
 USE_TZ = True
 

@@ -20,6 +20,7 @@ from apps.core.crud import (
     money,
 )
 from apps.core.documents import Action, DocumentActionView, DocumentDetailView, Section, link
+from apps.core.formats import show_date, show_datetime
 
 from .forms import (
     AdvanceForm,
@@ -52,11 +53,11 @@ from .services import (
 
 
 def date_text(value) -> str:
-    return f"{value:%Y-%m-%d}" if value else ""
+    return show_date(value) if value else ""
 
 
 def when(value) -> str:
-    return f"{timezone.localtime(value):%Y-%m-%d %H:%M}" if value else ""
+    return show_datetime(value) if value else ""
 
 
 def amount(value) -> str:
@@ -108,6 +109,7 @@ class ComponentViewMixin:
 
 
 class ComponentListView(ComponentViewMixin, RecordListView):
+    back_link = ("Salary", "payroll:structure_list", "payroll.view_salarystructureline")
     columns = (
         Column("Code", "code"),
         Column("Name", "name"),
@@ -136,9 +138,9 @@ class StructureViewMixin:
 
 class StructureListView(StructureViewMixin, RecordListView):
     title = "Salary setup"
-    description = "Each employee's monthly pay, component by component, with the dates each amount applies."
+    description = "Each employee's monthly pay, part by part, with the date each amount starts."
     related_links = (("Salary components", "payroll:component_list", "payroll.view_salarycomponent"),)
-    add_label = "Add salary line"
+    add_label = "New salary line"
     columns = (
         Column("Employee", "employee.full_name"),
         Column("Component", "component.name"),
@@ -181,7 +183,7 @@ class AdvanceListView(RecordListView):
     nav_key = "advances"
     title = "Advances"
     row_opens_detail = True
-    add_label = "Pay advance"
+    add_label = "New advance"
     columns = (
         Column("Advance", "advance_number"),
         Column("Date", "advance_date"),
@@ -283,9 +285,9 @@ class PeriodListView(RecordListView):
     url_prefix = "period"
     nav_key = "payroll"
     title = "Salaries"
-    description = "One period per month. Open a period to see its payroll register."
+    description = "One line per month. Open a month to see each employee's salary."
     row_opens_detail = True
-    add_label = "Open payroll period"
+    add_label = "New month of salaries"
     columns = (
         Column("Period", "name"),
         Column("Payrolls", "payroll_count"),
@@ -300,7 +302,7 @@ class PeriodListView(RecordListView):
 
 class PeriodCreateView(SimplePostingView):
     permission_required = "payroll.add_payrollperiod"
-    heading = "Open payroll period"
+    heading = "New month of salaries"
     submit_label = "Open period"
 
     def back(self):
@@ -580,7 +582,7 @@ class PayrollEditView(PayrollDocumentView):
 
 class PayrollPayView(PayrollDocumentView):
     permission_required = "payroll.pay_payroll"
-    submit_label = "Record payment"
+    submit_label = "Save payment"
 
     @property
     def heading(self):

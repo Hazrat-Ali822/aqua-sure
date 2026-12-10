@@ -157,11 +157,28 @@
         {% endif %}
       </ul>
     </nav>
+    {# On phones the account links live in the menu instead of taking two lines at the top of every page. #}
+    <div class="app-menu-account" role="group" aria-label="Your account (menu)">
+      <span class="app-account-name">{% include "website/_icon.html" with name="user" %}<span>{{ user.get_full_name|default:user.get_username }}</span></span>
+      <a class="account-link" href="{% url 'accounts:password_change' %}">{% include "website/_icon.html" with name="key" %}Change password</a>
+      <form method="post" action="{% url 'accounts:logout' %}">
+        {% csrf_token %}
+        <button class="account-link" type="submit">{% include "website/_icon.html" with name="logout" %}Sign out</button>
+      </form>
+    </div>
     </div>
   </aside>
   <div class="app-menu-backdrop" hidden></div>
   <div class="app-content">
     <header class="app-topbar">
+      {% block topbar_links %}
+      {% if back_link or related_links %}
+      <nav class="topbar-links" aria-label="Related pages">
+        {% if back_link %}<a class="account-link topbar-back" href="{{ back_link.url }}">&larr; {{ back_link.label }}</a>{% endif %}
+        {% for link in related_links %}<a class="account-link" href="{{ link.url }}">{{ link.label }}</a>{% endfor %}
+      </nav>
+      {% endif %}
+      {% endblock %}
       <div class="app-account" role="group" aria-label="Your account">
         <span class="app-account-name" title="{{ user.get_username }}">{% include "website/_icon.html" with name="user" %}<span>{{ user.get_full_name|default:user.get_username }}</span></span>
         <a class="account-link" href="{% url 'accounts:password_change' %}">{% include "website/_icon.html" with name="key" %}Change password</a>

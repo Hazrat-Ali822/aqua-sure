@@ -13,7 +13,7 @@
   </div>
 </div>
 
-<form method="get" class="filter-bar list-filters">
+<form method="get" class="filter-bar list-filters" data-auto-submit>
   {% for field in form %}
   <div class="field">
     <label for="{{ field.id_for_label }}">{{ field.label }}</label>
@@ -39,7 +39,7 @@
     <tbody>
       {% for event in events %}
       <tr>
-        <td class="nowrap">{{ event.occurred_at|date:"Y-m-d H:i:s" }}</td>
+        <td class="nowrap">{{ event.occurred_at|date:"j M Y, H:i" }}</td>
         <td>{{ event.get_action_display }}</td>
         <td>{{ event.actor_username|default:"System" }}</td>
         <td>{% if event.object_repr %}{{ event.object_repr }} <span class="muted">({{ event.object_type }})</span>{% else %}<span class="muted">&mdash;</span>{% endif %}</td>

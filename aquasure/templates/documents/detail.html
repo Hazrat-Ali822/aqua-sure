@@ -2,10 +2,11 @@
 
 {% block title %}{{ heading }}{% endblock %}
 
+{% block topbar_links %}{% include "app/_topbar_back.html" with url=list_url label=verbose_name_plural|capfirst %}{% endblock %}
+
 {% block content %}
 <div class="page-header">
   <div>
-    <p class="breadcrumb"><a href="{{ list_url }}">{{ verbose_name_plural|capfirst }}</a></p>
     <h1>{{ heading }} {% if status_label %}<span class="status status-{{ status_tone }}">{{ status_label }}</span>{% endif %}</h1>
   </div>
   {% if actions %}

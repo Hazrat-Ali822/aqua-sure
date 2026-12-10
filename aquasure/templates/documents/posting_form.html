@@ -2,10 +2,11 @@
 
 {% block title %}{{ heading }}{% endblock %}
 
+{% block topbar_links %}{% include "app/_topbar_back.html" with url=back_url label=back_label %}{% endblock %}
+
 {% block content %}
 <div class="page-header">
   <div>
-    <p class="breadcrumb"><a href="{{ back_url }}">{{ back_label }}</a></p>
     <h1>{{ heading }}</h1>
     {% if intro %}<p>{{ intro }}</p>{% endif %}
   </div>

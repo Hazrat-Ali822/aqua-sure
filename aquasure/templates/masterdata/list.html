@@ -9,13 +9,12 @@
     {% if description %}<p>{{ description }}</p>{% endif %}
   </div>
   <div class="header-actions">
-    {% for link in related_links %}<a class="btn btn-outline btn-sm" href="{{ link.url }}">{{ link.label }}</a>{% endfor %}
-    {% if can_add %}<a class="btn btn-primary btn-sm" href="{{ create_url }}">{{ add_label }}</a>{% endif %}
+    {% if can_add %}<a class="btn btn-primary btn-sm" href="{{ create_url }}">{% include "website/_icon.html" with name="plus" %}{{ add_label }}</a>{% endif %}
   </div>
 </div>
 
 {% if has_search or filter_controls %}
-<form method="get" class="filter-bar list-filters" role="search">
+<form method="get" class="filter-bar list-filters" role="search" data-auto-submit>
   {% if has_search %}
   <div class="field">
     <label for="list-search">Search</label>
@@ -32,6 +31,7 @@
     </select>
   </div>
   {% endfor %}
+  {# app.js applies each filter as soon as it is chosen or typed, and hides this button. #}
   <button class="btn btn-outline btn-sm" type="submit">Apply</button>
 </form>
 {% endif %}
@@ -39,7 +39,7 @@
 {% if summary %}<p class="list-summary">{{ summary }}</p>{% endif %}
 
 <div class="table-wrap">
-  <table class="data-table">
+  <table class="data-table card-table">
     <thead>
       <tr>
         {% for label in column_labels %}<th scope="col">{{ label }}</th>{% endfor %}
@@ -48,12 +48,13 @@
     </thead>
     <tbody>
       {% for row in rows %}
-      <tr>
-        {% for cell in row.cells %}<td>{{ cell }}</td>{% endfor %}
-        {% if has_links %}<td class="nowrap">{% if row.link_url %}<a href="{{ row.link_url }}">{{ row.link_label }}<span class="visually-hidden"> {{ row.object }}</span></a>{% endif %}</td>{% endif %}
+      {# app.js opens the row's page when anywhere on the row is clicked; the link stays for the keyboard. #}
+      <tr{% if row.link_url %} class="row-link" data-href="{{ row.link_url }}"{% endif %}>
+        {% for label, cell in row.labelled_cells %}<td data-label="{{ label }}"{% if cell|length <= 20 %} class="nowrap"{% endif %}>{{ cell }}</td>{% endfor %}
+        {% if has_links %}<td class="nowrap row-action">{% if row.link_url %}<a href="{{ row.link_url }}">{{ row.link_label }}<span class="visually-hidden"> {{ row.object }}</span></a>{% endif %}</td>{% endif %}
       </tr>
       {% empty %}
-      <tr><td colspan="{{ column_count }}"><div class="empty-state">No {{ verbose_name_plural }} found.</div></td></tr>
+      <tr class="empty-row"><td colspan="{{ column_count }}"><div class="empty-state">{% include "website/_icon.html" with name="drop" %}<p>No {{ title|lower }} yet.</p></div></td></tr>
       {% endfor %}
     </tbody>
   </table>

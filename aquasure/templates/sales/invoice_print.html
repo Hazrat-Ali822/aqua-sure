@@ -1,0 +1,68 @@
+{% extends "app/base.html" %}
+
+{% block title %}Bill {{ invoice.invoice_number }}{% endblock %}
+
+{% block body %}
+<div class="print-tools">
+  <a class="btn btn-outline btn-sm" href="{% url 'sales:invoice_detail' invoice.pk %}">Back to the sale</a>
+  {# app.js opens the browser's print window; choose "Save as PDF" there to keep a file. #}
+  <button class="btn btn-primary btn-sm" type="button" data-print>{% include "website/_icon.html" with name="printer" %}Print or save as PDF</button>
+</div>
+
+<main class="bill" id="main">
+  <header class="bill-head">
+    <div class="bill-brand">
+      {% include "website/_logo_mark.html" %}
+      <div>
+        <p class="bill-name">AQUA SURE</p>
+        <p class="bill-tagline">Pure Water. Pure Confidence.</p>
+      </div>
+    </div>
+    <div class="bill-contact">
+      {% if business.address %}<p>{{ business.address }}</p>{% endif %}
+      {% if business.phone %}<p>Phone: {{ business.phone }}</p>{% endif %}
+      {% if business.email %}<p>{{ business.email }}</p>{% endif %}
+    </div>
+  </header>
+
+  <div class="bill-wave" aria-hidden="true"></div>
+
+  <section class="bill-meta" aria-label="Sale details">
+    <div>
+      <h1>Bill</h1>
+      <p class="bill-number">{{ invoice.invoice_number }}</p>
+    </div>
+    <dl>
+      <div><dt>Customer</dt><dd>{{ invoice.customer.name }}</dd></div>
+      {% if invoice.customer.phone %}<div><dt>Phone</dt><dd>{{ invoice.customer.phone }}</dd></div>{% endif %}
+      <div><dt>Sale date</dt><dd>{{ sale_date }}</dd></div>
+      {% if due_date %}<div><dt>Pay by</dt><dd>{{ due_date }}</dd></div>{% endif %}
+      {% if invoice.salesman %}<div><dt>Salesman</dt><dd>{{ invoice.salesman }}</dd></div>{% endif %}
+    </dl>
+  </section>
+
+  <table class="bill-items">
+    <thead>
+      <tr><th scope="col">Item</th><th scope="col" class="num">Quantity</th><th scope="col" class="num">Price each</th><th scope="col" class="num">Amount</th></tr>
+    </thead>
+    <tbody>
+      {% for item in items %}
+      <tr><td>{{ item.description }}</td><td class="num">{{ item.quantity }}</td><td class="num">{{ item.unit_price }}</td><td class="num">{{ item.line_total }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <dl class="bill-totals">
+    <div><dt>Total</dt><dd>{{ total }}</dd></div>
+    <div><dt>Paid</dt><dd>{{ paid }}</dd></div>
+    <div class="bill-due"><dt>Still to pay</dt><dd>{{ balance }}</dd></div>
+  </dl>
+
+  {% if invoice.notes %}<p class="bill-notes">{{ invoice.notes }}</p>{% endif %}
+
+  <footer class="bill-foot">
+    <p>Thank you for choosing AQUA SURE. Please return empty bottles to your salesman.</p>
+    <p class="bill-printed">Printed {{ printed_on }}</p>
+  </footer>
+</main>
+{% endblock %}

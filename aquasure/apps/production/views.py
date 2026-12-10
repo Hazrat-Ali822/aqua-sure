@@ -18,6 +18,7 @@ from apps.core.crud import (
     quantity,
 )
 from apps.core.documents import Action, DocumentActionView, DocumentDetailView, Section
+from apps.core.formats import show_date, show_datetime
 from apps.inventory.models import Warehouse
 from apps.inventory.services import available_quantity
 
@@ -62,7 +63,8 @@ class ParameterListView(ParameterViewMixin, RecordListView):
     title = "Quality checks"
     add_label = "New quality check"
     description = (
-        "Limits must come from approved laboratory or regulatory requirements; leave them empty if unknown."
+        "Water tests and their safe limits. Take the limits from your laboratory or the "
+        "official standard; leave them empty if you do not know them."
     )
     columns = (
         Column("Code", "code"),
@@ -98,7 +100,10 @@ class RecipeViewMixin:
 
 class RecipeListView(RecipeViewMixin, RecordListView):
     title = "Recipes"
-    description = "Versioned bills of materials. Approved versions are locked; changes need a new version."
+    description = (
+        "How much material each product needs. An approved recipe cannot be changed; "
+        "make a new version instead."
+    )
     row_opens_detail = True
     columns = (
         Column("Recipe", lambda r: f"{r.recipe_code} v{r.version}"),
@@ -156,13 +161,11 @@ class RecipeDetailView(DocumentDetailView):
         return [
             ("Product", str(recipe.product_variant)),
             ("Output", quantity(recipe.output_qty)),
-            ("Effective from", f"{recipe.effective_from:%Y-%m-%d}"),
-            ("Effective to", f"{recipe.effective_to:%Y-%m-%d}" if recipe.effective_to else "Open-ended"),
+            ("Effective from", show_date(recipe.effective_from)),
+            ("Effective to", show_date(recipe.effective_to) if recipe.effective_to else "Open-ended"),
             (
                 "Approved by",
-                f"{recipe.approved_by} on {timezone.localtime(recipe.approved_at):%Y-%m-%d}"
-                if recipe.approved_by
-                else "",
+                f"{recipe.approved_by} on {show_date(recipe.approved_at)}" if recipe.approved_by else "",
             ),
             ("Notes", recipe.notes),
         ]
@@ -237,7 +240,7 @@ class BatchListView(RecordListView):
     row_opens_detail = True
     add_label = "Plan bottles to make"
     columns = (
-        Column("Batch", "batch_number"),
+        Column("Plan", "batch_number"),
         Column("Date", "production_date"),
         Column("Product", "product_variant"),
         Column("Planned", lambda b: quantity(b.planned_qty)),
@@ -333,7 +336,7 @@ class BatchDetailView(DocumentDetailView):
             ("Product", str(b.product_variant)),
             ("Recipe", link(str(b.recipe), reverse("production:recipe_detail", args=[b.recipe_id]))),
             ("Godown", str(b.warehouse)),
-            ("Production date", f"{b.production_date:%Y-%m-%d}"),
+            ("Production date", show_date(b.production_date)),
             ("Should make", quantity(b.planned_qty)),
             ("Supervisor", str(b.supervisor) if b.supervisor else ""),
             ("Created by", str(b.created_by)),
@@ -347,7 +350,7 @@ class BatchDetailView(DocumentDetailView):
                 ("Bad", quantity(b.rejected_qty)),
                 ("Material cost", money(b.material_cost)),
                 ("Cost per good bottle", f"PKR {b.unit_cost:,.2f}" if b.unit_cost is not None else ""),
-                ("Completed by", f"{b.completed_by} on {timezone.localtime(b.completed_at):%Y-%m-%d %H:%M}"),
+                ("Completed by", f"{b.completed_by} on {show_datetime(b.completed_at)}"),
             ]
         return fields
 

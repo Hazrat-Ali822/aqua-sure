@@ -163,3 +163,33 @@ Unit prices and costs on these pages show 2 decimals with "PKR" (stored values k
 | Route | You can now record drops. / Drop DL-... posted. | You can now record deliveries. / Delivery saved (DL-...). |
 | Home | 489.600 planned | 489.6 planned |
 | Home (salesman) | Your account has no work areas yet | A Salesman loads button |
+
+## Third pass (screen review, 10 December 2026)
+
+Rules for every screen:
+
+- A button that makes a new record starts with **New** ("New expense", "New advance", "New payment to supplier"). A button that acts on a saved record uses a plain verb ("Approve", "Pay", "Receive stock").
+- Dates read **8 Dec 2026**, and times **8 Dec 2026, 14:14** (`apps/core/formats.py`, and `DATE_FORMAT` in settings). Date boxes in forms keep the browser's own format; CSV files keep 2026-12-08.
+- Dropdowns start with "Choose a …" ("Choose a customer"), never with dashes.
+- Empty lists say "No … yet." with the page's own name ("No customer orders yet.").
+
+| Where | Old | New |
+| --- | --- | --- |
+| Expenses | Record expense | New expense |
+| Payments to suppliers | Pay supplier | New payment to supplier |
+| Salaries | Open payroll period | New month of salaries |
+| Salary setup | Add salary line | New salary line |
+| Advances | Pay advance | New advance |
+| Bottles with customers | Container ledger / Record adjustment | Bottles in and out / New bottle correction |
+| Stock in godown | Stock movements (button) / Warehouse (column) | Stock in and out / Godown |
+| Stock in and out | Warehouse / Posted by / Posted at / Posted | Godown / Saved by / Saved at / Saved |
+| Stock received | Purchase order / Warehouse (columns) | Order to supplier / Godown |
+| Bottles made | Batch (column) | Plan |
+| Sales, returns, customer balances | Invoice (column) / Route drop / Posted by / Record payment | Sale / Delivery / Saved by / Money received |
+| Deliveries | Drop (column) / Drops (section) | Delivery / Deliveries |
+| Prices / Products | Variant / Active variants | Size / Sizes in use |
+| Expense and salary payment forms | Record payment (button) | Save payment |
+| Page descriptions | Posted receipts, bills of materials, weighted-average cost, stock ledger, drops, settlement, append-only | Plain sentences; see each list page |
+| A sale page | (none) | Print bill: a clean bill to print or save as PDF |
+
+Accountant screens under "For accountant" keep their accounting words.

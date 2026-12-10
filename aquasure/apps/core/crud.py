@@ -6,6 +6,7 @@ references stay intact. Every create and edit is written to the audit log.
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import date
 from decimal import Decimal
 
 from django.contrib import messages
@@ -19,6 +20,7 @@ from django.views.generic import CreateView, ListView, UpdateView
 
 from apps.audit.models import AuditEvent
 from apps.audit.services import record_event
+from apps.core.formats import show_date, show_datetime
 
 SEARCH_MAX_LENGTH = 100
 CONFLICT_MESSAGE = (
@@ -44,6 +46,9 @@ def display_value(value) -> str:
         return "Yes" if value else "No"
     if isinstance(value, Decimal):
         return quantity(value)
+    if isinstance(value, date):
+        # datetime is a kind of date, so it is checked inside.
+        return show_datetime(value) if hasattr(value, "hour") else show_date(value)
     return str(value)
 
 
@@ -119,6 +124,16 @@ class RecordViewMixin:
         }
 
 
+def back_link_context(user, back_link):
+    """The "back to" link for the top bar, or None when the user may not open that page."""
+    if not back_link:
+        return None
+    label, url_name, permission = back_link
+    if not user.has_perm(permission):
+        return None
+    return {"label": label, "url": reverse(url_name)}
+
+
 class RecordListView(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMixin, ListView):
     template_name = "masterdata/list.html"
     paginate_by = 50
@@ -130,6 +145,8 @@ class RecordListView(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMixi
     filters: tuple[ListFilter, ...] = ()
     # (label, url name, permission) shown as header buttons, e.g. links to lookup tables.
     related_links: tuple[tuple[str, str, str], ...] = ()
+    # (label, url name, permission) of the page this one was opened from; shown as a back link.
+    back_link: tuple[str, str, str] | None = None
     # Documents (orders, batches, movements) open a detail page instead of an edit form.
     row_opens_detail = False
     # False where records are created from another screen (receipts from an order).
@@ -185,12 +202,16 @@ class RecordListView(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMixi
             user.has_perm(self.permission_name("add")) and self.create_allowed and self.has_page("create")
         )
         rows = []
+        labels = [column.label for column in self.columns]
         for obj in context["object_list"]:
             link_label, link_url = self.row_link(obj, can_change)
+            cells = [column.value(obj) for column in self.columns]
             rows.append(
                 {
                     "object": obj,
-                    "cells": [column.value(obj) for column in self.columns],
+                    "cells": cells,
+                    # Each value with its column name: phones show every row as a small card.
+                    "labelled_cells": list(zip(labels, cells, strict=True)),
                     "link_label": link_label,
                     "link_url": link_url,
                 }
@@ -213,11 +234,13 @@ class RecordListView(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMixi
                 "filter_controls": [
                     {"filter": f, "selected": f.selected(self.request.GET)} for f in self.filters
                 ],
+                # Shown as links in the top bar.
                 "related_links": [
                     {"label": label, "url": reverse(url_name)}
                     for label, url_name, permission in self.related_links
                     if user.has_perm(permission)
                 ],
+                "back_link": back_link_context(user, self.back_link),
                 "filter_query": self.filter_query(),
             }
         )
@@ -275,9 +298,7 @@ class RecordFormMixin(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMix
             {
                 "formset_title": self.formset_title,
                 "formset_item_name": self.formset_item_name,
-                "formset_hint": self.formset_hint
-                or f"To add more {self.formset_item_name}s, save and edit again; "
-                "one blank row is offered each time.",
+                "formset_hint": self.formset_hint or "Leave unused rows empty.",
                 "heading": self.heading(),
                 "form_note": self.form_note(context["form"]),
             }

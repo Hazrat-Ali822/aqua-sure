@@ -66,3 +66,29 @@ class SecurityHeaderTests(TestCase):
         response = self.client.get("/admin/login/")
         self.assertNotIn("Content-Security-Policy", response.headers)
         self.assertIn("Permissions-Policy", response.headers)
+
+
+class ShowDateTests(TestCase):
+    def test_dates_and_times_read_the_same_everywhere(self):
+        from datetime import date, datetime
+        from zoneinfo import ZoneInfo
+
+        from apps.core.formats import show_date, show_datetime
+
+        self.assertEqual(show_date(date(2026, 12, 8)), "8 Dec 2026")
+        self.assertEqual(show_date(None), "")
+        moment = datetime(2026, 12, 8, 9, 14, tzinfo=ZoneInfo("UTC"))
+        # Karachi is five hours ahead of UTC.
+        self.assertEqual(show_datetime(moment), "8 Dec 2026, 14:14")
+        self.assertEqual(show_date(moment), "8 Dec 2026")
+
+
+class AssetLinkTests(TestCase):
+    @override_settings(DEBUG=True)
+    def test_local_pages_link_styles_with_a_change_marker(self):
+        html = self.client.get("/").content.decode()
+        self.assertRegex(html, r'href="/static/css/website\.css\?v=\d+"')
+
+    def test_server_pages_link_plain_static_urls(self):
+        html = self.client.get("/").content.decode()
+        self.assertIn('href="/static/css/website.css"', html)

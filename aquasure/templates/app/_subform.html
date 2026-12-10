@@ -1,0 +1,12 @@
+{# One row of a formset. For a new row the legend counts rows, and the Delete tick box is left out: there is nothing saved to delete. #}
+<fieldset class="subform" data-formset-row>
+  <legend>{% if subform.instance.pk %}{{ subform.instance }}{% else %}{{ formset_item_name|capfirst }} <span data-row-number>{{ number }}</span>{% endif %}</legend>
+  {% if subform.non_field_errors %}
+  <div class="alert alert-error" role="alert">{% for error in subform.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+  {% endif %}
+  {% for hidden in subform.hidden_fields %}{{ hidden }}{% endfor %}
+  <div class="form-grid subform-grid">
+    {% for field in subform.visible_fields %}{% if field.name != "DELETE" or subform.instance.pk %}{% include "app/_form_field.html" %}{% endif %}{% endfor %}
+    {% if price_table %}<p class="line-price" data-line-price aria-live="polite"></p>{% endif %}
+  </div>
+</fieldset>

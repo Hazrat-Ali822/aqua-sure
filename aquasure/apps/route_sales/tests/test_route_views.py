@@ -280,5 +280,6 @@ class RouteViewTests(TestCase):
     def test_salesman_home_offers_his_loads(self):
         self.login(self.salesman_user)
         response = self.client.get(reverse("dashboard:home"))
-        self.assertContains(response, f'href="{reverse("route_sales:load_list")}">Salesman loads</a>')
+        self.assertContains(response, f'href="{reverse("route_sales:load_list")}"><span class="quick-icon">')
+        self.assertContains(response, "</span>Salesman loads</a>")
         self.assertNotContains(response, "Your account has no work areas yet")

@@ -306,7 +306,16 @@ body.app {
 }
 
 .app-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
   padding: clamp(12px, 1.5vw, 20px) clamp(20px, 3vw, 40px) 0;
+}
+
+/* The page's links sit on the left; the account links stay on the right. */
+.app-topbar .app-account {
+  margin-left: auto;
 }
 
 .app-topbar + .app-main {
@@ -503,18 +512,40 @@ body.app {
 .quick-action {
   display: inline-flex;
   align-items: center;
-  min-height: 48px;
-  padding: 12px 22px;
+  gap: 10px;
+  min-height: 52px;
+  padding: 10px 20px 10px 10px;
+  border: 1px solid rgba(7, 150, 199, 0.25);
   border-radius: var(--radius);
-  background: var(--ocean);
+  background: linear-gradient(180deg, var(--white), var(--ice));
   font-weight: 700;
   text-decoration: none;
-  color: var(--white);
+  color: var(--aqua-700);
+  box-shadow: 0 6px 16px -12px rgba(7, 150, 199, 0.6);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
 }
 
 .quick-action:hover {
-  background: var(--aqua-700);
+  border-color: var(--aqua);
+  color: var(--aqua-700);
+  box-shadow: var(--shadow-lift);
+  transform: translateY(-2px);
+}
+
+.quick-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--aqua-700), var(--aqua));
   color: var(--white);
+}
+
+.quick-icon svg {
+  width: 18px;
+  height: 18px;
 }
 
 .dash-grid {
@@ -721,12 +752,6 @@ body.app {
 
 .list-filters {
   margin-bottom: 20px;
-}
-
-.breadcrumb {
-  margin: 0 0 6px;
-  font-size: 0.875rem;
-  font-weight: 600;
 }
 
 .form-panel {
@@ -976,4 +1001,654 @@ body.app {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font-size: 0.875rem;
+}
+
+/* Anything app.js hides (filter buttons, Add another before the script runs) stays hidden,
+   even when its button style sets a display. */
+.app [hidden] {
+  display: none !important;
+}
+
+/* ---------- Water theme ----------
+   Light, fresh water: ice-white surfaces, aqua gradients and soft waves. Dark blue (Deep Ocean)
+   stays on the website hero and footer only. */
+
+body.app {
+  background:
+    radial-gradient(1200px 420px at 100% -10%, rgba(84, 200, 232, 0.18), transparent 70%),
+    radial-gradient(900px 380px at -10% 110%, rgba(7, 150, 199, 0.08), transparent 70%),
+    #f3fafd;
+  background-attachment: fixed;
+}
+
+/* Sidebar: white, with a soft wave at the foot. */
+.app-sidebar {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 120' preserveAspectRatio='none'%3E%3Cpath d='M0 40c32-18 64-18 96 0s64 18 96 0 48-14 64-6v86H0z' fill='%23eaf8fc'/%3E%3Cpath d='M0 70c32-16 64-16 96 0s64 16 96 0 48-12 64-4v54H0z' fill='%23d6eff7'/%3E%3C/svg%3E")
+      bottom / 100% 120px no-repeat,
+    var(--white);
+}
+
+.app-nav a {
+  position: relative;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.app-nav a[aria-current="page"] {
+  background: linear-gradient(90deg, rgba(84, 200, 232, 0.28), rgba(234, 248, 252, 0.6));
+  color: var(--ocean);
+}
+
+.app-nav a[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 0;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--aqua);
+}
+
+/* Page header: a light water ribbon with a wave along its foot. */
+.page-header {
+  position: relative;
+  overflow: hidden;
+  padding: 22px 26px 30px;
+  border: 1px solid rgba(7, 150, 199, 0.14);
+  border-radius: var(--radius);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 40' preserveAspectRatio='none'%3E%3Cpath d='M0 22c66-14 133-14 200 0s133 14 200 0 133-14 200 0 133 14 200 0v18H0z' fill='%2354c8e8' fill-opacity='.16'/%3E%3Cpath d='M0 30c66-10 133-10 200 0s133 10 200 0 133-10 200 0 133 10 200 0v10H0z' fill='%230796c7' fill-opacity='.12'/%3E%3C/svg%3E")
+      bottom / 100% 26px no-repeat,
+    linear-gradient(120deg, var(--white) 0%, var(--ice) 100%);
+  box-shadow: 0 10px 30px -24px rgba(6, 59, 92, 0.45);
+}
+
+.page-header h1 {
+  color: var(--ocean);
+}
+
+/* Home welcome banner. */
+.welcome {
+  align-items: center;
+}
+
+.welcome-date {
+  margin: 0 0 4px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--aqua-700);
+}
+
+.page-header.welcome p:not(.welcome-date) {
+  margin-top: 6px;
+}
+
+.welcome-art {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--white), var(--cyan) 75%);
+  color: var(--aqua-700);
+  box-shadow: inset 0 -6px 14px rgba(7, 150, 199, 0.25), 0 10px 24px -12px rgba(7, 150, 199, 0.6);
+}
+
+.welcome-art svg {
+  width: 36px;
+  height: 36px;
+}
+
+/* Cards and panels: white water-glass cards with an aqua line on top. */
+.panel,
+.dash-card {
+  border-color: rgba(7, 150, 199, 0.14);
+  box-shadow: 0 1px 2px rgba(6, 59, 92, 0.04), 0 14px 30px -22px rgba(6, 59, 92, 0.35);
+}
+
+.dash-card {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.dash-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--aqua), var(--cyan));
+}
+
+.dash-card:hover {
+  box-shadow: var(--shadow-lift);
+  transform: translateY(-2px);
+}
+
+.dash-card h3 a {
+  color: var(--aqua-700);
+  text-decoration: none;
+}
+
+.dash-card h3 a:hover {
+  text-decoration: underline;
+}
+
+.dash-figure {
+  background: linear-gradient(90deg, var(--ocean), var(--aqua-700));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.dash-figure.figure-loss {
+  background: none;
+  color: var(--danger);
+}
+
+.dash-section > h2,
+.detail-section h2,
+.subforms h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ocean);
+}
+
+.dash-section > h2::before,
+.detail-section h2::before,
+.subforms h2::before {
+  content: "";
+  width: 10px;
+  height: 14px;
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: linear-gradient(180deg, var(--cyan), var(--aqua));
+}
+
+/* Buttons: an aqua gradient for the main action. */
+.app .btn-primary {
+  background: linear-gradient(135deg, var(--aqua-700), #0789b6);
+}
+
+.app .btn-primary:hover {
+  background: linear-gradient(135deg, #056a8e, var(--aqua-700));
+}
+
+.app .btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Tables: ice header, row hover, the whole row opens the record. */
+.table-wrap {
+  border-color: rgba(7, 150, 199, 0.14);
+  box-shadow: 0 14px 30px -26px rgba(6, 59, 92, 0.4);
+}
+
+.data-table th {
+  background: linear-gradient(180deg, #f2fafd, #e9f6fb);
+  color: #3d6273;
+}
+
+.data-table tbody tr {
+  transition: background-color 0.12s ease;
+}
+
+.data-table tbody tr:hover td {
+  background: rgba(234, 248, 252, 0.7);
+}
+
+.row-link {
+  cursor: pointer;
+}
+
+.row-action a {
+  font-weight: 600;
+}
+
+/* "Nothing here yet": a water drop instead of an empty table. */
+.empty-state svg {
+  display: block;
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 10px;
+  padding: 10px;
+  border-radius: 50%;
+  background: var(--ice);
+  color: var(--aqua);
+}
+
+.empty-state p {
+  margin: 0;
+}
+
+/* Status chips get a small dot. */
+.status::before {
+  content: "";
+  align-self: center;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* Filters sit in a light panel. */
+.list-filters {
+  padding: 14px 16px;
+  border: 1px solid rgba(7, 150, 199, 0.12);
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.75);
+}
+
+.filter-toggle {
+  margin-bottom: 12px;
+}
+
+/* Extra page links, shown in the top bar beside the account links. */
+.topbar-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+/* Item rows on forms: compact, side by side. */
+.subform {
+  padding: 12px 16px 16px;
+  background: linear-gradient(180deg, #fbfeff, #f4fbfd);
+}
+
+/* The first box (product or material) gets the most room, so long names are not cut short. */
+.subform-grid {
+  grid-template-columns: minmax(220px, 2fr) repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px 16px;
+  margin-top: 4px;
+}
+
+.subform legend {
+  font-size: 0.9375rem;
+}
+
+.add-row {
+  margin: 4px 0 12px;
+}
+
+.line-price {
+  align-self: end;
+  margin: 0;
+  padding-bottom: 14px;
+  font-weight: 600;
+  color: var(--aqua-700);
+}
+
+.sale-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 0 12px;
+  padding: 14px 18px;
+  border-radius: var(--radius-sm);
+  background: var(--ice);
+  color: var(--ocean);
+}
+
+.sale-total strong {
+  font-family: var(--font-heading);
+  font-size: 1.375rem;
+}
+
+.sale-total[hidden] {
+  display: none;
+}
+
+/* Account links in the menu: phones only. */
+.app-menu-account {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  /* The sidebar is a slim top bar on phones; the wave belongs in the drawer. */
+  .app-sidebar {
+    background: var(--white);
+  }
+
+  /* On phones the account links are in the menu; the bar stays only when the page has its own links. */
+  .app-topbar:not(:has(.topbar-links)) {
+    display: none;
+  }
+
+  .app-topbar .app-account {
+    display: none;
+  }
+
+  .app-main {
+    padding-top: 16px;
+  }
+
+  .app-menu-account {
+    display: grid;
+    gap: 2px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+
+  .app-menu-account form {
+    margin: 0;
+  }
+
+  .app-menu-account .account-link,
+  .app-menu-account .app-account-name {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .app-menu-account svg {
+    width: 18px;
+    height: 18px;
+    color: var(--slate-muted);
+  }
+
+  .list-filters.is-folded {
+    display: none;
+  }
+
+  .filter-bar .field {
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+
+  .page-header {
+    padding: 16px 18px 24px;
+  }
+
+  .welcome-art {
+    display: none;
+  }
+}
+
+/* Phones: each row of a list becomes a small card, with the column name beside each value. */
+@media (max-width: 600px) {
+  .card-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .card-table,
+  .card-table tbody,
+  .card-table tr,
+  .card-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .table-wrap:has(.card-table) {
+    overflow: visible;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .card-table tbody tr {
+    margin-bottom: 12px;
+    padding: 6px 0;
+    border: 1px solid rgba(7, 150, 199, 0.16);
+    border-radius: var(--radius);
+    background: var(--white);
+    box-shadow: 0 10px 24px -20px rgba(6, 59, 92, 0.5);
+  }
+
+  .card-table td {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 8px 16px;
+    border-bottom: 0;
+    text-align: right;
+    white-space: normal;
+  }
+
+  .card-table td[data-label]::before {
+    content: attr(data-label);
+    flex: none;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-align: left;
+    color: var(--slate-muted);
+  }
+
+  .card-table td:first-child {
+    font-weight: 700;
+    color: var(--ocean);
+  }
+
+  .card-table .row-action {
+    justify-content: flex-end;
+  }
+
+  .card-table .empty-row td {
+    display: block;
+    text-align: center;
+  }
+}
+
+/* ---------- Printable bill ---------- */
+
+.print-tools {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  padding: 20px;
+}
+
+.bill {
+  max-width: 800px;
+  margin: 0 auto 40px;
+  padding: 36px 40px;
+  border-radius: var(--radius);
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+  color: var(--slate);
+}
+
+.bill-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.bill-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.bill-brand .brand-mark {
+  width: 52px;
+  height: 52px;
+}
+
+.bill-name {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--ocean);
+}
+
+.bill-tagline {
+  margin: 2px 0 0;
+  color: var(--aqua-700);
+}
+
+.bill-contact {
+  text-align: right;
+  font-size: 0.9375rem;
+}
+
+.bill-contact p {
+  margin: 0 0 2px;
+}
+
+.bill-wave {
+  height: 18px;
+  margin: 22px 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 18' preserveAspectRatio='none'%3E%3Cpath d='M0 9c66-12 133-12 200 0s133 12 200 0 133-12 200 0 133 12 200 0' fill='none' stroke='%230796c7' stroke-width='2'/%3E%3Cpath d='M0 13c66-8 133-8 200 0s133 8 200 0 133-8 200 0 133 8 200 0' fill='none' stroke='%2354c8e8' stroke-width='2'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+}
+
+.bill-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.bill-meta h1 {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--ocean);
+}
+
+.bill-number {
+  margin: 4px 0 0;
+  font-weight: 700;
+  color: var(--aqua-700);
+}
+
+.bill-meta dl,
+.bill-totals {
+  margin: 0;
+}
+
+.bill-meta dl div,
+.bill-totals div {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 3px 0;
+}
+
+.bill-meta dt,
+.bill-totals dt {
+  color: var(--slate-muted);
+}
+
+.bill-meta dd,
+.bill-totals dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  color: var(--ocean);
+}
+
+.bill-items {
+  width: 100%;
+  margin-top: 28px;
+  border-collapse: collapse;
+}
+
+.bill-items th {
+  padding: 10px 12px;
+  background: var(--ice);
+  font-size: 0.8125rem;
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--slate-muted);
+}
+
+.bill-items td {
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.bill-items .num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.bill-totals {
+  width: min(320px, 100%);
+  margin: 18px 0 0 auto;
+}
+
+.bill-due {
+  margin-top: 6px;
+  padding: 10px 12px !important;
+  border-radius: var(--radius-sm);
+  background: var(--ice);
+}
+
+.bill-due dt,
+.bill-due dd {
+  font-weight: 800;
+  color: var(--ocean);
+}
+
+.bill-notes {
+  margin-top: 20px;
+  color: var(--slate-muted);
+}
+
+.bill-foot {
+  margin-top: 36px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+  font-size: 0.9375rem;
+}
+
+.bill-printed {
+  margin-top: 4px;
+  font-size: 0.8125rem;
+  color: var(--slate-muted);
+}
+
+@media print {
+  body.app {
+    background: var(--white);
+  }
+
+  .print-tools,
+  .skip-link {
+    display: none;
+  }
+
+  .bill {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    box-shadow: none;
+  }
+
+  .bill-items th,
+  .bill-due {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+/* "Show password" on the sign-in and change password forms: a small line under the password box. */
+.show-password {
+  min-height: 0;
+  margin-top: -6px;
+}
+
+.show-password label {
+  font-weight: 500;
+  color: var(--slate-muted);
 }

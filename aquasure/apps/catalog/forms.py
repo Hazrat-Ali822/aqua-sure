@@ -1,4 +1,5 @@
 from datetime import timedelta
+from decimal import Decimal
 
 from django import forms
 from django.db.models import Q
@@ -16,6 +17,19 @@ from .models import (
     Unit,
     UnitConversion,
 )
+
+
+def require_whole_if_counted(form, field_name: str, unit) -> None:
+    """A quantity may have only as many decimals as its unit allows: none for pieces (caps, labels)."""
+    value = form.cleaned_data.get(field_name)
+    if unit is None or value is None:
+        return
+    places = unit.decimal_places
+    if value != value.quantize(Decimal(1).scaleb(-places)):
+        if places == 0:
+            form.add_error(field_name, f"This is counted in {unit}; enter a whole number.")
+        else:
+            form.add_error(field_name, f"Use at most {places} decimal places for {unit}.")
 
 
 class UnitForm(MasterDataForm):

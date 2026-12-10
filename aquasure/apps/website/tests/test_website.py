@@ -155,3 +155,10 @@ class StaffEnquiryListTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "&lt;script&gt;alert(1)&lt;/script&gt;")
         self.assertNotContains(response, "<script>alert(1)</script>")
+
+    def test_status_filter_applies_when_chosen(self):
+        self.user.user_permissions.add(Permission.objects.get(codename="view_enquiry"))
+        self.client.force_login(self.user)
+        self.assertContains(
+            self.client.get(self.url), '<form method="get" class="filter-bar list-filters" data-auto-submit>'
+        )

@@ -29,7 +29,7 @@ class HoldingListView(RecordListView):
     url_prefix = "holding"
     nav_key = "containers"
     title = "Bottles with customers"
-    description = "Returnable containers each customer holds, kept separately from water stock."
+    description = "Returnable bottles each customer has with them, counted apart from water stock."
     create_allowed = False
     columns = (
         Column("Customer", "customer"),
@@ -39,8 +39,8 @@ class HoldingListView(RecordListView):
     search_fields = ("customer__name", "customer__customer_code", "container_type__name")
     select_related = ("customer", "container_type")
     related_links = (
-        ("Container ledger", "containers:transaction_list", "containers.view_containertransaction"),
-        ("Record adjustment", "containers:adjustment_create", "containers.add_containertransaction"),
+        ("Bottles in and out", "containers:transaction_list", "containers.view_containertransaction"),
+        ("New bottle correction", "containers:adjustment_create", "containers.add_containertransaction"),
     )
     filters = (
         ListFilter(
@@ -54,11 +54,16 @@ class HoldingListView(RecordListView):
 
 
 class TransactionListView(RecordListView):
+    back_link = (
+        "Bottles with customers",
+        "containers:holding_list",
+        "containers.view_customercontainerbalance",
+    )
     model = ContainerTransaction
     url_namespace = "containers"
     url_prefix = "transaction"
     nav_key = "containers"
-    title = "Container ledger"
+    title = "Bottles in and out"
     create_allowed = False
     columns = (
         Column("Number", "transaction_number"),

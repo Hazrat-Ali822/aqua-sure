@@ -13,9 +13,11 @@ from apps.core.crud import (
     RecordCreateView,
     RecordListView,
     RecordUpdateView,
+    back_link_context,
     money,
 )
 from apps.core.documents import Action, DocumentActionView, DocumentDetailView, Section, link
+from apps.core.formats import show_date, show_datetime
 
 from .forms import AccountForm, AsOfForm, DateRangeForm, LedgerForm, ManualJournalForm
 from .models import (
@@ -59,11 +61,11 @@ SOURCE_DETAIL_URLS = {
 
 
 def date_text(value) -> str:
-    return f"{value:%Y-%m-%d}" if value else ""
+    return show_date(value) if value else ""
 
 
 def when(value) -> str:
-    return f"{timezone.localtime(value):%Y-%m-%d %H:%M}" if value else ""
+    return show_datetime(value) if value else ""
 
 
 def amount(value) -> str:
@@ -157,6 +159,7 @@ class ReportView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         form = self.get_form()
         context.update({"nav_key": self.nav_key, "title": self.title, "form": form})
+        context["back_link"] = back_link_context(self.request.user, getattr(self, "back_link", None))
         context.update(self.report(form))
         return context
 
@@ -165,6 +168,7 @@ class PostingRuleListView(ReportView):
     permission_required = "accounting.view_postingaccount"
     nav_key = "chart_of_accounts"
     title = "Posting rules"
+    back_link = ("Chart of accounts", "accounting:account_list", "accounting.view_account")
 
     def report(self, form):
         rows = [
@@ -373,7 +377,7 @@ class PeriodListView(RecordListView):
     url_prefix = "period"
     nav_key = "periods"
     title = "Month closing"
-    description = "Periods are calendar months, opened automatically by the first posting in the month."
+    description = "Each calendar month opens by itself when the first entry of the month is saved."
     row_opens_detail = True
     create_allowed = False
     columns = (
@@ -473,7 +477,7 @@ class TrialBalanceView(ReportView):
         rows, total_debit, total_credit = trial_balance(as_of)
         alerts = [] if total_debit == total_credit else ["Debits and credits do not agree. Check the ledger."]
         return {
-            "intro": f"Balances as of {as_of:%Y-%m-%d}.",
+            "intro": f"Balances as of {show_date(as_of)}.",
             "alerts": alerts,
             "sections": [
                 Section(
@@ -516,7 +520,7 @@ class ProfitLossView(ReportView):
         start, end = form.dates()
         statement = profit_and_loss(start, end)
         return {
-            "intro": f"From {start:%Y-%m-%d} to {end:%Y-%m-%d}. Figures are the posted ledger entries, "
+            "intro": f"From {show_date(start)} to {show_date(end)}. Figures are the posted ledger entries, "
             "with stock at weighted-average cost.",
             "sections": [
                 group_section(statement.revenue, total_label="Total revenue"),
@@ -552,7 +556,7 @@ class BalanceSheetView(ReportView):
         if sheet.assets.total != sheet.total_liabilities_and_equity:
             alerts.append("Assets do not equal liabilities plus equity. Check the ledger.")
         return {
-            "intro": f"As of {as_of:%Y-%m-%d}. Profit to date is shown in equity until year-end closing "
+            "intro": f"As of {show_date(as_of)}. Profit to date is shown in equity until year-end closing "
             "is set up.",
             "alerts": alerts,
             "sections": [
@@ -598,7 +602,7 @@ class LedgerView(ReportView):
                 ]
             )
         return {
-            "intro": f"{account} from {start:%Y-%m-%d} to {end:%Y-%m-%d}. Balances are shown on the "
+            "intro": f"{account} from {show_date(start)} to {show_date(end)}. Balances are shown on the "
             f"account's normal ({'debit' if account.debit_normal else 'credit'}) side.",
             "sections": [
                 Section(

@@ -2,10 +2,11 @@
 
 {% block title %}Money received{% endblock %}
 
+{% block topbar_links %}{% include "app/_topbar_back.html" with url=back_url label="Money received" %}{% endblock %}
+
 {% block content %}
 <div class="page-header">
   <div>
-    <p class="breadcrumb"><a href="{{ back_url }}">Money received</a></p>
     <h1>Money received</h1>
     <p>Choose the customer who paid. Their open bills are listed on the next step.</p>
   </div>

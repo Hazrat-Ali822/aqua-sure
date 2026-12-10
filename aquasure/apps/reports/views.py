@@ -13,6 +13,7 @@ from django.views.generic import TemplateView
 from apps.accounting.models import JournalLine
 from apps.accounting.services import account_for
 from apps.catalog.models import ProductVariant
+from apps.core.formats import show_date
 from apps.core.numbers import ZERO, round_money
 from apps.core.tables import Col, Report, Table, csv_response, html_rows, link
 from apps.customers.models import Customer
@@ -177,7 +178,7 @@ class SalesReportView(ReportView):
         report = Report()
         net, cost = total(row[6] for row in rows), total(row[7] for row in rows)
         report.summary = [
-            ("Period", f"{start:%Y-%m-%d} to {end:%Y-%m-%d}"),
+            ("Period", f"{show_date(start)} to {show_date(end)}"),
             ("Net sales", f"PKR {net:,.2f}"),
             ("Gross margin", f"PKR {net - cost:,.2f}"),
         ]
@@ -284,7 +285,7 @@ class ReceivablesReportView(ReportView):
             )
         report = Report()
         balance = total(row[8] for row in rows)
-        report.summary = [("As of", f"{today:%Y-%m-%d}"), ("Total receivable", f"PKR {balance:,.2f}")]
+        report.summary = [("As of", show_date(today)), ("Total receivable", f"PKR {balance:,.2f}")]
         report.tables.append(
             Table(
                 "Customers",
@@ -344,7 +345,7 @@ class PayablesReportView(ReportView):
             rows.append([supplier.name, *buckets, owed, remaining_payment])
         report = Report()
         report.summary = [
-            ("As of", f"{today:%Y-%m-%d}"),
+            ("As of", show_date(today)),
             ("Total owed", f"PKR {total(row[5] for row in rows):,.2f}"),
             ("Advances paid", f"PKR {total(row[6] for row in rows):,.2f}"),
         ]

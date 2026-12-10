@@ -8,6 +8,7 @@ from django.db import models
 from django.db.models import F, Q
 
 from apps.core.fields import MONEY, NON_NEGATIVE, QUANTITY, CodeField
+from apps.core.formats import show_date
 from apps.core.models import TimeStampedModel
 from apps.core.validators import barcode_validator
 
@@ -274,9 +275,8 @@ class ProductPrice(TimeStampedModel):
         ]
 
     def __str__(self) -> str:
-        return (
-            f"{self.product_variant.sku} {self.get_price_type_display()} from {self.effective_from:%Y-%m-%d}"
-        )
+        price_type = self.get_price_type_display()
+        return f"{self.product_variant.sku} {price_type} from {show_date(self.effective_from)}"
 
     def overlapping_prices(self):
         """Other prices in the same scope whose period intersects this one."""
@@ -303,9 +303,9 @@ class ProductPrice(TimeStampedModel):
         if self.product_variant_id and self.price_type and self.effective_from:
             clash = self.overlapping_prices().first()
             if clash is not None:
-                end = f"{clash.effective_to:%Y-%m-%d}" if clash.effective_to else "open-ended"
+                end = show_date(clash.effective_to) if clash.effective_to else "open-ended"
                 raise ValidationError(
                     f"This period overlaps an existing {clash.get_price_type_display().lower()} price "
-                    f"(PKR {clash.unit_price:,.2f}, {clash.effective_from:%Y-%m-%d} to {end}). "
+                    f"(PKR {clash.unit_price:,.2f}, {show_date(clash.effective_from)} to {end}). "
                     "End the existing price first."
                 )

@@ -6,6 +6,7 @@ from django.db.models import Q
 from django.forms import BaseInlineFormSet, inlineformset_factory
 from django.utils import timezone
 
+from apps.catalog.forms import require_whole_if_counted
 from apps.catalog.models import ProductVariant
 from apps.core.crud import quantity
 from apps.core.forms import AccessibleErrorsMixin, MasterDataForm
@@ -63,6 +64,12 @@ class RecipeItemForm(MasterDataForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.limit_to_active("raw_material")
+
+    def clean(self):
+        cleaned = super().clean()
+        material = cleaned.get("raw_material")
+        require_whole_if_counted(self, "quantity_required", material.unit if material else None)
+        return cleaned
 
 
 class BaseRecipeItemFormSet(BaseInlineFormSet):

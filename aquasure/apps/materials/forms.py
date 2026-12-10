@@ -1,3 +1,4 @@
+from apps.catalog.forms import require_whole_if_counted
 from apps.core.forms import MasterDataForm
 
 from .models import RawMaterial, RawMaterialCategory
@@ -17,3 +18,8 @@ class RawMaterialForm(MasterDataForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.limit_to_active("category", "unit")
+
+    def clean(self):
+        cleaned = super().clean()
+        require_whole_if_counted(self, "minimum_stock", cleaned.get("unit"))
+        return cleaned

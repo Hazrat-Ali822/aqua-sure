@@ -70,6 +70,12 @@ class LoginTests(TestCase):
         )
         self.assertRedirects(response, reverse("dashboard:home"))
 
+    def test_sign_in_offers_show_password_without_inline_script(self):
+        html = self.client.get(reverse("accounts:login")).content.decode()
+        self.assertIn("data-show-password hidden", html)
+        self.assertIn('<label for="show-password">Show password</label>', html)
+        self.assertNotIn("<script>", html)
+
     def test_logged_in_user_visiting_login_is_redirected(self):
         self.client.force_login(self.user)
         self.assertRedirects(self.client.get(self.login_url), reverse("dashboard:home"))

@@ -102,13 +102,19 @@ class SalesViewTests(TestCase):
     def test_sale_pages_use_plain_words(self):
         self.login(self.officer)
         form_page = self.client.get(reverse("sales:invoice_create"))
-        self.assertContains(form_page, '<a href="' + reverse("sales:invoice_list") + '">Sales</a>')
+        self.assertContains(
+            form_page,
+            'class="account-link topbar-back" href="' + reverse("sales:invoice_list") + '">&larr; Sales</a>',
+        )
         self.assertNotContains(form_page, "Sales invoices")
         response = self.counter_sale(user=self.owner)
         invoice = SalesInvoice.objects.get()
         detail = self.client.get(response.url)
         self.assertIn(f"Sale saved ({invoice.invoice_number}).", [str(m) for m in detail.context["messages"]])
-        self.assertContains(detail, '<a href="' + reverse("sales:invoice_list") + '">Sales</a>')
+        self.assertContains(
+            detail,
+            'class="account-link topbar-back" href="' + reverse("sales:invoice_list") + '">&larr; Sales</a>',
+        )
         for text in ("Sale date", "Sold from godown", "Cost of these bottles"):
             self.assertContains(detail, text)
         for text in ("Invoice date", "Goods left from", "Cost of goods", "Invoices<"):
@@ -131,6 +137,38 @@ class SalesViewTests(TestCase):
         self.assertNotContains(self.client.get(url), "Cost of these bottles")
         self.login(self.accountant)
         self.assertContains(self.client.get(url), "Cost of these bottles")
+
+    def test_printable_bill_shows_the_sale_and_what_is_still_to_pay(self):
+        self.counter_sale(amount_received="400")
+        invoice = SalesInvoice.objects.get()
+        detail = self.client.get(reverse("sales:invoice_detail", args=[invoice.pk]))
+        print_url = reverse("sales:invoice_print", args=[invoice.pk])
+        self.assertContains(detail, f'href="{print_url}"')
+        response = self.client.get(print_url)
+        self.assertContains(response, invoice.invoice_number)
+        self.assertContains(response, "Corner Shop")
+        for text in ("PKR 1,000.00", "PKR 400.00", "PKR 600.00", "Still to pay", "data-print"):
+            self.assertContains(response, text)
+        self.assertNotContains(response, "<script>")
+
+    def test_printable_bill_needs_permission_to_see_sales(self):
+        self.counter_sale()
+        print_url = reverse("sales:invoice_print", args=[SalesInvoice.objects.get().pk])
+        self.client.logout()
+        self.assertEqual(self.client.get(print_url).status_code, 302)
+        self.login(make_user("nobody"))
+        self.assertEqual(self.client.get(print_url).status_code, 403)
+
+    def test_new_sale_form_shows_todays_prices_for_the_running_total(self):
+        self.login(self.officer)
+        response = self.client.get(reverse("sales:invoice_create"))
+        table = response.context["price_table"]
+        self.assertEqual(table["general"]["retail"][str(self.bottle.pk)], "100.00")
+        self.assertEqual(table["customers"][str(self.shop.pk)], self.shop.price_type)
+        self.assertContains(response, 'id="price-table"')
+        self.assertContains(response, "Choose a customer")
+        self.assertNotContains(response, "---------")
+        self.assertContains(response, "Add another item")
 
     def test_order_create_and_confirm(self):
         self.login(self.officer)

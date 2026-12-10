@@ -212,7 +212,7 @@ class BaseSaleLineFormSet(forms.BaseFormSet):
             raise forms.ValidationError("Each product can appear only once; combine the quantities.")
 
 
-SaleLineFormSet = formset_factory(SaleLineForm, formset=BaseSaleLineFormSet, extra=4)
+SaleLineFormSet = formset_factory(SaleLineForm, formset=BaseSaleLineFormSet, extra=2)
 
 
 # ---- Returns --------------------------------------------------------------------------------------

@@ -155,13 +155,16 @@ class AccountBarTests(TestCase):
     def setUpTestData(cls):
         cls.user = User.objects.create_user("person", password="x-long-password-1", first_name="Asad")
 
-    def test_account_controls_are_in_the_top_bar_not_the_sidebar(self):
+    def test_account_controls_are_in_the_top_bar_and_the_phone_menu_only(self):
         page = render_shell(self.user)
         sidebar = page.split('<aside class="app-sidebar"', 1)[1].split("</aside>", 1)[0]
+        # On phones the top bar is hidden and the same links sit at the foot of the menu.
+        nav, phone_account = sidebar.split('<div class="app-menu-account"', 1)
         before_main, main = page.split('<main class="app-main"', 1)
         top_bar = before_main.split('<header class="app-topbar">', 1)[1].split("</header>", 1)[0]
         for text in ("Asad", "Change password", "Sign out"):
-            self.assertNotIn(text, sidebar)
+            self.assertNotIn(text, nav)
+            self.assertIn(text, phone_account)
             self.assertNotIn(text, main)
         self.assertIn("Asad", top_bar)
         self.assertIn('role="group" aria-label="Your account"', top_bar)

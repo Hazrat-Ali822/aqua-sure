@@ -177,7 +177,10 @@ class PurchaseScreenTests(TestCase):
         self.assertContains(response, f"Stock received and added to the godown ({receipt.receipt_number}).")
         self.assertNotContains(response, "posted.")
         self.assertContains(
-            response, '<a href="' + reverse("purchases:receipt_list") + '">Stock received</a>'
+            response,
+            'class="account-link topbar-back" href="'
+            + reverse("purchases:receipt_list")
+            + '">&larr; Stock received</a>',
         )
         # Unit cost is shown with 2 decimals.
         self.assertNotContains(response, ".0000")

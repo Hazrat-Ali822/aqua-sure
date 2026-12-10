@@ -2,10 +2,11 @@
 
 {% block title %}Mark bottles made for {{ batch.batch_number }}{% endblock %}
 
+{% block topbar_links %}{% include "app/_topbar_back.html" with url=detail_url label=batch.batch_number %}{% endblock %}
+
 {% block content %}
 <div class="page-header">
   <div>
-    <p class="breadcrumb"><a href="{{ detail_url }}">{{ batch.batch_number }}</a></p>
     <h1>Mark bottles made for {{ batch.batch_number }}</h1>
     <p>{{ batch.product_variant }}. Posting takes the materials out of stock and puts only the accepted output into stock.</p>
   </div>

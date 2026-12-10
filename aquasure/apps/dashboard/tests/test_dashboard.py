@@ -66,7 +66,8 @@ class DashboardTests(TestCase):
             ("expenses:expense_create", "New expense"),
             ("route_sales:load_list", "Salesman loads"),
         ):
-            self.assertContains(response, f'<a class="quick-action" href="{reverse(url_name)}">{label}</a>')
+            self.assertContains(response, f'<a class="quick-action" href="{reverse(url_name)}">')
+            self.assertContains(response, f"</span>{label}</a>")
         self.assertEqual(len(response.context["quick_actions"]), 6)
         self.assertEqual([period["label"] for period in response.context["periods"]], ["Today", "This month"])
 

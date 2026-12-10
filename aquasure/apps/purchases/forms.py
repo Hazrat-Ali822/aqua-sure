@@ -6,6 +6,7 @@ from django.db.models import Q
 from django.forms import BaseInlineFormSet, inlineformset_factory
 from django.utils import timezone
 
+from apps.catalog.forms import require_whole_if_counted
 from apps.core.crud import quantity
 from apps.core.forms import AccessibleErrorsMixin, MasterDataForm
 from apps.inventory.models import Warehouse, WarehouseType
@@ -50,6 +51,12 @@ class PurchaseItemForm(MasterDataForm):
         super().__init__(*args, **kwargs)
         self.limit_to_active("raw_material")
         self.fields["raw_material"].queryset = self.fields["raw_material"].queryset.select_related("unit")
+
+    def clean(self):
+        cleaned = super().clean()
+        material = cleaned.get("raw_material")
+        require_whole_if_counted(self, "ordered_qty", material.unit if material else None)
+        return cleaned
 
 
 class BasePurchaseItemFormSet(BaseInlineFormSet):

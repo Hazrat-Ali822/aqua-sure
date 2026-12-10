@@ -13,8 +13,9 @@ from django.views.generic import TemplateView
 from apps.accounting.models import JournalEntry, JournalLine
 from apps.accounting.services import account_for, balance, source_key
 from apps.containers.models import CustomerContainerBalance
-from apps.core.crud import Column, ListFilter, RecordListView, money
+from apps.core.crud import Column, ListFilter, RecordListView, back_link_context, money
 from apps.core.documents import Action, DocumentDetailView, Section, link
+from apps.core.formats import show_date, show_datetime
 from apps.customers.models import Customer
 from apps.sales.models import SalesInvoice, SalesReturn
 
@@ -35,11 +36,11 @@ VIEW_PAYMENTS = "payments.view_customerpayment"
 
 
 def date_text(value) -> str:
-    return f"{value:%Y-%m-%d}" if value else ""
+    return show_date(value) if value else ""
 
 
 def when(value) -> str:
-    return f"{timezone.localtime(value):%Y-%m-%d %H:%M}" if value else ""
+    return show_datetime(value) if value else ""
 
 
 def _per_customer(queryset, total_field: str, applied_field: str):
@@ -182,7 +183,7 @@ class PaymentDetailView(DocumentDetailView):
             ("Reference", payment.reference),
             ("Collected by", str(payment.collected_by) if payment.collected_by else ""),
             (
-                "Route drop",
+                "Delivery",
                 link(drop.delivery_number, reverse("route_sales:drop_detail", args=[drop.pk]))
                 if drop
                 else "",
@@ -208,7 +209,7 @@ class PaymentDetailView(DocumentDetailView):
         return [
             Section(
                 "Applied to",
-                ["Invoice", "Applied on", "Amount"],
+                ["Sale", "Applied on", "Amount"],
                 rows,
                 empty="Not applied yet.",
                 numeric_from=2,
@@ -307,7 +308,7 @@ class AccountListView(RecordListView):
     url_prefix = "account"
     nav_key = "accounts"
     title = "Customer balances"
-    description = "What each customer owes. Credit is unapplied payments and return credits."
+    description = "What each customer owes. Credit is money paid or returns not yet set against a sale."
     row_opens_detail = True
     create_allowed = False
     columns = (
@@ -421,7 +422,7 @@ class AccountDetailView(DocumentDetailView):
         return [
             Section(
                 "Open invoices",
-                ["Invoice", "Date", "Due", "Total", "Balance"],
+                ["Sale", "Date", "Due", "Total", "Balance"],
                 invoices,
                 empty="No open invoices.",
                 numeric_from=3,
@@ -476,7 +477,7 @@ class SupplierPaymentListView(RecordListView):
     nav_key = "supplier_payments"
     title = "Payments to suppliers"
     row_opens_detail = True
-    add_label = "Pay supplier"
+    add_label = "New payment to supplier"
     related_links = (("Supplier balances", "payments:supplier_balances", "payments.view_supplierpayment"),)
     columns = (
         Column("Payment", "payment_number"),
@@ -581,6 +582,14 @@ class SupplierBalanceListView(LoginRequiredMixin, PermissionRequiredMixin, Templ
             {
                 "nav_key": "supplier_payments",
                 "title": "Supplier balances",
+                "back_link": back_link_context(
+                    self.request.user,
+                    (
+                        "Payments to suppliers",
+                        "payments:supplier_payment_list",
+                        "payments.view_supplierpayment",
+                    ),
+                ),
                 "intro": "Goods received less payments made. A negative balance is an advance paid to "
                 "the supplier.",
                 "sections": [

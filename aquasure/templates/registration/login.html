@@ -26,6 +26,7 @@
         {% csrf_token %}
         {% include "website/_field.html" with field=form.username %}
         {% include "website/_field.html" with field=form.password %}
+        {% include "registration/_show_password.html" %}
         <input type="hidden" name="next" value="{{ next }}">
         <button class="btn btn-primary btn-block" type="submit">Sign in</button>
       </form>

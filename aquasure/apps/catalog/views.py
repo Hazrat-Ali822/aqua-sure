@@ -40,6 +40,9 @@ SETTINGS_LINKS = (
 )
 
 
+BACK_TO_PRODUCTS = ("Products", "catalog:product_list", "catalog.view_product")
+
+
 class CatalogViewMixin:
     url_namespace = "catalog"
     nav_key = "products"
@@ -55,6 +58,7 @@ class UnitViewMixin(CatalogViewMixin):
 
 
 class UnitListView(UnitViewMixin, RecordListView):
+    back_link = BACK_TO_PRODUCTS
     columns = (
         Column("Name", "name"),
         Column("Symbol", "symbol"),
@@ -84,6 +88,7 @@ class ConversionViewMixin(CatalogViewMixin):
 
 
 class ConversionListView(ConversionViewMixin, RecordListView):
+    back_link = BACK_TO_PRODUCTS
     description = "Only one direction is stored for each pair of units; the reverse is calculated."
     columns = (Column("Conversion", str), Column("Type", "from_unit.get_unit_type_display"))
     select_related = ("from_unit", "to_unit")
@@ -107,6 +112,7 @@ class CategoryViewMixin(CatalogViewMixin):
 
 
 class CategoryListView(CategoryViewMixin, RecordListView):
+    back_link = BACK_TO_PRODUCTS
     columns = (Column("Name", "name"), Column("Parent", "parent"), Column("Active", "active"))
     search_fields = ("name",)
     select_related = ("parent",)
@@ -131,6 +137,7 @@ class ContainerTypeViewMixin(CatalogViewMixin):
 
 
 class ContainerTypeListView(ContainerTypeViewMixin, RecordListView):
+    back_link = BACK_TO_PRODUCTS
     description = (
         "Returnable containers such as the 19 L bottle. Each returnable size names its container type."
     )
@@ -160,18 +167,20 @@ class ProductViewMixin(CatalogViewMixin):
 
 
 class ProductListView(ProductViewMixin, RecordListView):
-    description = "Product families and their sizes. Deactivate instead of deleting so history stays intact."
+    related_links = SETTINGS_LINKS
+    description = (
+        "Your products and their sizes. Make a product inactive instead of deleting it, so its history stays."
+    )
     columns = (
         Column("Code", "product_code"),
         Column("Name", "name"),
         Column("Category", "category"),
-        Column("Active variants", "active_variant_count"),
+        Column("Sizes in use", "active_variant_count"),
         Column("Active", "active"),
     )
     search_fields = ("product_code", "name", "variants__sku")
     select_related = ("category",)
     filters = (ACTIVE_FILTER,)
-    related_links = SETTINGS_LINKS
 
     def get_queryset(self):
         # A subquery keeps the count independent of the SKU search join.
@@ -238,9 +247,9 @@ class PriceViewMixin(CatalogViewMixin):
 
 class PriceListView(PriceViewMixin, RecordListView):
     title = "Prices"
-    description = "Effective-dated selling prices. Sales documents copy the price in effect on their date."
+    description = "Selling prices and the date each one starts. A sale uses the price in effect on its date."
     columns = (
-        Column("Variant", "product_variant"),
+        Column("Size", "product_variant"),
         Column("Price type", "get_price_type_display"),
         Column("Customer", "customer"),
         Column("Unit price", "unit_price", money),

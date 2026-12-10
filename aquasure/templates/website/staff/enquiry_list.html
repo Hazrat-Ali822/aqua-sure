@@ -8,19 +8,20 @@
     <h1>Website messages</h1>
     <p>Delivery and supply requests sent through the website contact form.</p>
   </div>
-  <form method="get" class="filter-bar">
-    <div class="field">
-      <label for="status-filter">Status</label>
-      <select id="status-filter" name="status">
-        <option value="">All statuses</option>
-        {% for value, label in statuses %}
-        <option value="{{ value }}"{% if value == selected_status %} selected{% endif %}>{{ label }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <button class="btn btn-outline btn-sm" type="submit">Filter</button>
-  </form>
 </div>
+
+<form method="get" class="filter-bar list-filters" data-auto-submit>
+  <div class="field">
+    <label for="status-filter">Status</label>
+    <select id="status-filter" name="status">
+      <option value="">All statuses</option>
+      {% for value, label in statuses %}
+      <option value="{{ value }}"{% if value == selected_status %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button class="btn btn-outline btn-sm" type="submit">Filter</button>
+</form>
 
 <div class="table-wrap">
   <table class="data-table">
@@ -38,7 +39,7 @@
     <tbody>
       {% for enquiry in enquiries %}
       <tr>
-        <td class="nowrap">{{ enquiry.created_at|date:"Y-m-d H:i" }}</td>
+        <td class="nowrap">{{ enquiry.created_at|date:"j M Y, H:i" }}</td>
         <td>{{ enquiry.name }}{% if enquiry.email %}<br><span class="muted">{{ enquiry.email }}</span>{% endif %}</td>
         <td class="nowrap">{{ enquiry.phone }}</td>
         <td>{{ enquiry.get_enquiry_type_display }}</td>
@@ -47,7 +48,7 @@
         <td><span class="chip">{{ enquiry.get_status_display }}</span></td>
       </tr>
       {% empty %}
-      <tr><td colspan="7"><div class="empty-state">No enquiries yet.</div></td></tr>
+      <tr><td colspan="7"><div class="empty-state">No website messages yet.</div></td></tr>
       {% endfor %}
     </tbody>
   </table>

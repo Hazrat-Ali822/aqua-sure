@@ -17,6 +17,7 @@ from apps.core.crud import (
     quantity,
 )
 from apps.core.documents import Action, DocumentActionView, DocumentDetailView, Section
+from apps.core.formats import show_date
 
 from .forms import PurchaseItemFormSet, PurchaseOrderForm, ReceiptForm
 from .models import RECEIVABLE_STATUSES, PurchaseOrder, PurchaseReceipt, PurchaseStatus
@@ -124,15 +125,13 @@ class PurchaseDetailView(DocumentDetailView):
         return [
             ("Supplier", str(po.supplier)),
             ("Receive into", str(po.warehouse)),
-            ("Order date", f"{po.order_date:%Y-%m-%d}"),
-            ("Expected", f"{po.expected_date:%Y-%m-%d}" if po.expected_date else ""),
+            ("Order date", show_date(po.order_date)),
+            ("Expected", show_date(po.expected_date) if po.expected_date else ""),
             ("Total", money(po.total)),
             ("Created by", str(po.created_by)),
             (
                 "Approved by",
-                f"{po.approved_by} on {timezone.localtime(po.approved_at):%Y-%m-%d}"
-                if po.approved_by
-                else "",
+                f"{po.approved_by} on {show_date(po.approved_at)}" if po.approved_by else "",
             ),
             ("Notes", po.notes),
         ]
@@ -168,7 +167,7 @@ class PurchaseDetailView(DocumentDetailView):
         receipts = [
             [
                 link(receipt.receipt_number, reverse("purchases:receipt_detail", args=[receipt.pk])),
-                f"{receipt.received_date:%Y-%m-%d}",
+                show_date(receipt.received_date),
                 str(receipt.received_by),
                 str(receipt.warehouse),
             ]
@@ -329,15 +328,15 @@ class ReceiptListView(RecordListView):
     url_prefix = "receipt"
     nav_key = "receipts"
     title = "Stock received"
-    description = "Posted receipts. To receive goods, open an approved purchase order."
+    description = "Stock that arrived from suppliers. To receive stock, open an approved order to a supplier."
     row_opens_detail = True
     create_allowed = False
     columns = (
         Column("Receipt", "receipt_number"),
         Column("Date", "received_date"),
-        Column("Purchase order", "purchase.purchase_number"),
+        Column("Order to supplier", "purchase.purchase_number"),
         Column("Supplier", "purchase.supplier.name"),
-        Column("Warehouse", "warehouse.name"),
+        Column("Godown", "warehouse.name"),
         Column("Received by", "received_by"),
     )
     search_fields = ("receipt_number", "purchase__purchase_number", "purchase__supplier__name")
@@ -358,7 +357,7 @@ class ReceiptDetailView(DocumentDetailView):
         movement = receipt.stock_movement
         return [
             (
-                "Purchase order",
+                "Order to supplier",
                 link(
                     receipt.purchase.purchase_number,
                     reverse("purchases:purchase_detail", args=[receipt.purchase_id]),
@@ -366,7 +365,7 @@ class ReceiptDetailView(DocumentDetailView):
             ),
             ("Supplier", str(receipt.purchase.supplier)),
             ("Godown", str(receipt.warehouse)),
-            ("Received on", f"{receipt.received_date:%Y-%m-%d}"),
+            ("Received on", show_date(receipt.received_date)),
             ("Received by", str(receipt.received_by)),
             (
                 "Stock movement",

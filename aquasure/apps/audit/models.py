@@ -2,6 +2,8 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
+from apps.core.formats import show_datetime
+
 
 class ImmutableRecordError(Exception):
     """Raised when code tries to change or remove an append-only record."""
@@ -62,7 +64,7 @@ class AuditEvent(models.Model):
 
     def __str__(self) -> str:
         who = self.actor_username or "system"
-        return f"{self.get_action_display()} by {who} at {self.occurred_at:%Y-%m-%d %H:%M}"
+        return f"{self.get_action_display()} by {who} at {show_datetime(self.occurred_at)}"
 
     def save(self, *args, **kwargs):
         if not self._state.adding:

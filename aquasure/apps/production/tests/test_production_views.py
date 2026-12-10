@@ -152,7 +152,12 @@ class ProductionScreenTests(TestCase):
             plan_page, "The recipe in use on this date decides how much material each bottle needs."
         )
         self.assertNotContains(plan_page, "approved recipe in effect")
-        self.assertContains(plan_page, '<a href="' + reverse("production:batch_list") + '">Bottles made</a>')
+        self.assertContains(
+            plan_page,
+            'class="account-link topbar-back" href="'
+            + reverse("production:batch_list")
+            + '">&larr; Bottles made</a>',
+        )
         self.assertNotContains(plan_page, "Production batches")
         response = self.client.post(
             reverse("production:batch_create"),
@@ -167,7 +172,12 @@ class ProductionScreenTests(TestCase):
         batch = ProductionBatch.objects.get()
         self.assertContains(response, f"Plan {batch.batch_number} saved.")
         self.assertNotContains(response, "planned.")
-        self.assertContains(response, '<a href="' + reverse("production:batch_list") + '">Bottles made</a>')
+        self.assertContains(
+            response,
+            'class="account-link topbar-back" href="'
+            + reverse("production:batch_list")
+            + '">&larr; Bottles made</a>',
+        )
         for text in ("Godown", "Should make", "Should use"):
             self.assertContains(response, text)
         for text in ("Warehouse", "Planned output", ">Planned</th>"):

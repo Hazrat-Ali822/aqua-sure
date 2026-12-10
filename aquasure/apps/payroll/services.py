@@ -16,6 +16,7 @@ from apps.audit.services import record_event
 from apps.commission.models import CalculationStatus
 from apps.commission.services import link_payroll_items
 from apps.commission.services import payroll_items as commission_payroll_items
+from apps.core.formats import show_date
 from apps.core.models import next_document_number
 from apps.core.numbers import ZERO, round_money
 from apps.employees.models import WORKING_STATUSES, Employee
@@ -421,7 +422,7 @@ def pay_payroll(payroll: Payroll, *, paid_from, payment_date: date, user, reques
         raise PayrollError("Choose an active cash or bank account to pay from.")
     if payment_date > timezone.localdate() or payment_date < payroll.accrual_date:
         raise PayrollError(
-            f"The payment date must be between {payroll.accrual_date:%Y-%m-%d}, when the payroll is "
+            f"The payment date must be between {show_date(payroll.accrual_date)}, when the payroll is "
             "booked, and today."
         )
     payroll.status = PayrollStatus.PAID

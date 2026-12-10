@@ -7,6 +7,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.generic import TemplateView
 
+from apps.catalog.models import PriceType, ProductPrice
 from apps.core.crud import (
     Column,
     ListFilter,
@@ -17,6 +18,8 @@ from apps.core.crud import (
     quantity,
 )
 from apps.core.documents import Action, DocumentActionView, DocumentDetailView, Section, link
+from apps.core.formats import show_date, show_datetime
+from apps.customers.models import Customer
 from apps.payments.services import PaymentInput
 
 from .forms import CounterSaleForm, OrderItemFormSet, ReturnForm, SaleLineFormSet, SalesOrderForm
@@ -45,11 +48,11 @@ ORDER_TONES = {
 
 
 def date_text(value) -> str:
-    return f"{value:%Y-%m-%d}" if value else ""
+    return show_date(value) if value else ""
 
 
 def when(value) -> str:
-    return f"{timezone.localtime(value):%Y-%m-%d %H:%M}" if value else ""
+    return show_datetime(value) if value else ""
 
 
 # ---- Orders ---------------------------------------------------------------------------------------
@@ -66,7 +69,7 @@ class OrderViewMixin:
 class OrderListView(OrderViewMixin, RecordListView):
     title = "Customer orders"
     add_label = "New customer order"
-    description = "Pre-booked orders. Confirmed orders are delivered by putting them on a salesman load."
+    description = "Orders booked in advance. A confirmed order is delivered by putting it on a salesman load."
     row_opens_detail = True
     columns = (
         Column("Number", "order_number"),
@@ -195,10 +198,13 @@ class OrderDetailView(DocumentDetailView):
                 footer=["Total", "", "", "", "", money(order.total)],
                 numeric_from=1,
             ),
-            Section("Drops", ["Drop", "Load", "Status", "Delivered at"], drops, empty="Not on any load yet."),
             Section(
-                "Invoices", ["Invoice", "Date", "Total", "Payment"], invoices, empty="Nothing invoiced yet."
+                "Deliveries",
+                ["Delivery", "Load", "Status", "Delivered at"],
+                drops,
+                empty="Not on any load yet.",
             ),
+            Section("Sales", ["Sale", "Date", "Total", "Payment"], invoices, empty="Nothing sold yet."),
         ]
 
     def document_actions(self):
@@ -253,11 +259,11 @@ class InvoiceListView(RecordListView):
     url_prefix = "invoice"
     nav_key = "invoices"
     title = "Sales"
-    description = "Posted invoices from counter sales and route drops."
+    description = "Sales at the counter and by salesmen on their routes."
     row_opens_detail = True
     add_label = "New sale"
     columns = (
-        Column("Invoice", "invoice_number"),
+        Column("Sale", "invoice_number"),
         Column("Date", "invoice_date"),
         Column("Customer", "customer.name"),
         Column("Channel", "get_channel_display"),
@@ -277,6 +283,29 @@ class InvoiceListView(RecordListView):
     )
 
 
+def sale_price_table() -> dict:
+    """Today's prices, so the New sale form can show each line's price and the total as you type.
+
+    The saved sale still takes its prices from ``price_for`` on the sale date; this is only a guide.
+    """
+    today = timezone.localdate()
+    in_effect = ProductPrice.objects.filter(effective_from__lte=today).filter(
+        Q(effective_to__isnull=True) | Q(effective_to__gte=today)
+    )
+    general: dict[str, dict[str, str]] = {}
+    special: dict[str, dict[str, str]] = {}
+    for price in in_effect:
+        variant, amount = str(price.product_variant_id), str(price.unit_price)
+        if price.price_type == PriceType.CUSTOMER and price.customer_id:
+            special.setdefault(str(price.customer_id), {})[variant] = amount
+        elif price.customer_id is None:
+            general.setdefault(price.price_type, {})[variant] = amount
+    customers = {
+        str(pk): kind for pk, kind in Customer.objects.filter(active=True).values_list("pk", "price_type")
+    }
+    return {"customers": customers, "general": general, "special": special}
+
+
 class CounterSaleView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
     permission_required = "sales.add_salesinvoice"
     template_name = "masterdata/form.html"
@@ -293,12 +322,13 @@ class CounterSaleView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView)
                 "formset_title": "Items",
                 "formset_item_name": "item",
                 "formset_hint": "Leave unused rows empty. Prices come from the customer's price list.",
+                "price_table": sale_price_table(),
                 "nav_key": "invoices",
                 "heading": "New sale",
                 "list_url": reverse("sales:invoice_list"),
                 "verbose_name_plural": "sales",
-                "form_note": "Posting takes the goods out of stock. Anything not paid now is added to the "
-                "customer's balance, within their credit limit.",
+                "form_note": "Saving the sale takes the bottles out of stock. Anything not paid now is added "
+                "to the customer's balance, within their credit limit.",
             },
             status=status,
         )
@@ -362,7 +392,7 @@ class InvoiceDetailView(DocumentDetailView):
                 else "",
             ),
             (
-                "Route drop",
+                "Delivery",
                 link(drop.delivery_number, reverse("route_sales:drop_detail", args=[drop.pk]))
                 if drop
                 else "",
@@ -370,7 +400,7 @@ class InvoiceDetailView(DocumentDetailView):
             ("Total", money(invoice.total)),
             ("Paid or credited", money(invoice.settled_amount)),
             ("Balance due", money(invoice.balance_due)),
-            ("Posted by", f"{invoice.posted_by} on {when(invoice.posted_at)}"),
+            ("Saved by", f"{invoice.posted_by} on {when(invoice.posted_at)}"),
             ("Notes", invoice.notes),
         ]
         if self.request.user.has_perm("inventory.view_stockmovement"):
@@ -436,10 +466,15 @@ class InvoiceDetailView(DocumentDetailView):
 
     def document_actions(self):
         invoice, user, actions = self.object, self.request.user, []
+        actions.append(
+            Action(
+                "Print bill", reverse("sales:invoice_print", args=[invoice.pk]), method="get", style="outline"
+            )
+        )
         if invoice.balance_due > 0 and user.has_perm("payments.add_customerpayment"):
             actions.append(
                 Action(
-                    "Record payment",
+                    "Money received",
                     f"{reverse('payments:payment_create')}?customer={invoice.customer_id}",
                     method="get",
                 )
@@ -454,6 +489,40 @@ class InvoiceDetailView(DocumentDetailView):
                 )
             )
         return actions
+
+
+class InvoicePrintView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
+    """A clean bill of one sale to print or save as PDF for the customer."""
+
+    permission_required = "sales.view_salesinvoice"
+    template_name = "sales/invoice_print.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        invoice = get_object_or_404(
+            SalesInvoice.objects.select_related("customer", "salesman"), pk=self.kwargs["pk"]
+        )
+        context.update(
+            {
+                "invoice": invoice,
+                "sale_date": show_date(invoice.invoice_date),
+                "due_date": show_date(invoice.due_date),
+                "items": [
+                    {
+                        "description": item.description,
+                        "quantity": quantity(item.quantity),
+                        "unit_price": money(item.unit_price),
+                        "line_total": money(item.line_total),
+                    }
+                    for item in invoice.items.all()
+                ],
+                "total": money(invoice.total),
+                "paid": money(invoice.settled_amount),
+                "balance": money(invoice.balance_due),
+                "printed_on": show_datetime(timezone.now()),
+            }
+        )
+        return context
 
 
 # ---- Returns --------------------------------------------------------------------------------------
@@ -533,13 +602,13 @@ class ReturnListView(RecordListView):
     url_prefix = "return"
     nav_key = "returns"
     title = "Returns"
-    description = "To return goods, open the invoice they were sold on."
+    description = "To return goods, open the sale they were sold on."
     row_opens_detail = True
     create_allowed = False
     columns = (
         Column("Return", "return_number"),
         Column("Date", "return_date"),
-        Column("Invoice", "invoice.invoice_number"),
+        Column("Sale", "invoice.invoice_number"),
         Column("Customer", "customer.name"),
         Column("Credit", "credit_amount", money),
         Column("Unapplied", "unapplied_amount", money),
@@ -554,13 +623,13 @@ class ReturnDetailView(DocumentDetailView):
     list_url_name = "sales:return_list"
 
     def status(self):
-        return "Posted", "ok"
+        return "Saved", "ok"
 
     def document_fields(self):
         sales_return = self.object
         return [
             (
-                "Invoice",
+                "Sale",
                 link(
                     sales_return.invoice.invoice_number,
                     reverse("sales:invoice_detail", args=[sales_return.invoice_id]),
@@ -572,7 +641,7 @@ class ReturnDetailView(DocumentDetailView):
             ("Credit", money(sales_return.credit_amount)),
             ("Applied", money(sales_return.allocated_amount)),
             ("Unapplied credit", money(sales_return.unapplied_amount)),
-            ("Posted by", f"{sales_return.posted_by} on {when(sales_return.posted_at)}"),
+            ("Saved by", f"{sales_return.posted_by} on {when(sales_return.posted_at)}"),
         ]
 
     def document_sections(self):
@@ -602,7 +671,7 @@ class ReturnDetailView(DocumentDetailView):
                 "Items", ["Product", "Quantity", "Condition", "Returned to", "Credit"], rows, numeric_from=1
             ),
             Section(
-                "Credit applied", ["Invoice", "Applied on", "Amount"], allocations, empty="Not applied yet."
+                "Credit applied", ["Sale", "Applied on", "Amount"], allocations, empty="Not applied yet."
             ),
         ]
 

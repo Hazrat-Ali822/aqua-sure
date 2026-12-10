@@ -18,6 +18,7 @@ from apps.accounting.posting import post_production_batch
 from apps.accounting.services import AccountingError
 from apps.audit.models import AuditEvent
 from apps.audit.services import record_event
+from apps.core.formats import show_date
 from apps.core.models import next_document_number
 from apps.core.numbers import ZERO, round_cost, round_money, round_quantity
 from apps.inventory.models import MovementType, Warehouse
@@ -85,7 +86,7 @@ def approve_recipe(recipe: Recipe, *, user, request=None) -> Recipe:
     later = others.filter(effective_from__gte=recipe.effective_from).first()
     if later is not None:
         raise ProductionError(
-            f"{later} starts on {later.effective_from:%Y-%m-%d}, on or after this recipe. "
+            f"{later} starts on {show_date(later.effective_from)}, on or after this recipe. "
             "Choose a later start date for this recipe."
         )
     superseded = others.filter(Q(effective_to__isnull=True) | Q(effective_to__gte=recipe.effective_from))
@@ -160,7 +161,7 @@ def plan_batch(
     recipe = effective_recipe(product_variant, production_date)
     if recipe is None:
         raise ProductionError(
-            f"No approved recipe for {product_variant} is in effect on {production_date:%Y-%m-%d}."
+            f"No approved recipe for {product_variant} is in effect on {show_date(production_date)}."
         )
     batch = ProductionBatch.objects.create(
         batch_number=next_document_number(BATCH_PREFIX),

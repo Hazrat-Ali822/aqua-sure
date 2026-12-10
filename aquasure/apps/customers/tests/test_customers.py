@@ -39,6 +39,11 @@ class CustomerViewTests(TestCase):
         self.client.force_login(make_user("sales", roles.SALES_OFFICER))
         self.url = reverse("customers:customer_create")
 
+    def test_list_filters_apply_on_their_own(self):
+        response = self.client.get(reverse("customers:customer_list"))
+        # app.js applies the filters of a data-auto-submit form and hides its button.
+        self.assertContains(response, 'role="search" data-auto-submit>')
+
     def test_create_customer_with_default_address(self):
         response = self.client.post(
             self.url,

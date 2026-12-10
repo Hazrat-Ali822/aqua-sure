@@ -3,7 +3,6 @@ from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMix
 from django.db.models import Q
 from django.http import HttpResponseRedirect
 from django.urls import reverse
-from django.utils import timezone
 from django.views.generic import TemplateView
 
 from apps.core.crud import (
@@ -16,6 +15,7 @@ from apps.core.crud import (
     money,
 )
 from apps.core.documents import Action, DocumentActionView, DocumentDetailView, Section, link
+from apps.core.formats import show_date, show_datetime
 
 from .forms import AssignmentForm, CalculateForm, PlanForm, RuleFormSet
 from .models import CalculationStatus, CommissionAssignment, CommissionCalculation, CommissionPlan
@@ -25,7 +25,7 @@ VIEW_ALL = "commission.view_all_commission"
 
 
 def when(value) -> str:
-    return f"{timezone.localtime(value):%Y-%m-%d %H:%M}" if value else ""
+    return show_datetime(value) if value else ""
 
 
 def visible_calculations(user):
@@ -56,6 +56,7 @@ class PlanViewMixin:
 
 
 class PlanListView(PlanViewMixin, RecordListView):
+    back_link = ("Commission", "commission:calculation_list", "commission.view_commissioncalculation")
     title = "Commission plans"
     related_links = (
         ("Plan assignments", "commission:assignment_list", "commission.view_commissionassignment"),
@@ -87,6 +88,7 @@ class AssignmentViewMixin:
 
 
 class AssignmentListView(AssignmentViewMixin, RecordListView):
+    back_link = ("Commission plans", "commission:plan_list", "commission.view_commissionplan")
     title = "Plan assignments"
     add_label = "Assign plan"
     columns = (
@@ -209,7 +211,7 @@ class CalculationDetailView(DocumentDetailView):
     def document_sections(self):
         rows = [
             [
-                f"{line.source_date:%Y-%m-%d}" if line.source_date else "",
+                show_date(line.source_date) if line.source_date else "",
                 line.description,
                 line.rule_text,
                 f"{line.basis_amount:,.2f}",

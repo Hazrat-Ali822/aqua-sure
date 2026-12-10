@@ -17,7 +17,7 @@ class MaterialViewMixin(MaterialsViewMixin):
 
 class MaterialListView(MaterialViewMixin, RecordListView):
     title = "Raw materials"
-    description = "Raw materials and packaging consumables used in production."
+    description = "Materials and packing used to make bottles, such as preforms, caps and labels."
     columns = (
         Column("Code", "material_code"),
         Column("Name", "name"),
@@ -47,6 +47,7 @@ class CategoryViewMixin(MaterialsViewMixin):
 
 
 class CategoryListView(CategoryViewMixin, RecordListView):
+    back_link = ("Raw materials", "materials:material_list", "materials.view_rawmaterial")
     columns = (Column("Name", "name"), Column("Active", "active"))
     search_fields = ("name",)
     filters = (ACTIVE_FILTER,)

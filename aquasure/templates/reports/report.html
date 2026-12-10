@@ -2,10 +2,11 @@
 
 {% block title %}{{ title }}{% endblock %}
 
+{% block topbar_links %}{% url 'reports:index' as back_to %}{% include "app/_topbar_back.html" with url=back_to label="Reports" %}{% endblock %}
+
 {% block content %}
 <div class="page-header">
   <div>
-    <p class="breadcrumb"><a href="{% url 'reports:index' %}">Reports</a></p>
     <h1>{{ title }}</h1>
     {% if description %}<p>{{ description }}</p>{% endif %}
   </div>
@@ -15,7 +16,7 @@
 </div>
 
 {% if form %}
-<form method="get" class="filter-bar list-filters">
+<form method="get" class="filter-bar list-filters" data-auto-submit>
   {% for field in form %}
   <div class="field">
     <label for="{{ field.id_for_label }}">{{ field.label }}</label>

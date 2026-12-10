@@ -8,13 +8,14 @@ from apps.reports.queries import total_receivable
 from . import metrics
 
 # Label, URL name and the permission needed to add the record.
+# (label, url name, permission, icon)
 QUICK_ACTIONS = (
-    ("Receive stock", "purchases:purchase_list", "purchases.add_purchasereceipt"),
-    ("Plan bottles to make", "production:batch_create", "production.add_productionbatch"),
-    ("New sale", "sales:invoice_create", "sales.add_salesinvoice"),
-    ("Money received", "payments:payment_create", "payments.add_customerpayment"),
-    ("New expense", "expenses:expense_create", "expenses.add_expense"),
-    ("Salesman loads", "route_sales:load_list", "route_sales.view_salesmanload"),
+    ("Receive stock", "purchases:purchase_list", "purchases.add_purchasereceipt", "inbox"),
+    ("Plan bottles to make", "production:batch_create", "production.add_productionbatch", "drop"),
+    ("New sale", "sales:invoice_create", "sales.add_salesinvoice", "tag"),
+    ("Money received", "payments:payment_create", "payments.add_customerpayment", "check-circle"),
+    ("New expense", "expenses:expense_create", "expenses.add_expense", "clipboard"),
+    ("Salesman loads", "route_sales:load_list", "route_sales.view_salesmanload", "truck"),
 )
 
 PERIODS = (("Today", "today"), ("This month", "month"))
@@ -70,7 +71,9 @@ class DashboardView(LoginRequiredMixin, TemplateView):
             if any(value is not None for key_, value in period.items() if key_ != "label"):
                 periods.append(period)
 
-        quick_actions = [(label, url_name) for label, url_name, perm in QUICK_ACTIONS if user.has_perm(perm)]
+        quick_actions = [
+            (label, url_name, icon) for label, url_name, perm, icon in QUICK_ACTIONS if user.has_perm(perm)
+        ]
         stock = metrics.stock_in_godown() if can_see_stock else None
         attention = metrics.needs_attention(user, today)
 
