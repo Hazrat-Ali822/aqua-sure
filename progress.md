@@ -467,3 +467,8 @@ Every control account still reconciled. Measured on SQLite with the test client:
 - Tests (`accounts/tests/test_roles.py`): no role lists a permission twice, and the count `sync_roles` prints equals what each role receives. Both failed before the fix (152 != 150, Owner only). Full suite 481 tests OK (5 PostgreSQL-only skipped); ruff clean.
 - The local `db.sqlite3` was migrated and `sync_roles` was run on it on the owner's request (14 migrations applied, backup beside it, `check_ledger` clean); nothing in this fix touches that database.
 
+## 2026-12-10 — README update steps for the test site
+
+- Running the update steps on PythonAnywhere, `git pull` stopped at "Username for 'https://github.com'", because the repository is private and the server does not save the token. The commands pasted after it landed in the sign-in prompts.
+- README step 7 ("Update after a push") now says that `git pull` asks for the username and a read-only token, to run the pull on its own, and then to run the remaining steps as one `&&` line, which stops at the first failure and ends with `check_ledger`.
+
