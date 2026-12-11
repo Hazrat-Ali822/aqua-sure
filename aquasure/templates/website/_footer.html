@@ -20,7 +20,7 @@
       <div>
         <h2>Get in touch</h2>
         <ul class="footer-links">
-          {% if business.phone %}<li><a href="tel:{{ business.phone }}">{{ business.phone }}</a></li>{% endif %}
+          {% if business.phone %}<li><a href="{{ business_phone_url }}">{{ business.phone }}</a></li>{% endif %}
           {% if business_whatsapp_url %}<li><a href="{{ business_whatsapp_url }}" rel="noopener noreferrer">WhatsApp</a></li>{% endif %}
           {% if business.email %}<li><a href="mailto:{{ business.email }}">{{ business.email }}</a></li>{% endif %}
           {% if business.address %}<li>{{ business.address }}</li>{% endif %}

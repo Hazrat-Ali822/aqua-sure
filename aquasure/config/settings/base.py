@@ -137,8 +137,9 @@ STORAGES = {
 }
 
 # Public contact details for the website; empty values are hidden.
+# The phone number falls back to the owner's number, so a blank BUSINESS_PHONE in .env still shows it.
 BUSINESS = {
-    "phone": env("BUSINESS_PHONE", default=""),
+    "phone": env("BUSINESS_PHONE", default="") or "0349 1804120",
     "whatsapp": env("BUSINESS_WHATSAPP", default=""),
     "email": env("BUSINESS_EMAIL", default=""),
     "address": env("BUSINESS_ADDRESS", default=""),

@@ -48,9 +48,11 @@ class PublicPageTests(TestCase):
         response = self.client.get("/no-such-page/")
         self.assertEqual(response.status_code, 404)
 
+    @override_settings(BUSINESS={"phone": "", "whatsapp": "", "email": "", "address": "", "hours": ""})
     def test_contact_details_are_hidden_when_not_configured(self):
         response = self.client.get(reverse("website:contact"))
         self.assertNotContains(response, "tel:")
+        self.assertNotContains(response, "Call us")
         self.assertNotContains(response, "Contact details")
 
     @override_settings(
@@ -64,9 +66,18 @@ class PublicPageTests(TestCase):
     )
     def test_configured_contact_details_are_shown(self):
         response = self.client.get(reverse("website:contact"))
-        self.assertContains(response, "tel:+92 300 0000001")
+        self.assertContains(response, "tel:+923000000001")
         self.assertContains(response, "https://wa.me/923000000002")
 
+    def test_owner_phone_number_is_on_every_public_page_and_dials(self):
+        pages = ("website:home", "website:products", "website:process", "website:delivery", "website:contact")
+        for name in pages:
+            with self.subTest(page=name):
+                response = self.client.get(reverse(name))
+                # Top bar, footer and (on the contact page) the contact list all carry the number.
+                self.assertContains(response, 'class="topbar-call" href="tel:03491804120"')
+                self.assertContains(response, "Call us: <strong>0349 1804120</strong>")
+                self.assertContains(response, '<a href="tel:03491804120">0349 1804120</a>')
 
     def test_brand_logo_is_the_aqua_sure_drop_in_the_site_blue(self):
         response = self.client.get(reverse("website:home"))

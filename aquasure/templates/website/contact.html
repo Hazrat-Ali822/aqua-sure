@@ -57,7 +57,7 @@
         <h3>Contact details</h3>
         <ul class="info-list">
           {% if business.phone %}
-          <li><span class="icon-tile">{% include "website/_icon.html" with name="phone" %}</span><div><span class="info-label">Phone</span><a href="tel:{{ business.phone }}">{{ business.phone }}</a></div></li>
+          <li><span class="icon-tile">{% include "website/_icon.html" with name="phone" %}</span><div><span class="info-label">Phone</span><a href="{{ business_phone_url }}">{{ business.phone }}</a></div></li>
           {% endif %}
           {% if business_whatsapp_url %}
           <li><span class="icon-tile">{% include "website/_icon.html" with name="message" %}</span><div><span class="info-label">WhatsApp</span><a href="{{ business_whatsapp_url }}" rel="noopener noreferrer">{{ business.whatsapp }}</a></div></li>

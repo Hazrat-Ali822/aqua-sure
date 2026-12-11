@@ -1,3 +1,10 @@
+{% if business.phone and business_phone_url %}
+<div class="topbar">
+  <div class="container topbar-inner">
+    <a class="topbar-call" href="{{ business_phone_url }}">{% include "website/_icon.html" with name="phone" %}<span>Call us: <strong>{{ business.phone }}</strong></span></a>
+  </div>
+</div>
+{% endif %}
 <header class="site-header">
   <div class="container header-inner">
     <a class="brand" href="{% url 'website:home' %}" aria-label="AQUA SURE home">

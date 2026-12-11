@@ -1,6 +1,8 @@
+from django.conf import settings
 from django.core.cache import cache
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 
+from apps.core.context_processors import business
 from apps.core.http import client_ip
 from apps.core.ratelimit import hit_rate_limit
 
@@ -92,3 +94,23 @@ class AssetLinkTests(TestCase):
     def test_server_pages_link_plain_static_urls(self):
         html = self.client.get("/").content.decode()
         self.assertIn('href="/static/css/website.css"', html)
+
+
+class BusinessPhoneLinkTests(SimpleTestCase):
+    def link_for(self, phone):
+        details = {"phone": phone, "whatsapp": "", "email": "", "address": "", "hours": ""}
+        with override_settings(BUSINESS=details):
+            return business(RequestFactory().get("/"))["business_phone_url"]
+
+    def test_spaces_and_dashes_are_dropped_so_the_phone_dials_the_number(self):
+        self.assertEqual(self.link_for("0349 1804120"), "tel:03491804120")
+        self.assertEqual(self.link_for("0349-180 4120"), "tel:03491804120")
+
+    def test_international_plus_sign_is_kept(self):
+        self.assertEqual(self.link_for("+92 349 1804120"), "tel:+923491804120")
+
+    def test_no_phone_means_no_link(self):
+        self.assertEqual(self.link_for(""), "")
+
+    def test_owner_number_is_the_default(self):
+        self.assertEqual(settings.BUSINESS["phone"], "0349 1804120")

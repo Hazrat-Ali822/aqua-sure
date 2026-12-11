@@ -198,6 +198,44 @@ a:hover {
 
 /* ---------- Header ---------- */
 
+/* Slim strip above the header with the phone number; it scrolls away, the header stays. */
+.topbar {
+  background: var(--ocean);
+  color: var(--white);
+  font-size: var(--text-small);
+}
+
+.topbar-inner {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  min-height: 40px;
+}
+
+.topbar-call {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  color: var(--white);
+  text-decoration: none;
+}
+
+.topbar-call svg {
+  width: 18px;
+  height: 18px;
+}
+
+.topbar-call:hover strong {
+  text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+  .topbar-inner {
+    justify-content: center;
+  }
+}
+
 .site-header {
   position: sticky;
   top: 0;
