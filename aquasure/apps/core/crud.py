@@ -313,6 +313,8 @@ class RecordFormMixin(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMix
 
     def post(self, request, *args, **kwargs):
         self.object = self.load_object()
+        if self.object is not None and self.changed_since_page_was_saved(self.object):
+            return self.changed_response()
         if self.object is not None and not self.can_edit(self.object):
             return self.locked_response()
         form = self.get_form()
@@ -331,6 +333,24 @@ class RecordFormMixin(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMix
 
     def locked_response(self):
         messages.error(self.request, f"“{self.object}” can no longer be edited.")
+        return HttpResponseRedirect(self.get_success_url())
+
+    def changed_since_page_was_saved(self, obj) -> bool:
+        """Only for a change kept on a device and sent later: was the record changed after the page was saved?
+
+        A phone that was offline holds a copy of the edit page. If somebody changed the record meanwhile,
+        sending the form would overwrite their change without a word, so it is refused. A change sent
+        the ordinary way is not checked here, and a kept change with no stamp (a page saved before this
+        check existed) is refused too.
+        """
+        return False
+
+    def changed_response(self):
+        messages.error(
+            self.request,
+            f"“{self.object}” was changed after this page was saved. "
+            "Open it again, look at the changes, and enter yours again.",
+        )
         return HttpResponseRedirect(self.get_success_url())
 
     def prepare_instance(self, instance) -> None:
@@ -401,9 +421,30 @@ class RecordCreateView(RecordFormMixin, CreateView):
 class RecordUpdateView(RecordFormMixin, UpdateView):
     permission_action = "change"
     audit_action = AuditEvent.Action.RECORD_UPDATED
+    # A device may keep an edit made without a connection and send it later, because this view refuses
+    # a page saved before the record changed (apps/offline/rules.py: entry_mode).
+    offline_basis_check = True
 
     def load_object(self):
+        if getattr(self.request, "offline_entry_id", None) is not None:
+            # Inside the transaction of a kept entry: hold the row, so two kept edits cannot both pass.
+            return self.get_object(self.get_queryset().select_for_update(of=("self",)))
         return self.get_object()
+
+    def offline_basis(self, obj) -> str:
+        """A stamp of the record as the page shows it: it changes whenever the record is saved."""
+        return obj.updated_at.isoformat()
+
+    def changed_since_page_was_saved(self, obj) -> bool:
+        if getattr(self.request, "offline_entry_id", None) is None:
+            return False
+        return self.request.POST.get("offline_basis", "") != self.offline_basis(obj)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        if self.object is not None and self.object.pk:
+            context["offline_basis"] = self.offline_basis(self.object)
+        return context
 
     def get(self, request, *args, **kwargs):
         self.object = self.get_object()

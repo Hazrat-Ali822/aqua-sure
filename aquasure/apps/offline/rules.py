@@ -5,7 +5,10 @@ from functools import lru_cache
 from django.urls import Resolver404, URLPattern, URLResolver, get_resolver, resolve
 
 # Never queued, even where the address has no record id: closing a month while other devices hold
-# unsent entries dated in it would refuse those entries, and payroll moves money.
+# unsent entries dated in it would refuse those entries, and payroll moves money. The last three are
+# edits that would otherwise be queued: the chart of accounts and how people are paid (salary and
+# commission setup) are set with the accountant in front of the page (proposed; the owner and accountant
+# have not confirmed it).
 ONLINE_ONLY_URL_NAMES = frozenset(
     {
         "accounting:period_close",
@@ -15,6 +18,11 @@ ONLINE_ONLY_URL_NAMES = frozenset(
         "payroll:payroll_approve",
         "payroll:payroll_pay",
         "payroll:payroll_edit",
+        "accounting:account_update",
+        "payroll:component_update",
+        "payroll:structure_update",
+        "commission:plan_update",
+        "commission:assignment_update",
     }
 )
 
@@ -60,8 +68,10 @@ def entry_mode(path: str) -> str:
     """ "queue" when a form posting to ``path`` may be kept on the device until it can be sent.
 
     Forms that add something new qualify. An address with a record id in it is a change to, or an
-    action on, a record that may have changed since the page was saved, so it qualifies only when it
-    is one of the field actions above.
+    action on, a record that may have changed since the page was saved. It qualifies when it is one of
+    the field actions above, or when its view refuses a page saved before the record changed
+    (``offline_basis_check``: the record edit views). Actions such as approve, cancel and pay do not
+    have that check yet and wait for the owner's decision.
     """
     try:
         match = resolve(path)
@@ -69,6 +79,9 @@ def entry_mode(path: str) -> str:
         return ONLINE_ONLY
     if match.view_name in ONLINE_ONLY_URL_NAMES:
         return ONLINE_ONLY
-    if (match.kwargs or match.args) and match.view_name not in FIELD_ACTION_URL_NAMES:
-        return ONLINE_ONLY
+    if match.kwargs or match.args:
+        view_class = getattr(match.func, "view_class", None)
+        checked = bool(getattr(view_class, "offline_basis_check", False))
+        if not checked and match.view_name not in FIELD_ACTION_URL_NAMES:
+            return ONLINE_ONLY
     return QUEUE

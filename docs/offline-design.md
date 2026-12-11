@@ -38,7 +38,7 @@ This is the honest limit of the approach:
 | 1. Install and saved pages | Install on desktop and phone. Menu pages saved after sign-in; visited pages saved. Offline banner with the save time, "No connection" page for pages never saved, status line, a form sent without a connection is refused without losing what was typed. Sign-out deletes the saved pages. | Built |
 | 2. Waiting to send | An entry made offline is kept on the device, shown in a "Waiting to send" list, and sent by itself when the internet is back (or by a "Send now" button). The server refuses a repeat of the same entry. A "Needs attention" list holds entries the server refused, with the server's reason, so the user can resend or delete. | Built for new entries only (see below) |
 | 3a. Deliveries on the road | A salesman records spot and pre-booked deliveries with no connection. They are sent by themselves and the server checks each one against the load and the stock when it arrives. The pages of the loads a salesman is out with are saved ahead of time (see below). | Built |
-| 3b. Fresh data and edits | Saved pages refresh in the background when online. "Last updated" time and a "Refresh now" button. Edits made offline to an existing record are refused if the record changed meanwhile. | Planned |
+| 3b. Fresh data and edits | Saved pages refresh in the background, and at once when the connection comes back. "Last updated" time and a "Refresh now" button in the menu. Edits to an existing record can be made offline; the server refuses one if the record changed meanwhile. Actions on a record (approve, cancel, pay, receive stock) stay online-only until the owner and the accountant decide. | Built for edits and refresh |
 | 4. Lock and wipe | Idle lock with a PIN on the device, and wipe of saved data when the device has not connected for a set number of days. | Planned |
 | 5. Wrappers | Windows `.exe` and Play Store package, if the owner wants them. | Optional |
 
@@ -65,12 +65,11 @@ This is the honest limit of the approach:
 
 What can be kept on the device:
 
-- **New entries only.** A form is kept when it adds a record and its address holds no record id
+- **New entries only** (phase 2). A form is kept when it adds a record and its address holds no record id
   (`apps/offline/rules.py`: `entry_mode`). Examples: record an expense, a new sale, a new customer, a
-  stock adjustment. Changes to an existing record and actions on one (approve, cancel, reverse, pay, receive
-  stock, mark bottles made, accept, check in or settle a load) wait for phase 3b, which adds the check that
-  the record was not changed meanwhile (rule 6). Until then they keep step 1's behaviour: offline, nothing is
-  sent and what was typed stays on the page. The two delivery forms are the exception: see phase 3a.
+  stock adjustment. Phase 3a added the two delivery forms and phase 3b added the edit forms (the stale-record
+  check, rule 6). Actions on a record (approve, cancel, reverse, pay, receive stock, mark bottles made, accept,
+  check in or settle a load) are still online-only: offline, nothing is sent and what was typed stays on the page.
 - Month close and reopen, and every payroll step, are refused by the server even if a device sends
   them (`ONLINE_ONLY_URL_NAMES`).
 - Templates mark each form with `data-offline="queue"` or `"online-only"` (`{% offline_mode %}`).
@@ -110,8 +109,9 @@ On the server (`apps/offline/middleware.py`, model `OfflineEntry`):
 - A refused document action also comes back as a redirect (with an error message), so the message level
   decides, not the status code.
 
-Open for the owner and the accountant: the rules below, and whether edits and actions should also be queued
-once phase 3's stale-record check exists. Not signed off yet; the proposals below were built as written.
+Open for the owner and the accountant: the rules below, and whether actions (approve, cancel, pay, receive
+stock) should also be queued now that the stale-record check exists for edits (phase 3b). Not signed off yet;
+the proposals below were built as written.
 
 ## Phase 3a: deliveries on the road
 
@@ -125,7 +125,7 @@ What stays online-only, and why. The server refuses these even if a device sends
   is not yet on route. The salesman accepts at the depot, where there is a connection.
 - **Check-in and settling cash.** Both work from the deliveries the server already holds. Settling before a
   salesman's waiting deliveries arrive would book a cash shortage against the salesman that is not real.
-- **Edits, cancels and issuing stock.** Phase 3b.
+- **Cancels and issuing stock.** Actions on a record: see phase 3b. Edits can be kept (phase 3b).
 
 What the server checks when a delivery arrives. Nothing new is needed for the stale-record problem here:
 `post_drop` locks the load and refuses unless the load is still on route, the planned drop is still planned, the
@@ -178,6 +178,74 @@ Limits to know about:
   load as before; "Waiting to send" is where to look.
 - The load has to be on route, online, once, so its pages get saved. A phone that was off while the office planned
   another order does not have that order's form until it is online again.
+
+## Phase 3b: edits and fresh data
+
+**Edits.** Every form that edits an existing record (`RecordUpdateView` in `apps/core/crud.py`, 25 of them) can
+now be kept on the device and sent later, because the server checks that nobody changed the record in between.
+
+- The edit page carries a stamp of the record: its time of last save (`offline_basis`, a hidden field). Every
+  record has one (`updated_at`), and every service that changes a record saves it with that field.
+- An edit sent from the device is accepted only if its stamp is the record's stamp now. A different or missing
+  stamp is refused, nothing is changed, and "Needs attention" shows: "“Green Valley School (C-001)” was changed
+  after this page was saved. Open it again, look at the changes, and enter yours again." The change may be
+  somebody else's or an earlier entry made from the same saved page. A page saved before the stamp existed has
+  none, so it is refused the same way.
+- The record is locked for the check (`select_for_update`, only inside a kept entry, which is a transaction),
+  so two kept edits made from one saved page cannot both pass. The second is refused. The lock only does
+  something on PostgreSQL; on SQLite (the PythonAnywhere test site) the database allows one writer at a time
+  anyway, and the tests only check that the lock is asked for.
+- An edit sent the ordinary way (online) is not checked, as before.
+- Rows saved with the record (a customer's addresses, an order's lines) count. The form always saves the record
+  itself, so a change to the rows changes the stamp too (a test covers an edit with address rows).
+- An edit is kept only if its page was opened online first. The edit pages are not saved ahead of time: there
+  is one for every record, so the list would be as long as the data.
+- The saved copies carry the stamp of the time they were saved; the worker's version went to v3 so older copies
+  are saved again.
+
+Still online-only, whatever the page says (the server refuses them):
+
+- **Actions on a record**: approve, cancel, reverse, pay, receive stock, mark bottles made, accept, check in,
+  settle, issue stock (every `DocumentActionView` and the load actions). Their result depends on more than one
+  record, and a stale page can send the wrong amount. They need a decision from the owner and the accountant. To
+  allow one later, set `offline_basis_check` on its view and give its form a stamp; no other change is needed.
+- **Five edits are online-only too (proposed)**: the chart of accounts (`accounting:account_update`), the
+  salary setup (`payroll:component_update`, `payroll:structure_update`) and the commission setup
+  (`commission:plan_update`, `commission:assignment_update`). Changing an account or the way pay is worked out
+  for a device that was offline for a day can change what other entries mean. There is no screen in the app to
+  edit users or roles (they are managed outside `/app/`), so rule 7 is not affected. The other 20 edit forms are
+  kept.
+
+**Fresh data** (`static/js/pwa.js`). The menu pages were saved once every 6 hours at most, and a phone that came
+back online waited out that time. Now:
+
+- The saved pages are refreshed when the page opens and an hour has passed, and at once when the device was
+  "behind". The device is marked behind when the browser says it is offline, when the server could not be reached
+  for a refresh, a check or a send, or when a page was shown from the saved copies (the worker adds
+  `X-From-Saved-Copy` to such an answer). A refresh whose pages came from the saved copies, or from the server's
+  front door saying 502, 503 or 504, is not counted as done and stops there.
+- A page the server answers with another error (404, 500) keeps its old copy and the refresh goes on, so one bad
+  page cannot keep the others from being refreshed. The refresh then counts as done and says how many pages could
+  not be refreshed. The worker waits up to 30 seconds for a page asked for in the background (6 seconds for a page
+  somebody is waiting for), so a slow server is not mistaken for a server that is away.
+- While behind, a page that is open asks every minute whether the server is back (the browser's `online` event
+  does not fire when only the server was down). It asks the small "who is signed in" question first, and only
+  starts a refresh when that is answered, so a server that is still down costs one tiny request a minute.
+- A refresh runs under a browser lock, so several open tabs do not repeat it.
+- The menu shows "Saved pages updated 11 Dec, 15:44" (or "Showing the pages saved …" while behind) and a
+  "Refresh now" button. The time is the end of the last refresh that finished; nothing is shown before the first.
+  "Refresh now" also refreshes the pages of the loads, and tells the user when the server could not be reached.
+
+Limits to know about:
+
+- **Edits to something that was deleted or moved meanwhile** are refused by the usual rules (a missing record, no
+  permission, a record that can no longer be edited).
+- **A person who edits a record offline is not told what changed.** The reason says that it changed, not what.
+- **The stamp is a time**, so two saves in the same clock tick would carry the same stamp. That needs two people
+  to save one record at the same instant, which is not a case to plan for; the tests put the first save an hour
+  back for this reason (on Windows the clock ticks every few milliseconds, which made them fail at random).
+- **No test runs the page script.** The refresh rules were checked in a browser (below) and a test only checks
+  that the worker and the script agree on the header and that the script has the pieces.
 
 ## Phase 2: rules for entries made offline
 
@@ -254,4 +322,23 @@ owner and the accountant have not confirmed them yet. Phase 2 follows them as wr
   "Needs attention" with the reason. This found that a form with a field called `method` (the payment method)
   broke the page script's form handling, so the entry was sent the ordinary way instead of being kept: the script
   now reads the form's attributes only, and a test guards it.
-- Not checked: iPhone, Background Sync with every tab closed, PostgreSQL, and real PythonAnywhere.
+- Phase 3b server tests (`test_edits.py`): the edit page carries the stamp and is marked to be kept; an edit from
+  a current page is sent once and a repeat gets the first answer; an edit from a page saved before the record
+  changed is refused and changes nothing; a second edit from the same saved page is refused; no stamp is refused;
+  a refused edit can be sent again from a current page; an edit sent online is not checked; the row is locked only
+  inside a kept entry; an edit of something that can no longer be edited is refused; changing only an address row
+  changes the stamp; the three edits that stay online-only are refused by the server; actions on a record are still
+  online-only. Each of the three rules was removed in turn to check that its tests fail without it.
+- Checked in a browser with a scratch database: a customer's edit page opened online, the server stopped, the page
+  opened from its saved copy and changed, the edit kept; somebody else changed the same customer (outside the
+  browser) and the server was started: the edit went to "Needs attention" with the reason and the customer was left
+  as the other person had it. A second edit, made the same way to a record nobody else touched, was sent by
+  itself and applied. One refresh of the saved pages ran when the server came back (one request for each page); a
+  page that stayed open noticed within a minute that the server was back with no browser event in between;
+  "Refresh now" refreshed the pages and, with the server stopped, said it could not and kept the old time. The
+  menu line and the button were checked at 375 px wide.
+- Checked in a browser on a second scratch server where one menu page always fails with a 500: the refresh went
+  through all the pages and finished; with the device marked behind, an open page ran exactly one more refresh a
+  minute later and then stopped (it did not repeat every minute).
+- Not checked: iPhone, Background Sync with every tab closed, several tabs refreshing at once (the browser lock),
+  PostgreSQL, a server answering 502 or 503 for real, and real PythonAnywhere.

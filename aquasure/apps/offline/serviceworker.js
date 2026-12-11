@@ -13,7 +13,7 @@
 
 importScripts("/app/outbox.js"); // the queue of entries kept on the device (defines AquaOutbox)
 
-const VERSION = "v2"; // v2: saved forms carry data-offline, so pages saved by v1 are saved again
+const VERSION = "v3"; // v3: edit pages carry a stamp of the record, so pages saved by v2 are saved again
 const STATIC_CACHE = "aquasure-static-" + VERSION;
 const PAGE_CACHE = "aquasure-pages-" + VERSION;
 
@@ -30,6 +30,9 @@ const NEVER_SAVE = [LOGIN_URL, LOGOUT_URL, "/app/password/", "/app/password/done
 const MAX_SAVED_PAGES = 300;
 // With a saved copy at hand, a server that has not answered in this time counts as unreachable.
 const SLOW_SERVER_MS = 6000;
+// A page asked for in the background (to refresh the saved copy) is not waited for by anybody, so a slow server
+// gets longer: giving up at 6 seconds would leave the same page unrefreshed every time.
+const WARM_FETCH_MS = 30000;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -119,7 +122,8 @@ async function page(request, url) {
   const saved = await cache.match(url.href);
   let response;
   try {
-    response = await fetchWithin(request, saved ? SLOW_SERVER_MS : 0);
+    const warm = request.headers.get("X-Offline-Warm") === "1";
+    response = await fetchWithin(request, warm ? WARM_FETCH_MS : saved ? SLOW_SERVER_MS : 0);
   } catch (error) {
     return saved ? withBanner(saved) : offlineFallback();
   }
@@ -184,9 +188,11 @@ async function withBanner(saved) {
     "). It may be out of date.</div>";
   // The save time is kept on the page so that dates pre-filled when it was saved can be put right.
   const marker = ' data-offline-copy="' + (savedAt || "") + '"';
+  // X-From-Saved-Copy lets the page tell this answer from the server's: a refresh that is answered from the
+  // saved copies has not refreshed anything.
   return new Response(html.replace(/<body([^>]*)>/i, "<body$1" + marker + ">" + banner), {
     status: 200,
-    headers: { "Content-Type": "text/html; charset=utf-8" },
+    headers: { "Content-Type": "text/html; charset=utf-8", "X-From-Saved-Copy": "1" },
   });
 }
 

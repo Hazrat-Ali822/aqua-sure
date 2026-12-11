@@ -16,7 +16,9 @@ so the rules cannot differ between an entry made online and one made offline. Wh
   key. A saved copy of the page holds the same key every time it is opened, so two entries made from
   one copy would otherwise look like one, and the second would be dropped without a word.
 - The time on the device is put on the request (``request.offline_made_at``) for the views that
-  record when something happened, such as a delivery.
+  record when something happened, such as a delivery. ``request.offline_entry_id`` tells a view that it
+  is running an entry kept on a device: inside this transaction, where it may lock a row, and where a
+  page that was saved before the record changed must be refused (the edit views do).
 """
 
 import uuid
@@ -93,6 +95,7 @@ class OfflineEntryMiddleware:
                 earlier = OfflineEntry.objects.get(entry_id=entry_id, user=request.user)
                 return answer(SENT, message=earlier.message, location=earlier.location, repeat=True)
 
+            request.offline_entry_id = entry_id
             use_entry_number_as_key(request, entry_id)
             request.offline_made_at = trusted_time(entry.made_at)
             response = self.get_response(request)

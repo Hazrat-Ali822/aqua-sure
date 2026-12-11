@@ -25,6 +25,7 @@
     {% for field in form.visible_fields %}{% include "app/_form_field.html" %}{% endfor %}
   </div>
   {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+  {% if offline_basis %}<input type="hidden" name="offline_basis" value="{{ offline_basis }}">{% endif %}
 
   {% if formset %}
   <section class="subforms" aria-labelledby="subforms-title" data-formset="{{ formset.prefix }}">

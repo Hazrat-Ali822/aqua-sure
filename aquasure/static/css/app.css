@@ -1759,6 +1759,37 @@ body[data-offline-copy] .sync-status {
   background: var(--danger);
 }
 
+.saved-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 12px 4px 0;
+  color: var(--slate-muted);
+  font-size: 0.8125rem;
+}
+
+.saved-state[hidden] {
+  display: none;
+}
+
+.saved-refresh {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--aqua-700);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.saved-refresh:disabled {
+  color: inherit;
+  text-decoration: none;
+  cursor: default;
+}
+
 .waiting-group {
   margin: 24px 0 8px;
   font-size: 1.125rem;

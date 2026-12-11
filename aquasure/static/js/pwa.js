@@ -22,13 +22,17 @@
   const logoutPath = "/app/logout/";
   const outbox = window.AquaOutbox;
 
-  const SAVED_KEY = "aquasure.pagesSavedAt.v2";
+  const SAVED_KEY = "aquasure.pagesSavedAt.v3";
   // Saved pages are refreshed at most this often, so the sign-in does not trigger a download each time.
-  const REFRESH_AFTER_MS = 6 * 60 * 60 * 1000;
+  const REFRESH_AFTER_MS = 60 * 60 * 1000;
+  // Set when the device was offline or the server could not be reached. The next time the server answers, the
+  // saved pages are refreshed at once instead of waiting for the hour to pass.
+  const BEHIND_KEY = "aquasure.pagesBehind.v1";
+  const RETURN_CHECK_MS = 60 * 1000;
   // The pages of the loads a salesman is out with change as the office plans orders and loads move on,
   // so they are saved again much sooner, and at once when the list of them changes.
-  const FIELD_KEY = "aquasure.fieldPagesSavedAt.v1";
-  const FIELD_LIST_KEY = "aquasure.fieldPages.v1";
+  const FIELD_KEY = "aquasure.fieldPagesSavedAt.v2";
+  const FIELD_LIST_KEY = "aquasure.fieldPages.v2";
   const FIELD_REFRESH_AFTER_MS = 10 * 60 * 1000;
   const SYNC_TAG = "aquasure-outbox";
   // Asking the server "who is signed in" before a form is sent; no answer by then counts as no connection.
@@ -67,6 +71,69 @@
       showStatus("You are offline. Pages saved on this device still open.");
       statusBox.dataset.state = "offline";
     }
+  }
+
+  // ---- When the saved pages were last refreshed ----------------------------------------------
+  let readyRegistration = null;
+  let refreshing = false;
+
+  function isBehind() {
+    return window.localStorage.getItem(BEHIND_KEY) === "1";
+  }
+
+  function markBehind() {
+    window.localStorage.setItem(BEHIND_KEY, "1");
+    showSavedState();
+  }
+
+  // The line in the menu: when the menu pages were last refreshed, and the "Refresh now" button.
+  function showSavedState() {
+    const box = document.querySelector("[data-saved-state]");
+    if (!box) {
+      return;
+    }
+    const last = Number(window.localStorage.getItem(SAVED_KEY) || 0);
+    const text = box.querySelector("[data-saved-text]");
+    const button = box.querySelector("[data-refresh-now]");
+    if (!last) {
+      box.hidden = true; // no completed refresh yet: nothing true to say
+      return;
+    }
+    const when = new Date(last).toLocaleString("en-GB", {
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    box.hidden = false;
+    text.textContent = refreshing
+      ? "Refreshing the saved pages…"
+      : (navigator.onLine && !isBehind() ? "Saved pages updated " : "Showing the pages saved ") + when;
+    button.disabled = refreshing || !navigator.onLine;
+  }
+
+  // One refresh at a time, even with several tabs or windows open.
+  function exclusively(work) {
+    if (navigator.locks && navigator.locks.request) {
+      return navigator.locks.request("aquasure-refresh", { ifAvailable: true }, function (lock) {
+        return lock ? work() : false;
+      });
+    }
+    return work();
+  }
+
+  // What a page asked for in the background came back as:
+  //   "away"   nobody is home: the worker answered from its saved copies (it says so in a header), or the
+  //            server's front door answered 502, 503 or 504 (also what the worker says with no copy to give);
+  //            the refresh stops and the device counts as behind;
+  //   "failed" the server answered but could not build this page (404, 500...): that page keeps its old
+  //            copy and the refresh goes on, so one bad page cannot keep every other one from being refreshed;
+  //   "fresh"  the page was refreshed.
+  function answerFor(response) {
+    if (response.headers.get("X-From-Saved-Copy") || [502, 503, 504].indexOf(response.status) !== -1) {
+      return "away";
+    }
+    return response.ok ? "fresh" : "failed";
   }
 
   // ---- Saving pages for offline use -------------------------------------------------------
@@ -108,7 +175,9 @@
     }
   }
 
-  async function savePages(registration) {
+  // Saves the menu pages again when they are due, when the device was behind (offline, or the server could
+  // not be reached) or when asked to (``force``). True when every page was refreshed from the server.
+  async function savePages(registration, force) {
     const worker = registration.active;
     if (worker) {
       worker.postMessage({ type: "precache", urls: ownFiles().concat([offlineUrl]) });
@@ -116,25 +185,58 @@
     const last = Number(window.localStorage.getItem(SAVED_KEY) || 0);
     let pages = menuPages();
     // Only where the menu exists: that is, signed in and on an ERP page.
-    if (pages.length < 2 || Date.now() - last < REFRESH_AFTER_MS || !navigator.onLine) {
-      return;
+    if (pages.length < 2 || !navigator.onLine) {
+      return false;
     }
-    pages = pages.concat(await formPages(pages));
-    let done = 0;
-    for (const href of pages) {
-      if (!navigator.onLine) {
-        return;
-      }
+    if (!force && !isBehind() && Date.now() - last < REFRESH_AFTER_MS) {
+      return false;
+    }
+    return exclusively(async function () {
+      refreshing = true;
+      showSavedState();
       try {
-        await fetch(href, { credentials: "same-origin", headers: { "X-Offline-Warm": "1" } });
+        pages = pages.concat(await formPages(pages));
+        let done = 0;
+        let failed = 0;
+        for (const href of pages) {
+          if (!navigator.onLine) {
+            return false;
+          }
+          const answer = answerFor(await fetch(href, { credentials: "same-origin", headers: { "X-Offline-Warm": "1" } }));
+          if (answer === "away") {
+            markBehind();
+            return false;
+          }
+          failed += answer === "failed" ? 1 : 0;
+          done += 1;
+          showStatus("Saving pages for offline use… " + done + " of " + pages.length);
+        }
+        window.localStorage.setItem(SAVED_KEY, String(Date.now()));
+        window.localStorage.removeItem(BEHIND_KEY);
+        showStatus(
+          failed ? "Ready to work offline. " + failed + " of the pages could not be refreshed." : "Ready to work offline.",
+          failed ? 8 : 5
+        );
+        return true;
       } catch (error) {
-        return;
+        markBehind();
+        return false;
+      } finally {
+        refreshing = false;
+        showSavedState();
       }
-      done += 1;
-      showStatus("Saving pages for offline use… " + done + " of " + pages.length);
+    });
+  }
+
+  // Both kinds of saved pages, then the loads' pages. ``force`` skips the waiting times ("Refresh now").
+  async function refreshAll(force) {
+    if (!readyRegistration) {
+      return false;
     }
-    window.localStorage.setItem(SAVED_KEY, String(Date.now()));
-    showStatus("Ready to work offline.", 5);
+    const behind = isBehind();
+    const menuDone = await savePages(readyRegistration, force);
+    await saveFieldPages(force || behind);
+    return menuDone;
   }
 
   function forgetSaved() {
@@ -145,7 +247,7 @@
 
   // A salesman's delivery forms are not in the menu: one for spot deliveries and one for each pre-booked
   // order. The server names the ones for the loads this person is on the road with.
-  async function saveFieldPages() {
+  async function saveFieldPages(force) {
     if (!navigator.onLine || !userId) {
       return;
     }
@@ -159,7 +261,7 @@
     const listed = JSON.stringify(paths);
     const changed = listed !== window.localStorage.getItem(FIELD_LIST_KEY);
     const last = Number(window.localStorage.getItem(FIELD_KEY) || 0);
-    if (!changed && Date.now() - last < FIELD_REFRESH_AFTER_MS) {
+    if (!force && !changed && Date.now() - last < FIELD_REFRESH_AFTER_MS) {
       return;
     }
     for (const href of paths) {
@@ -167,8 +269,13 @@
         return;
       }
       try {
-        await fetch(href, { credentials: "same-origin", headers: { "X-Offline-Warm": "1" } });
+        const response = await fetch(href, { credentials: "same-origin", headers: { "X-Offline-Warm": "1" } });
+        if (answerFor(response) === "away") {
+          markBehind();
+          return;
+        }
       } catch (error) {
+        markBehind();
         return;
       }
     }
@@ -293,6 +400,7 @@
   // Is the server there, and is the person who opened this page still signed in?
   async function serverState() {
     if (!navigator.onLine) {
+      markBehind();
       return "unreachable";
     }
     const controller = new AbortController();
@@ -302,11 +410,13 @@
     try {
       const response = await fetch(sessionUrl, { credentials: "same-origin", cache: "no-store", signal: controller.signal });
       if (!response.ok) {
+        markBehind();
         return "unreachable";
       }
       const info = await response.json();
       return String(info.user_id || "") === userId ? "ready" : "signed-out";
     } catch (error) {
+      markBehind();
       return "unreachable";
     } finally {
       window.clearTimeout(timer);
@@ -477,6 +587,9 @@
       );
     }
     if (result.unreachable || result.busy) {
+      if (result.unreachable) {
+        markBehind();
+      }
       askBrowserToSend();
       scheduleSend(retryDelay);
       retryDelay = Math.min(retryDelay * 2, LAST_RETRY_MS); // do not keep asking a server that is down
@@ -516,7 +629,9 @@
   fixDates();
   if (document.body.dataset.offlineCopy) {
     newKeys(document);
+    markBehind(); // this page came from the saved copies, so the server was out of reach
   }
+  showSavedState();
   if (outbox) {
     outbox.onChange(showCount);
     showCount();
@@ -528,33 +643,61 @@
       return navigator.serviceWorker.ready;
     })
     .then(function (registration) {
+      readyRegistration = registration;
       // Wait a moment so sending and saving never slow the page the user came for.
       window.setTimeout(function () {
-        trySend()
-          .then(function () {
-            return savePages(registration);
-          })
-          .then(saveFieldPages);
+        trySend().then(function () {
+          return refreshAll(false);
+        });
       }, 2500);
       window.addEventListener("online", function () {
         showConnectionState();
-        trySend()
-          .then(function () {
-            return savePages(registration);
-          })
-          .then(saveFieldPages);
+        showSavedState();
+        trySend().then(function () {
+          return refreshAll(false);
+        });
       });
       document.addEventListener("visibilitychange", function () {
         if (document.visibilityState === "visible") {
-          trySend();
+          trySend().then(function () {
+            return refreshAll(false);
+          });
         }
       });
+      // The browser's "online" event does not fire when only the server was down. While the device is behind,
+      // ask now and then whether the server is back; a refresh that fails costs one small request.
+      window.setInterval(async function () {
+        if (!isBehind() || refreshing || !navigator.onLine || document.visibilityState !== "visible") {
+          return;
+        }
+        // One small question first, so a server that is still down or slow costs one request a minute.
+        if ((await serverState()) === "ready") {
+          refreshAll(false);
+        }
+      }, RETURN_CHECK_MS);
+      const refreshButton = document.querySelector("[data-refresh-now]");
+      if (refreshButton) {
+        refreshButton.addEventListener("click", async function () {
+          if (refreshing) {
+            return;
+          }
+          await trySend();
+          if (!(await refreshAll(true))) {
+            showStatus("The pages could not be refreshed just now. Try again in a moment.", 6);
+          }
+        });
+      }
     })
     .catch(function () {
       /* No service worker (private window, blocked): the ERP works online as before. */
     });
 
-  window.addEventListener("offline", showConnectionState);
+  window.addEventListener("offline", function () {
+    markBehind();
+    showConnectionState();
+    showSavedState();
+  });
+  window.addEventListener("storage", showSavedState); // another tab finished a refresh
   if (!navigator.onLine) {
     showConnectionState();
   }

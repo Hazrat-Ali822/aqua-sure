@@ -142,9 +142,9 @@ class RefusedEntryTests(EntryTestCase):
         self.assertEqual(answer["status"], "refused")
         self.assertIn("does not exist", answer["reasons"][0])
 
-    def test_changes_and_actions_on_a_record_are_online_only_even_if_the_device_sends_them(self):
+    def test_actions_on_a_record_are_online_only_even_if_the_device_sends_them(self):
         expense = self.expense()
-        for name in ("expenses:expense_approve", "expenses:expense_update"):
+        for name in ("expenses:expense_approve", "expenses:expense_cancel"):
             with self.subTest(name=name):
                 _, answer = self.send(reverse(name, args=[expense.pk]))
                 self.assertEqual(answer["status"], "refused")
@@ -224,19 +224,22 @@ class FormMarkTests(EntryTestCase):
     def test_a_form_that_adds_something_may_be_kept_on_the_device(self):
         self.assertContains(self.client.get(self.url), 'data-offline="queue"')
 
-    def test_edits_and_actions_are_marked_online_only(self):
+    def test_actions_on_a_record_are_marked_online_only(self):
         expense = self.expense()
-        edit = self.client.get(reverse("expenses:expense_update", args=[expense.pk]))
-        self.assertContains(edit, 'data-offline="online-only"')
-        self.assertNotContains(edit, 'data-offline="queue"')
         detail = self.client.get(reverse("expenses:expense_detail", args=[expense.pk]))
         self.assertContains(detail, 'data-offline="online-only"')
         self.assertNotContains(detail, 'data-offline="queue"')
 
+    def test_a_record_edit_page_is_marked_to_be_kept(self):
+        expense = self.expense()
+        edit = self.client.get(reverse("expenses:expense_update", args=[expense.pk]))
+        self.assertContains(edit, 'data-offline="queue"')
+        self.assertNotContains(edit, 'data-offline="online-only"')
+
     def test_rules(self):
         self.assertEqual(entry_mode(self.url), QUEUE)
         self.assertEqual(entry_mode("/app/expenses/1/approve/"), ONLINE_ONLY)
-        self.assertEqual(entry_mode("/app/expenses/1/edit/"), ONLINE_ONLY)
+        self.assertEqual(entry_mode("/app/expenses/1/edit/"), QUEUE)  # its view refuses a stale page
         self.assertEqual(entry_mode("/app/accounting/periods/1/close/"), ONLINE_ONLY)
         self.assertEqual(entry_mode("/app/no/such/page/"), ONLINE_ONLY)
 

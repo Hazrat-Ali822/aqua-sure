@@ -82,7 +82,6 @@ class WhatMayBeQueuedTests(FieldActionTestCase):
             "load_check_in",
             "load_settle",
             "load_issue",
-            "load_update",
             "load_cancel",
             "drop_cancel",
         ):
@@ -94,7 +93,7 @@ class WhatMayBeQueuedTests(FieldActionTestCase):
         self.assertContains(self.client.get(self.spot_url), 'data-offline="queue"')
 
     def test_the_server_refuses_what_stays_online_only_even_if_a_device_sends_it(self):
-        for name in ("load_accept", "load_check_in", "load_settle", "load_issue", "load_update"):
+        for name in ("load_accept", "load_check_in", "load_settle", "load_issue", "load_cancel"):
             with self.subTest(name=name):
                 _, answer = self.send(reverse(f"route_sales:{name}", args=[self.load.pk]))
                 self.assertEqual(answer["status"], "refused")

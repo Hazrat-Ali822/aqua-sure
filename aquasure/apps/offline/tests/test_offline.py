@@ -7,6 +7,8 @@ from django.contrib.staticfiles import finders
 from django.test import TestCase
 from django.urls import reverse
 
+from apps.accounts.roles import OWNER_ADMIN
+from apps.core.tests.helpers import make_user, sync_roles
 from apps.offline.views import OUTBOX_SCRIPT_FILE, SERVICE_WORKER_FILE
 
 STATIC_JS = Path(settings.BASE_DIR) / "static" / "js" / "pwa.js"
@@ -155,3 +157,37 @@ class InstallLinksTests(TestCase):
         html = self.client.get(reverse("website:home")).content.decode()
         self.assertNotIn("manifest", html)
         self.assertNotIn("pwa.js", html)
+
+
+class FreshDataTests(TestCase):
+    """The line in the menu that says when the saved pages were refreshed, and what counts as a refresh."""
+
+    def test_the_menu_has_the_saved_state_line_and_the_button(self):
+        sync_roles()
+        self.client.force_login(make_user("owner", OWNER_ADMIN))
+        html = self.client.get(reverse("dashboard:home")).content.decode()
+        self.assertIn("data-saved-state", html)
+        self.assertIn("data-refresh-now", html)
+        self.assertIn("Refresh now", html)
+
+    def test_the_worker_marks_what_it_answers_from_saved_copies_and_the_page_script_reads_it(self):
+        """If the two disagree, a refresh with the server down would look like a success."""
+        worker = SERVICE_WORKER_FILE.read_text(encoding="utf-8")
+        page = STATIC_JS.read_text(encoding="utf-8")
+        header = "X-From-Saved-Copy"
+        self.assertIn(header, worker)
+        self.assertIn(header, page)
+
+    def test_a_page_asked_for_in_the_background_gets_longer_than_a_page_somebody_waits_for(self):
+        worker = SERVICE_WORKER_FILE.read_text(encoding="utf-8")
+        slow = int(re.search(r"SLOW_SERVER_MS = (\d+)", worker).group(1))
+        warm = int(re.search(r"WARM_FETCH_MS = (\d+)", worker).group(1))
+        self.assertGreater(warm, slow)
+        self.assertIn("warm ? WARM_FETCH_MS", worker)
+
+    def test_the_page_script_asks_whether_the_server_is_back_while_the_device_is_behind(self):
+        page = STATIC_JS.read_text(encoding="utf-8")
+        pieces = ("BEHIND_KEY", "isBehind()", "RETURN_CHECK_MS", "exclusively(", "markBehind()", "answerFor(")
+        for needed in pieces:
+            with self.subTest(needed=needed):
+                self.assertIn(needed, page)

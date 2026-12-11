@@ -159,6 +159,11 @@
         {% endif %}
       </ul>
     </nav>
+    {# When the pages kept on this device were last refreshed (static/js/pwa.js fills it in). #}
+    <div class="saved-state" data-saved-state hidden>
+      <span data-saved-text></span>
+      <button type="button" class="saved-refresh" data-refresh-now>Refresh now</button>
+    </div>
     {# On phones the account links live in the menu instead of taking two lines at the top of every page. #}
     <div class="app-menu-account" role="group" aria-label="Your account (menu)">
       <span class="app-account-name">{% include "website/_icon.html" with name="user" %}<span>{{ user.get_full_name|default:user.get_username }}</span></span>
