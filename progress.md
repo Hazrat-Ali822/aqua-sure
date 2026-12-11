@@ -472,3 +472,7 @@ Every control account still reconciled. Measured on SQLite with the test client:
 - Running the update steps on PythonAnywhere, `git pull` stopped at "Username for 'https://github.com'", because the repository is private and the server does not save the token. The commands pasted after it landed in the sign-in prompts.
 - README step 7 ("Update after a push") now says that `git pull` asks for the username and a read-only token, to run the pull on its own, and then to run the remaining steps as one `&&` line, which stops at the first failure and ends with `check_ledger`.
 
+## 2026-12-10 — Aqua Sure logo
+
+- New logo (Crystal Cyan drop on a Deep Ocean tile, "Aqua Sure" in title case; first drawn in the label's purple, changed to the site colours on the owner's request) in the header, footer, sign-in and locked-out pages, app sidebar, printed invoices and the favicon. Redrawn as SVG from the owner's photo of the bottle.
+- Test: `website/tests/test_website.py` checks the drop and the name "Aqua Sure" in the header and footer, and that the label's purple is not used. Checked in the browser at desktop width (home page header and footer, sign-in page); the sidebar and invoice use the same `brand-mark`, so they were not opened separately.

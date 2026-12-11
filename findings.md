@@ -334,3 +334,9 @@ DATABASE_URL=postgres://aquasure:<password>@localhost:5432/aquasure
 ```
 
 The role needs `CREATEDB` so the test runner can create its test database.
+
+## Logo (2026-12-10)
+
+- The logo is now the drop from the Aqua Sure bottle label: the drop on a Deep Ocean tile (`#063B5C`) with a Crystal Cyan drop, and the name written "Aqua Sure" as on the label. It was two waves and "AQUA SURE". It was redrawn as SVG from a photo of the bottle (`templates/website/_logo_mark.html`, `static/img/favicon.svg`), so the drop shape is close, not exact. The owner asked for the site's own colours, not the label's purple (first built in purple, changed the same day). An original logo file (SVG or a large PNG) would replace it exactly.
+- The logo shows in the website header and footer, the sign-in and locked-out pages, the app sidebar, printed invoices and the browser tab icon.
+- The real label is purple, but the logo uses the site colours on the owner's instruction. The product drawing on the home page (its bottles have a navy label) was not touched.
