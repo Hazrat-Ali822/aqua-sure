@@ -221,7 +221,7 @@ Review: `AQUA_SURE_UI_Review.pdf` (`source/build_ui_review.py`).
 - [ ] Follow-up: the same Print bill for customer orders and stock received, if wanted.
 - [ ] Follow-up: live price and total on the customer order form (only New sale has it).
 
-### Phase 12 — Installable and offline app (steps 1 and 2 built)
+### Phase 12 — Installable and offline app (steps 1, 2 and 3a built)
 
 Design and limits: `docs/offline-design.md`. Owner choices (2026-12-11): the whole ERP offline, as an installable web app (not native apps).
 
@@ -229,7 +229,8 @@ Design and limits: `docs/offline-design.md`. Owner choices (2026-12-11): the who
 - [x] Checks on SQLite: 501 tests (5 PostgreSQL-only skipped), ruff, migrations. Browser check with the server stopped.
 - [ ] Owner and accountant confirm the offline rules in the design (dates, numbers, closed months, online-only actions).
 - [x] Step 2 (new entries only): "Waiting to send" list, entries kept on the device and sent by themselves, repeat-safe sending, "Needs attention" list with the server's reason (`apps/offline/` middleware, model `OfflineEntry`, `outbox.js`; `static/js/pwa.js`, `waiting.js`). Edits to existing records and actions (approve, cancel, pay, receive stock, route loads and drops) stay online-only until step 3. New migration `offline.0001`.
-- [ ] Owner and accountant decide: may edits and actions also be queued once step 3's stale-record check exists? (Step 2 was built with new entries only.)
-- [ ] Step 3: background refresh, "last updated" time, edit conflicts.
+- [x] Step 3a (deliveries on the road, chosen by the owner as the first kind of action): spot and pre-booked deliveries are kept on the phone and sent by themselves; the pages of a salesman's loads on route are saved ahead of time; the phone's time dates the delivery; the entry number replaces the one-time key of every form (this also fixes step 2, where two entries made from one saved page could be taken for one); a quantity with no field is an error. Accepting a load, check-in, settling cash, edits and cancels stay online-only (`apps/offline/rules.py`, `middleware.py`; `apps/route_sales/offline.py`, `forms.py`, `views.py`). No new migration. Browser check found and fixed a step 2 bug: a field named `method` broke the form handling.
+- [ ] Owner and accountant decide: may edits and the other actions (approve, cancel, pay, receive stock) also be queued once step 3b's stale-record check exists? Must the storekeeper wait for the salesman's "Waiting to send" to be empty before check-in (a delivery sent after the check-in is refused for good)?
+- [ ] Step 3b: background refresh, "last updated" time, edit conflicts (stale-record check).
 - [ ] Step 4: idle PIN lock and wipe after days offline.
 - [ ] Step 5 (optional): Windows `.exe` and Play Store package.
