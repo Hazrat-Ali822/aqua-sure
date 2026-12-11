@@ -7,9 +7,10 @@ from django.contrib.staticfiles import finders
 from django.test import TestCase
 from django.urls import reverse
 
-from apps.offline.views import SERVICE_WORKER_FILE
+from apps.offline.views import OUTBOX_SCRIPT_FILE, SERVICE_WORKER_FILE
 
 STATIC_JS = Path(settings.BASE_DIR) / "static" / "js" / "pwa.js"
+OUTBOX_JS = Path(OUTBOX_SCRIPT_FILE)
 
 
 def png_size(path):
@@ -86,6 +87,12 @@ class ServiceWorkerTests(TestCase):
         self.assertEqual(js_constant(self.source, "LOGIN_URL"), reverse("accounts:login"))
         self.assertEqual(js_constant(self.source, "LOGOUT_URL"), reverse("accounts:logout"))
         self.assertEqual(js_constant(self.source, "STATIC_PATH"), "/" + settings.STATIC_URL.lstrip("/"))
+        self.assertEqual(js_constant(self.source, "SESSION_URL"), reverse("offline:session"))
+        self.assertEqual(js_constant(self.source, "OUTBOX_URL"), reverse("offline:outbox_script"))
+        self.assertIn('importScripts("' + reverse("offline:outbox_script") + '")', self.source)
+        self.assertEqual(
+            js_constant(OUTBOX_JS.read_text(encoding="utf-8"), "SESSION_URL"), reverse("offline:session")
+        )
 
     def test_sign_in_sign_out_and_password_pages_are_never_saved(self):
         listed = re.search(r"const NEVER_SAVE = \[(.*?)\];", self.source, re.S).group(1)
@@ -105,6 +112,9 @@ class ServiceWorkerTests(TestCase):
         source = STATIC_JS.read_text(encoding="utf-8")
         self.assertEqual(js_constant(source, "loginPath"), reverse("accounts:login"))
         self.assertEqual(js_constant(source, "logoutPath"), reverse("accounts:logout"))
+        # The fallbacks used when the script tag carries no data attributes.
+        for name in ("offline:waiting", "offline:session", "offline:page"):
+            self.assertIn(reverse(name), source)
 
 
 class OfflinePageTests(TestCase):

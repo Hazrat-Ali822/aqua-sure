@@ -1734,3 +1734,77 @@ body[data-offline-copy] .sync-status {
 .offline-notice {
   margin-bottom: 16px;
 }
+
+/* ---------- Waiting to send (static/js/waiting.js) ---------- */
+
+.waiting-count {
+  display: inline-flex;
+  min-width: 22px;
+  margin-left: auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--aqua);
+  color: var(--white);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.5;
+  justify-content: center;
+}
+
+.waiting-count[hidden] {
+  display: none;
+}
+
+.waiting-count[data-attention="1"] {
+  background: var(--danger);
+}
+
+.waiting-group {
+  margin: 24px 0 8px;
+  font-size: 1.125rem;
+}
+
+.waiting-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.waiting-item {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--white);
+}
+
+.waiting-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.waiting-when {
+  margin: 4px 0 8px;
+  color: var(--slate-muted);
+  font-size: var(--text-small);
+}
+
+.waiting-summary {
+  margin: 0 0 8px;
+  padding-left: 18px;
+}
+
+.waiting-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 0;
+}
+
+.waiting-item .alert p {
+  margin: 0;
+}

@@ -1,0 +1,59 @@
+"""Which pages an entry may be made on without a connection (docs/offline-design.md, phase 2)."""
+
+from functools import lru_cache
+
+from django.urls import Resolver404, URLPattern, URLResolver, get_resolver, resolve
+
+# Never queued, even where the address has no record id: closing a month while other devices hold
+# unsent entries dated in it would refuse those entries, and payroll moves money.
+ONLINE_ONLY_URL_NAMES = frozenset(
+    {
+        "accounting:period_close",
+        "accounting:period_reopen",
+        "payroll:period_prepare",
+        "payroll:payroll_rebuild",
+        "payroll:payroll_approve",
+        "payroll:payroll_pay",
+        "payroll:payroll_edit",
+    }
+)
+
+QUEUE = "queue"
+ONLINE_ONLY = "online-only"
+
+
+@lru_cache(maxsize=1)
+def form_pages() -> tuple[str, ...]:
+    """The pages where something new is entered: the ones worth saving on a device ahead of time.
+
+    The sidebar links lead to lists; the forms are one click further, so the device would not have
+    them unless it opened each one while online. By the project's naming, every page that adds a
+    record is a URL named "..._create".
+    """
+    found = []
+
+    def walk(patterns, prefix=""):
+        for pattern in patterns:
+            if isinstance(pattern, URLResolver):
+                walk(pattern.url_patterns, prefix + str(pattern.pattern))
+            elif isinstance(pattern, URLPattern) and (pattern.name or "").endswith("_create"):
+                found.append("/" + prefix + str(pattern.pattern))
+
+    walk(get_resolver().url_patterns)
+    return tuple(sorted(path for path in found if path.startswith("/app/") and entry_mode(path) == QUEUE))
+
+
+def entry_mode(path: str) -> str:
+    """ "queue" when a form posting to ``path`` may be kept on the device until it can be sent.
+
+    Only forms that add something new qualify: an address with a record id in it is a change to,
+    or an action on, a record that may have changed since the page was saved. Those wait for the
+    stale-record check of step 3.
+    """
+    try:
+        match = resolve(path)
+    except Resolver404:
+        return ONLINE_ONLY
+    if match.kwargs or match.args or match.view_name in ONLINE_ONLY_URL_NAMES:
+        return ONLINE_ONLY
+    return QUEUE

@@ -58,6 +58,8 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    # Runs an entry a device kept offline exactly once (docs/offline-design.md); other requests pass through.
+    "apps.offline.middleware.OfflineEntryMiddleware",
     "apps.core.middleware.SecurityHeadersMiddleware",
     # django-axes must be the last middleware.
     "axes.middleware.AxesMiddleware",

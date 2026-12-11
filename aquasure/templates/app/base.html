@@ -19,7 +19,10 @@
   <link rel="stylesheet" href="{% asset 'css/website.css' %}">
   <link rel="stylesheet" href="{% asset 'css/app.css' %}">
   <script src="{% asset 'js/app.js' %}" defer></script>
-  <script src="{% asset 'js/pwa.js' %}" data-worker="{% url 'offline:service_worker' %}" data-scope="{% url 'dashboard:home' %}" data-offline-page="{% url 'offline:page' %}" defer></script>
+  {# The device's queue of entries (shared with the service worker), then the page script that uses it. #}
+  <script src="{% url 'offline:outbox_script' %}" defer></script>
+  <script src="{% asset 'js/pwa.js' %}" data-worker="{% url 'offline:service_worker' %}" data-scope="{% url 'dashboard:home' %}" data-offline-page="{% url 'offline:page' %}" data-waiting-page="{% url 'offline:waiting' %}" data-waiting-script="{% asset 'js/waiting.js' %}" data-session-url="{% url 'offline:session' %}" data-user-id="{{ user.pk|default:'' }}" defer></script>
+  {% block scripts %}{% endblock %}
 </head>
 <body class="app">
   <a class="skip-link" href="#main">Skip to content</a>

@@ -215,7 +215,9 @@ The ERP can be installed on a computer or a phone, and it opens the pages saved 
    - **iPhone (Safari):** Share, **Add to Home Screen**.
 3. To try it offline, turn the internet off and open a menu page you used before. It opens with a notice that it is the copy saved on this device.
 
-Entries are not saved for later yet. Without internet the page keeps what you typed and asks you to press the button again when the connection is back. Sign out on a shared device: it deletes the pages saved on it.
+A form that **adds** something (a new expense, a new sale, a new customer and so on) is kept on the device when the server cannot be reached. It appears under **Waiting to send** in the menu and is sent by itself when the connection is back. If the server refuses an entry, it moves to "Needs attention" with the reason. Changing an existing record, approving, paying and similar actions, closing a month and payroll still need the internet: the page keeps what you typed and asks you to press the button again when the connection is back. Signing out with unsent entries asks first. Sign out on a shared device: it deletes the pages saved on it.
+
+This update adds one database table: run the usual update commands (they include `migrate`).
 
 ### Notes
 

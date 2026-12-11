@@ -1,0 +1,26 @@
+{% extends "app/shell.html" %}
+{% load navigation %}
+
+{% block title %}Waiting to send{% endblock %}
+
+{% block scripts %}<script src="{% asset 'js/waiting.js' %}" defer></script>{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Waiting to send</h1>
+    <p>Entries made on this device without internet stay here until the server has them. They are sent by themselves when the connection is back.</p>
+  </div>
+</div>
+
+{# Filled by static/js/waiting.js from this device's own storage; nothing here comes from the server. #}
+<section class="panel waiting" id="waiting" data-user-id="{{ user.pk }}" aria-label="Entries on this device">
+  <p class="waiting-state" id="waiting-state" role="status">Looking at this device…</p>
+  <div id="waiting-list"></div>
+  <p class="waiting-actions">
+    <button class="btn btn-primary btn-sm" type="button" id="waiting-send" hidden>Send now</button>
+    <button class="btn btn-outline btn-sm" type="button" id="waiting-clear" hidden>Clear the sent ones</button>
+  </p>
+  <noscript><p>This page needs JavaScript.</p></noscript>
+</section>
+{% endblock %}

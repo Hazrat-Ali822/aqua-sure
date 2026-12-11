@@ -26,6 +26,8 @@
     <nav aria-label="Modules">
       <ul class="app-nav">
         <li><a href="{% url 'dashboard:home' %}"{% if ns == "dashboard" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="grid" %}Home</a></li>
+        {# Entries made without internet; app/waiting.html fills the count from this device's own storage. #}
+        <li><a href="{% url 'offline:waiting' %}"{% if nav_key == "waiting" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="clock" %}Waiting to send<span class="waiting-count" data-waiting-count hidden></span></a></li>
         {% if perms.purchases.view_purchaseorder or perms.purchases.view_purchasereceipt or perms.payments.view_supplierpayment %}
         <li>
           <details class="app-nav-group"{% if nav_key|one_of:"purchase_orders receipts supplier_payments" %} open{% endif %}>

@@ -13,11 +13,23 @@ from apps.accounts.models import User
 
 MISSING_ID = 999999
 # Pages any signed-in user may open: their dashboard and their own password.
-OPEN_TO_ANY_USER = {"dashboard:home", "accounts:password_change", "accounts:password_change_done"}
+OPEN_TO_ANY_USER = {
+    "dashboard:home",
+    "accounts:password_change",
+    "accounts:password_change_done",
+    "offline:waiting",  # the signed-in person's own list of entries kept on the device
+}
 ACCOUNT_FLOW = {"accounts:login", "accounts:logout"}
 # What a browser fetches to install the ERP and keep it working offline. They are public on purpose
-# (the browser asks without a session) and hold no business data; see docs/offline-design.md.
-PUBLIC_APP_FILES = {"offline:manifest", "offline:service_worker", "offline:page"}
+# (the browser asks without a session) and hold no business data; see docs/offline-design.md. The
+# session answer is empty unless someone is signed in, and then it is about that person only.
+PUBLIC_APP_FILES = {
+    "offline:manifest",
+    "offline:service_worker",
+    "offline:outbox_script",
+    "offline:session",
+    "offline:page",
+}
 
 
 def erp_urls() -> list[tuple[str, str, bool]]:

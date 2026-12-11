@@ -2,19 +2,25 @@
  *
  * Pages    network first; when the server cannot be reached, the copy saved on this device.
  * Files    saved copy first, refreshed in the background (the /static/ styles, scripts and images).
- * Entries  not queued yet (phase 2 in docs/offline-design.md): a form sent without a connection
- *          is refused with a clear message instead of a browser error page.
+ * Entries  kept on the device by the page (static/js/pwa.js) and sent by AquaOutbox, which this worker
+ *          also runs when the browser says the connection is back (Background Sync) or a page asks.
+ *          A form that reaches here unsent gets a clear message instead of a browser error page.
  *
  * Nothing is saved for the sign-in, sign-out and password pages. Signing out, or reaching the
  * sign-in page (the session ended), deletes every saved page from this device.
  */
 "use strict";
 
-const VERSION = "v1";
+importScripts("/app/outbox.js"); // the queue of entries kept on the device (defines AquaOutbox)
+
+const VERSION = "v2"; // v2: saved forms carry data-offline, so pages saved by v1 are saved again
 const STATIC_CACHE = "aquasure-static-" + VERSION;
 const PAGE_CACHE = "aquasure-pages-" + VERSION;
 
 const APP_PATH = "/app/";
+const SESSION_URL = "/app/offline/session/";
+const OUTBOX_TAG = "aquasure-outbox";
+const OUTBOX_URL = "/app/outbox.js"; // a script every ERP page loads, so it is kept like the /static/ files
 const STATIC_PATH = "/static/";
 const OFFLINE_URL = "/app/offline/";
 const LOGIN_URL = "/app/login/";
@@ -54,6 +60,10 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) {
     return;
   }
+  // Entries being sent, and the question who is signed in, go straight to the server.
+  if (url.pathname === SESSION_URL || request.headers.has("X-Offline-Entry-Id")) {
+    return;
+  }
   if (request.method === "POST") {
     if (url.pathname.startsWith(APP_PATH)) {
       event.respondWith(handlePost(request, url));
@@ -63,7 +73,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") {
     return;
   }
-  if (url.pathname.startsWith(STATIC_PATH)) {
+  if (isOwnFile(url)) {
     event.respondWith(staticFile(event, request));
   } else if (url.pathname.startsWith(APP_PATH) && wantsPage(request)) {
     event.respondWith(page(request, url));
@@ -76,8 +86,28 @@ self.addEventListener("message", (event) => {
     event.waitUntil(precache(data.urls || []));
   } else if (data.type === "clear") {
     event.waitUntil(clearPages());
+  } else if (data.type === "send-outbox") {
+    event.waitUntil(sendKeptEntries().catch(() => {}));
   }
 });
+
+// The browser calls this when the connection is back, even if no page is open (Chrome and Edge).
+self.addEventListener("sync", (event) => {
+  if (event.tag === OUTBOX_TAG) {
+    event.waitUntil(sendKeptEntries());
+  }
+});
+
+async function sendKeptEntries() {
+  const result = await AquaOutbox.sendAll(); // open pages hear about the changes through AquaOutbox
+  if (result.unreachable) {
+    throw new Error("The server could not be reached"); // makes the browser try again later
+  }
+}
+
+function isOwnFile(url) {
+  return url.pathname.startsWith(STATIC_PATH) || url.pathname === OUTBOX_URL;
+}
 
 // A page the browser is opening, or one the app asks for in advance (the "X-Offline-Warm" header).
 function wantsPage(request) {
@@ -152,7 +182,9 @@ async function withBanner(saved) {
     '<div class="offline-banner" role="status">The server cannot be reached. This is the copy saved on this device (' +
     when +
     "). It may be out of date.</div>";
-  return new Response(html.replace(/<body([^>]*)>/i, "<body$1 data-offline-copy>" + banner), {
+  // The save time is kept on the page so that dates pre-filled when it was saved can be put right.
+  const marker = ' data-offline-copy="' + (savedAt || "") + '"';
+  return new Response(html.replace(/<body([^>]*)>/i, "<body$1" + marker + ">" + banner), {
     status: 200,
     headers: { "Content-Type": "text/html; charset=utf-8" },
   });
@@ -185,7 +217,7 @@ async function precache(urls) {
   await Promise.allSettled(
     urls
       .map((href) => new URL(href, self.location.origin))
-      .filter((url) => url.origin === self.location.origin && url.pathname.startsWith(STATIC_PATH))
+      .filter((url) => url.origin === self.location.origin && isOwnFile(url))
       .map((url) => cache.add(url.href))
   );
 }
