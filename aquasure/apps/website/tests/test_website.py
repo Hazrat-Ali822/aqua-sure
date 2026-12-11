@@ -68,6 +68,15 @@ class PublicPageTests(TestCase):
         self.assertContains(response, "https://wa.me/923000000002")
 
 
+    def test_brand_logo_is_the_aqua_sure_drop_in_the_site_blue(self):
+        response = self.client.get(reverse("website:home"))
+        # One in the header and one in the footer.
+        self.assertContains(response, '<span class="brand-name">Aqua Sure</span>', count=2)
+        self.assertContains(response, 'd="M20 7C20 7 11 16.5', count=2)  # the drop, in header and footer
+        self.assertNotContains(response, "#3D2674")  # not the label's purple
+        self.assertNotContains(response, "AQUA<span>")
+
+
 class EnquiryFormTests(TestCase):
     def setUp(self):
         cache.clear()

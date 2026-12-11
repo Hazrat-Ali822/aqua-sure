@@ -232,13 +232,9 @@ a:hover {
 .brand-name {
   font-family: var(--font-heading);
   font-weight: 800;
-  font-size: 1.3rem;
-  letter-spacing: 0.06em;
+  font-size: 1.4rem;
+  letter-spacing: 0.01em;
   color: var(--ocean);
-}
-
-.brand-name span {
-  color: var(--aqua-700);
 }
 
 .site-nav {
@@ -1194,8 +1190,7 @@ a:hover {
   gap: 40px;
 }
 
-.site-footer .brand-name,
-.site-footer .brand-name span {
+.site-footer .brand-name {
   color: var(--white);
 }
 
