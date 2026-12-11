@@ -14,6 +14,8 @@ from django.urls import reverse
 from django.views.decorators.http import require_GET
 from django.views.generic import TemplateView
 
+from apps.route_sales.offline import field_pages
+
 from .rules import form_pages
 
 SERVICE_WORKER_FILE = Path(__file__).resolve().parent / "serviceworker.js"
@@ -90,6 +92,8 @@ def session_info(request: HttpRequest) -> JsonResponse:
     }
     if signed_in and request.GET.get("forms"):
         answer["form_pages"] = list(form_pages())  # for saving the entry forms on the device
+    if signed_in and request.GET.get("field"):
+        answer["field_pages"] = field_pages(user)  # the pages of the loads this person is out with
     response = JsonResponse(answer)
     response.headers["Cache-Control"] = "no-store"
     return response

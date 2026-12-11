@@ -21,7 +21,9 @@ D = Decimal
 TODAY = timezone.localdate().isoformat()
 
 
-class RouteViewTests(TestCase):
+class RouteFixtures:
+    """A salesman, a van, stock to load and one customer (also used by the offline tests)."""
+
     @classmethod
     def setUpTestData(cls):
         sync_roles()
@@ -94,6 +96,8 @@ class RouteViewTests(TestCase):
         data.update(overrides)
         return data
 
+
+class RouteViewTests(RouteFixtures, TestCase):
     def test_full_day_through_the_screens(self):
         load = self.create_load()
         self.issue(load)

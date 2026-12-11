@@ -510,7 +510,11 @@ class CheckInView(LoadFormView):
     allowed_statuses = (LoadStatus.ISSUED, LoadStatus.ON_ROUTE)
     heading = "Check in returned stock"
     submit_label = "Post check-in"
-    form_note = "Count what came back. Sold quantities and empties collected come from the posted drops."
+    form_note = (
+        "Count what came back. Sold quantities and empties collected come from the posted drops. "
+        "If the salesman works on a phone without a connection, wait until their entries under "
+        "\u201cWaiting to send\u201d have been sent: a delivery sent after the check-in is refused."
+    )
 
     def make_form(self):
         items = list(
@@ -576,6 +580,18 @@ class DropFormView(LoadFormView):
     def make_form(self):
         return DropForm(self.data(), product_rows=self.product_rows(), planned=self.planned_drop is not None)
 
+    def delivered_at(self):
+        """When the delivery was made: the phone's time for an entry sent later, else the server's.
+
+        The phone's clock is not trusted to be right, so the time is kept between the moment the load
+        was accepted and now (the middleware already keeps it from the future).
+        """
+        made_at = getattr(self.request, "offline_made_at", None)
+        if made_at is None:
+            return None
+        accepted_at = self.load.accepted_at
+        return max(made_at, accepted_at) if accepted_at else made_at
+
     def perform(self, form):
         data = form.cleaned_data
         amount = data["amount_received"]
@@ -593,6 +609,7 @@ class DropFormView(LoadFormView):
             notes=data["notes"],
             user=self.request.user,
             submission_key=data["submission_key"],
+            delivered_at=self.delivered_at(),
             request=self.request,
         )
         self.drop = drop

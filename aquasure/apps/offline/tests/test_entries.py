@@ -12,7 +12,7 @@ from django.utils import timezone
 from apps.accounting.services import account_for
 from apps.accounts.roles import ACCOUNTANT, AUDITOR
 from apps.core.tests.helpers import make_user
-from apps.expenses.models import Expense, PaymentMode
+from apps.expenses.models import Expense, ExpenseStatus, PaymentMode
 from apps.expenses.tests.test_expenses import ExpenseFixtures
 from apps.offline.models import OfflineEntry
 from apps.offline.rules import ONLINE_ONLY, QUEUE, entry_mode, form_pages
@@ -115,12 +115,16 @@ class RefusedEntryTests(EntryTestCase):
         )
 
     def test_a_redirect_with_an_error_message_is_refused_not_sent(self):
-        """The approve button answers a refusal with a redirect too; only the message tells them apart."""
+        """The approve button answers a refusal with a redirect too; only the message tells them apart.
+
+        Approving is online-only, so it is allowed through here to test how its answer is sorted.
+        """
         expense = self.expense()
         approve = reverse("expenses:expense_approve", args=[expense.pk])
-        _, first = self.send(approve)
-        self.assertEqual(first["status"], "sent")
-        _, second = self.send(approve)  # already approved
+        with mock.patch("apps.offline.middleware.entry_mode", return_value=QUEUE):
+            _, first = self.send(approve)
+            self.assertEqual(first["status"], "sent")
+            _, second = self.send(approve)  # already approved
         self.assertEqual(second["status"], "refused")
         self.assertTrue(second["reasons"])
         self.assertEqual(OfflineEntry.objects.count(), 1)
@@ -133,8 +137,21 @@ class RefusedEntryTests(EntryTestCase):
         self.assertFalse(OfflineEntry.objects.exists())
 
     def test_a_record_that_is_gone_is_refused(self):
-        _, answer = self.send(reverse("expenses:expense_approve", args=[999999]))
+        with mock.patch("apps.offline.middleware.entry_mode", return_value=QUEUE):
+            _, answer = self.send(reverse("expenses:expense_approve", args=[999999]))
         self.assertEqual(answer["status"], "refused")
+        self.assertIn("does not exist", answer["reasons"][0])
+
+    def test_changes_and_actions_on_a_record_are_online_only_even_if_the_device_sends_them(self):
+        expense = self.expense()
+        for name in ("expenses:expense_approve", "expenses:expense_update"):
+            with self.subTest(name=name):
+                _, answer = self.send(reverse(name, args=[expense.pk]))
+                self.assertEqual(answer["status"], "refused")
+                self.assertIn("internet", answer["reasons"][0])
+        expense.refresh_from_db()
+        self.assertEqual(expense.status, ExpenseStatus.DRAFT)
+        self.assertFalse(OfflineEntry.objects.exists())
 
     def test_month_close_and_payroll_are_online_only_even_if_the_device_sends_them(self):
         for name in ("accounting:period_close", "payroll:payroll_pay", "payroll:period_prepare"):

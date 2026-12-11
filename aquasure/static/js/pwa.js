@@ -25,6 +25,11 @@
   const SAVED_KEY = "aquasure.pagesSavedAt.v2";
   // Saved pages are refreshed at most this often, so the sign-in does not trigger a download each time.
   const REFRESH_AFTER_MS = 6 * 60 * 60 * 1000;
+  // The pages of the loads a salesman is out with change as the office plans orders and loads move on,
+  // so they are saved again much sooner, and at once when the list of them changes.
+  const FIELD_KEY = "aquasure.fieldPagesSavedAt.v1";
+  const FIELD_LIST_KEY = "aquasure.fieldPages.v1";
+  const FIELD_REFRESH_AFTER_MS = 10 * 60 * 1000;
   const SYNC_TAG = "aquasure-outbox";
   // Asking the server "who is signed in" before a form is sent; no answer by then counts as no connection.
   const PROBE_MS = 5000;
@@ -132,6 +137,48 @@
     showStatus("Ready to work offline.", 5);
   }
 
+  function forgetSaved() {
+    window.localStorage.removeItem(SAVED_KEY);
+    window.localStorage.removeItem(FIELD_KEY);
+    window.localStorage.removeItem(FIELD_LIST_KEY);
+  }
+
+  // A salesman's delivery forms are not in the menu: one for spot deliveries and one for each pre-booked
+  // order. The server names the ones for the loads this person is on the road with.
+  async function saveFieldPages() {
+    if (!navigator.onLine || !userId) {
+      return;
+    }
+    let paths;
+    try {
+      const response = await fetch(sessionUrl + "?field=1", { credentials: "same-origin", cache: "no-store" });
+      paths = (await response.json()).field_pages || [];
+    } catch (error) {
+      return;
+    }
+    const listed = JSON.stringify(paths);
+    const changed = listed !== window.localStorage.getItem(FIELD_LIST_KEY);
+    const last = Number(window.localStorage.getItem(FIELD_KEY) || 0);
+    if (!changed && Date.now() - last < FIELD_REFRESH_AFTER_MS) {
+      return;
+    }
+    for (const href of paths) {
+      if (!navigator.onLine) {
+        return;
+      }
+      try {
+        await fetch(href, { credentials: "same-origin", headers: { "X-Offline-Warm": "1" } });
+      } catch (error) {
+        return;
+      }
+    }
+    window.localStorage.setItem(FIELD_LIST_KEY, listed);
+    window.localStorage.setItem(FIELD_KEY, String(Date.now()));
+    if (changed && paths.length) {
+      showStatus("Your load and delivery pages are saved for offline use.", 5);
+    }
+  }
+
   // ---- Dates on a saved copy ----------------------------------------------------------------
   // A form page pre-fills "today" when the server builds it. On a copy saved yesterday that date is
   // wrong, so a date that is still the day the copy was saved is moved to today on this device.
@@ -164,6 +211,23 @@
   function formTitle() {
     const heading = document.querySelector("h1");
     return ((heading && heading.textContent) || document.title).replace(/\s+/g, " ").trim();
+  }
+
+  // ---- One-time keys on a saved copy ----------------------------------------------------------
+  // Some forms carry a hidden key so that a double tap cannot save the same thing twice. A saved copy holds
+  // the key of the page it was saved from, and that page may have been sent already. A form sent with a key
+  // that was used is taken for a repeat: the server answers with the first record and the new one is lost
+  // without a word. So a saved copy is given new keys when it opens, and a form kept on the device gets a
+  // new one after it is cleared. (The server also uses the entry's own number as the key of a kept entry.)
+  // The names must be the same as ENTRY_KEY_FIELDS in apps/offline/middleware.py; a test checks it.
+  const KEY_FIELDS = ["submission_key", "completion_key"];
+
+  function newKeys(root) {
+    KEY_FIELDS.forEach(function (name) {
+      root.querySelectorAll("input[name='" + name + "']").forEach(function (input) {
+        input.value = window.crypto.randomUUID();
+      });
+    });
   }
 
   // The values typed, in the order of the form, for the "Waiting to send" list.
@@ -249,13 +313,18 @@
     }
   }
 
+  // A field named like one of the form's own properties hides that property: on a form with a field called
+  // "method" (the payment method) the form's method property is that field, and a field called "reset"
+  // replaces the reset function. So the form is only asked through its attributes and the built-in functions.
+  const formFunctions = HTMLFormElement.prototype;
+
   // Let the form go to the server the ordinary way.
   function release(form, submitter) {
     form.dataset.released = "1";
-    if (form.requestSubmit) {
-      form.requestSubmit(submitter || undefined);
+    if (formFunctions.requestSubmit) {
+      formFunctions.requestSubmit.call(form, submitter || undefined);
     } else {
-      form.submit();
+      formFunctions.submit.call(form);
     }
   }
 
@@ -282,7 +351,8 @@
       showFormNotice(form, "error", "This device could not keep the entry, so it was not saved. Everything you typed is still here.");
       return;
     }
-    form.reset();
+    formFunctions.reset.call(form);
+    newKeys(form);
     fixDates();
     delete form.dataset.busy;
     showFormNotice(
@@ -319,7 +389,7 @@
         return;
       }
     }
-    window.localStorage.removeItem(SAVED_KEY); // the service worker deletes the saved pages itself
+    forgetSaved(); // the service worker deletes the saved pages itself
     release(form, submitter);
   }
 
@@ -327,10 +397,14 @@
     "submit",
     function (event) {
       const form = event.target;
-      if (!(form instanceof HTMLFormElement) || form.method.toLowerCase() !== "post" || form.dataset.released) {
+      if (
+        !(form instanceof HTMLFormElement) ||
+        (form.getAttribute("method") || "get").toLowerCase() !== "post" ||
+        form.dataset.released
+      ) {
         return;
       }
-      const path = new URL(form.action, window.location.href).pathname;
+      const path = new URL(form.getAttribute("action") || "", window.location.href).pathname;
       if (path === logoutPath) {
         event.preventDefault();
         signOut(form, event.submitter);
@@ -436,10 +510,13 @@
 
   // ---- Start ------------------------------------------------------------------------------
   if (window.location.pathname === loginPath) {
-    window.localStorage.removeItem(SAVED_KEY); // signed out or expired: the next sign-in saves the pages again
+    forgetSaved(); // signed out or expired: the next sign-in saves the pages again
   }
 
   fixDates();
+  if (document.body.dataset.offlineCopy) {
+    newKeys(document);
+  }
   if (outbox) {
     outbox.onChange(showCount);
     showCount();
@@ -453,15 +530,19 @@
     .then(function (registration) {
       // Wait a moment so sending and saving never slow the page the user came for.
       window.setTimeout(function () {
-        trySend().then(function () {
-          return savePages(registration);
-        });
+        trySend()
+          .then(function () {
+            return savePages(registration);
+          })
+          .then(saveFieldPages);
       }, 2500);
       window.addEventListener("online", function () {
         showConnectionState();
-        trySend().then(function () {
-          return savePages(registration);
-        });
+        trySend()
+          .then(function () {
+            return savePages(registration);
+          })
+          .then(saveFieldPages);
       });
       document.addEventListener("visibilitychange", function () {
         if (document.visibilityState === "visible") {

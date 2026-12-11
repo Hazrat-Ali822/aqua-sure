@@ -116,6 +116,18 @@ class ServiceWorkerTests(TestCase):
         for name in ("offline:waiting", "offline:session", "offline:page"):
             self.assertIn(reverse(name), source)
 
+    def test_page_script_never_reads_a_form_property_that_a_field_can_hide(self):
+        """A field called "method" (the payment method) hides form.method, and the script then fails.
+
+        That made a delivery form with a payment go to the server the ordinary way when the server
+        could not be reached, instead of being kept on the device.
+        """
+        source = STATIC_JS.read_text(encoding="utf-8")
+        self.assertIsNone(
+            re.search(r"\bform\.(method|action|reset|submit|requestSubmit|target|name|id)\b(?!\s*=)", source),
+            "read the form's attribute, or call the function from HTMLFormElement.prototype",
+        )
+
 
 class OfflinePageTests(TestCase):
     def test_offline_page_opens_without_signing_in(self):

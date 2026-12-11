@@ -217,6 +217,8 @@ The ERP can be installed on a computer or a phone, and it opens the pages saved 
 
 A form that **adds** something (a new expense, a new sale, a new customer and so on) is kept on the device when the server cannot be reached. It appears under **Waiting to send** in the menu and is sent by itself when the connection is back. If the server refuses an entry, it moves to "Needs attention" with the reason. Changing an existing record, approving, paying and similar actions, closing a month and payroll still need the internet: the page keeps what you typed and asks you to press the button again when the connection is back. Signing out with unsent entries asks first. Sign out on a shared device: it deletes the pages saved on it.
 
+A salesman can record deliveries (to a customer without an order, and to a pre-booked order) with no internet. Do this once online after the load is on route: open the app, and the load and its delivery pages are saved. Accepting the load, checking in and settling cash still need the internet. Before the storekeeper checks a load in, wait until the salesman's **Waiting to send** list is empty: a delivery that arrives after the check-in is refused.
+
 This update adds one database table: run the usual update commands (they include `migrate`).
 
 ### Notes

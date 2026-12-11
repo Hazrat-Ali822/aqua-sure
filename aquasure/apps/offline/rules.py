@@ -18,6 +18,19 @@ ONLINE_ONLY_URL_NAMES = frozenset(
     }
 )
 
+# Actions on one record that are still queued, because the field work cannot wait for a connection and
+# the server re-checks everything when the entry arrives (docs/offline-design.md, phase 3):
+#   a drop is posted under a lock, only while its load is on route and the drop is still planned,
+#   only for goods still on the vehicle, and only for an open month.
+# Everything else that carries a record id (edits, approvals, accepting or checking in a load, settling
+# cash) needs the page to be current, so it stays online-only.
+FIELD_ACTION_URL_NAMES = frozenset(
+    {
+        "route_sales:drop_create",
+        "route_sales:drop_post",
+    }
+)
+
 QUEUE = "queue"
 ONLINE_ONLY = "online-only"
 
@@ -46,14 +59,16 @@ def form_pages() -> tuple[str, ...]:
 def entry_mode(path: str) -> str:
     """ "queue" when a form posting to ``path`` may be kept on the device until it can be sent.
 
-    Only forms that add something new qualify: an address with a record id in it is a change to,
-    or an action on, a record that may have changed since the page was saved. Those wait for the
-    stale-record check of step 3.
+    Forms that add something new qualify. An address with a record id in it is a change to, or an
+    action on, a record that may have changed since the page was saved, so it qualifies only when it
+    is one of the field actions above.
     """
     try:
         match = resolve(path)
     except Resolver404:
         return ONLINE_ONLY
-    if match.kwargs or match.args or match.view_name in ONLINE_ONLY_URL_NAMES:
+    if match.view_name in ONLINE_ONLY_URL_NAMES:
+        return ONLINE_ONLY
+    if (match.kwargs or match.args) and match.view_name not in FIELD_ACTION_URL_NAMES:
         return ONLINE_ONLY
     return QUEUE

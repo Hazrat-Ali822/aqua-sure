@@ -1,5 +1,5 @@
 import uuid
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from django import forms
 from django.db.models import Q
@@ -128,10 +128,29 @@ class DropForm(PaymentFieldsMixin, AccessibleErrorsMixin, forms.Form):
                 f"Empties collected: {container_type.name}", whole=True
             )
 
+    QUANTITY_PREFIXES = ("delivered_", "returned_", "undelivered_", "empties_")
+
     def clean(self):
         cleaned = super().clean()
         cleaned["amount_received"] = self.clean_payment(cleaned)
+        self.refuse_quantities_without_a_field()
         return cleaned
+
+    def refuse_quantities_without_a_field(self):
+        """A quantity for something this page does not list is an error, not something to ignore.
+
+        The list is rebuilt from the vehicle's stock (or the order's open lines) each time. A form kept
+        on a phone may name a product that an earlier delivery has since emptied; without this check that
+        quantity would be left out and the delivery would still be saved.
+        """
+        for name, value in self.data.items():
+            if name.startswith(self.QUANTITY_PREFIXES) and name not in self.fields and _is_not_zero(value):
+                self.add_error(
+                    None,
+                    "A quantity was entered for something that is no longer on this vehicle or order. "
+                    "Open the page again and enter the delivery from the start.",
+                )
+                return
 
     def header_fields(self):
         names = ["customer"] if not self.planned else []
@@ -187,6 +206,16 @@ class DropForm(PaymentFieldsMixin, AccessibleErrorsMixin, forms.Form):
             for ct in self.container_types
             if self.cleaned_data.get(f"empties_{ct.pk}")
         ]
+
+
+def _is_not_zero(value) -> bool:
+    text = str(value).strip()
+    if not text:
+        return False
+    try:
+        return Decimal(text) != 0
+    except InvalidOperation:
+        return True
 
 
 class CheckInForm(AccessibleErrorsMixin, forms.Form):

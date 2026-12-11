@@ -12,10 +12,16 @@ so the rules cannot differ between an entry made online and one made offline. Wh
   refused document action, a 400 page for a form with errors). The answer is sorted here, from the
   status code and the messages the view queued, into: sent, refused, sign_in_needed or try_again.
 - The messages the view queued are taken, so "Expense added." does not show up on the next page.
+- A form that carries a one-time key (to stop a double tap posting twice) gets the entry number as its
+  key. A saved copy of the page holds the same key every time it is opened, so two entries made from
+  one copy would otherwise look like one, and the second would be dropped without a word.
+- The time on the device is put on the request (``request.offline_made_at``) for the views that
+  record when something happened, such as a delivery.
 """
 
 import uuid
 from collections.abc import Callable
+from datetime import timedelta
 from html.parser import HTMLParser
 from urllib.parse import urlparse
 
@@ -24,10 +30,11 @@ from django.contrib.messages import get_messages
 from django.db import IntegrityError, transaction
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.urls import Resolver404, resolve, reverse
+from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from .models import OfflineEntry
-from .rules import ONLINE_ONLY_URL_NAMES
+from .rules import ONLINE_ONLY, entry_mode
 
 ENTRY_ID_HEADER = "HTTP_X_OFFLINE_ENTRY_ID"
 MADE_AT_HEADER = "HTTP_X_OFFLINE_MADE_AT"
@@ -38,6 +45,14 @@ SIGN_IN_NEEDED = "sign_in_needed"
 TRY_AGAIN = "try_again"
 
 NOT_ACCEPTED = "Some of the details were not accepted."
+
+# The hidden one-time keys that forms carry. A test lists every such field in the project, so a new
+# one cannot be added without being named here.
+ENTRY_KEY_FIELDS = ("submission_key", "completion_key")
+
+# A time on the device that is older than this is not trusted (a wrong clock, or a phone that was off
+# for weeks): the entry is dated when the server receives it, as an entry made online would be.
+MAX_DEVICE_AGE = timedelta(days=14)
 
 
 class OfflineEntryMiddleware:
@@ -59,10 +74,10 @@ class OfflineEntryMiddleware:
         if not request.user.is_authenticated:
             return answer(SIGN_IN_NEEDED)
         try:
-            view_name = resolve(request.path_info).view_name
+            resolve(request.path_info)
         except Resolver404:
             return answer(REFUSED, reasons=["This page does not exist any more."])
-        if view_name in ONLINE_ONLY_URL_NAMES:
+        if entry_mode(request.path_info) == ONLINE_ONLY:
             return answer(REFUSED, reasons=["This can only be done with an internet connection."])
 
         with transaction.atomic():
@@ -78,6 +93,8 @@ class OfflineEntryMiddleware:
                 earlier = OfflineEntry.objects.get(entry_id=entry_id, user=request.user)
                 return answer(SENT, message=earlier.message, location=earlier.location, repeat=True)
 
+            use_entry_number_as_key(request, entry_id)
+            request.offline_made_at = trusted_time(entry.made_at)
             response = self.get_response(request)
             outcome = sort_outcome(request, response)
             if outcome["status"] == SENT:
@@ -87,6 +104,29 @@ class OfflineEntryMiddleware:
             else:
                 transaction.set_rollback(True)  # nothing of this attempt stays, not even the row
         return answer(**outcome)
+
+
+def use_entry_number_as_key(request: HttpRequest, entry_id: uuid.UUID) -> None:
+    """Make the entry number the one-time key of the form, whatever key the saved page carried."""
+    post = request.POST
+    names = [name for name in ENTRY_KEY_FIELDS if name in post]
+    if not names:
+        return
+    changed = post.copy()
+    for name in names:
+        changed[name] = str(entry_id)
+    changed._mutable = False
+    request._post = changed
+
+
+def trusted_time(made_at):
+    """The device's time for an entry, kept between "a while ago" and now; None when it is not usable."""
+    if made_at is None or timezone.is_naive(made_at):
+        return None
+    now = timezone.now()
+    if made_at < now - MAX_DEVICE_AGE:
+        return None
+    return min(made_at, now)
 
 
 def device_time(text: str):
