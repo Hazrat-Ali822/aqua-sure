@@ -220,3 +220,15 @@ Review: `AQUA_SURE_UI_Review.pdf` (`source/build_ui_review.py`).
 - [x] Printable bill on a sale.
 - [ ] Follow-up: the same Print bill for customer orders and stock received, if wanted.
 - [ ] Follow-up: live price and total on the customer order form (only New sale has it).
+
+### Phase 12 — Installable and offline app (step 1 built, uncommitted)
+
+Design and limits: `docs/offline-design.md`. Owner choices (2026-12-11): the whole ERP offline, as an installable web app (not native apps).
+
+- [x] Step 1: install on desktop and phone, menu pages saved after sign-in, offline banner with the save time, "No connection" page, a form sent without a connection keeps what was typed, sign-out deletes the saved pages (`apps/offline/`, `static/js/pwa.js`).
+- [x] Checks on SQLite: 501 tests (5 PostgreSQL-only skipped), ruff, migrations. Browser check with the server stopped.
+- [ ] Owner and accountant confirm the offline rules in the design (dates, numbers, closed months, online-only actions).
+- [ ] Step 2: "Waiting to send" queue, repeat-safe sending, "Needs attention" list.
+- [ ] Step 3: background refresh, "last updated" time, edit conflicts.
+- [ ] Step 4: idle PIN lock and wipe after days offline.
+- [ ] Step 5 (optional): Windows `.exe` and Play Store package.

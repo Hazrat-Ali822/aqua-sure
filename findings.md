@@ -344,3 +344,11 @@ The role needs `CREATEDB` so the test runner can create its test database.
 ## Phone number (2026-12-10)
 
 - Phone 0349 1804120 shows in a slim Deep Ocean bar above the header on every public page ("Call us"), in the footer and on the contact page, and on printed invoices. Tapping it dials (`tel:03491804120`; spaces are dropped by `business_phone_url` in `core/context_processors.py`).
+
+## Installable and offline app (2026-12-11)
+
+- The owner asked for desktop and phone apps that work offline, send entries by themselves when the internet is back, and bring the newest data to both. Chosen: the whole ERP, as one installable web app. Native apps were not chosen. I advised starting with the field work (sales, deliveries, payments, bottle exchange); the owner kept the whole ERP, so it is built in steps (`docs/offline-design.md`).
+- Because pages are drawn on the server, offline means saved copies of pages plus (step 2) a queue of entries. New searches, filters and reports need the server; the last saved copy shows with its save time.
+- **Needs the owner and accountant** before step 2: an offline entry keeps its device date and is refused if that month is closed; document numbers are given on arrival; refused entries wait in "Needs attention"; closing a month, payroll and user and role changes stay online-only (proposed). Full list in the design.
+- **Risk to tell staff:** saved pages sit unencrypted on the device. Use a screen lock. Sign-out, or reaching the sign-in page, deletes them. iPhone clears an unused website's data after 7 days unless it is added to the Home Screen.
+- Step 1 does not save entries for later. Offline, a form keeps what was typed and asks the user to press the button again when the connection is back.
