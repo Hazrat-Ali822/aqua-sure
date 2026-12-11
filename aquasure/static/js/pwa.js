@@ -22,7 +22,7 @@
   const logoutPath = "/app/logout/";
   const outbox = window.AquaOutbox;
 
-  const SAVED_KEY = "aquasure.pagesSavedAt.v3";
+  const SAVED_KEY = "aquasure.pagesSavedAt.v4";
   // Saved pages are refreshed at most this often, so the sign-in does not trigger a download each time.
   const REFRESH_AFTER_MS = 60 * 60 * 1000;
   // Set when the device was offline or the server could not be reached. The next time the server answers, the
@@ -31,8 +31,8 @@
   const RETURN_CHECK_MS = 60 * 1000;
   // The pages of the loads a salesman is out with change as the office plans orders and loads move on,
   // so they are saved again much sooner, and at once when the list of them changes.
-  const FIELD_KEY = "aquasure.fieldPagesSavedAt.v2";
-  const FIELD_LIST_KEY = "aquasure.fieldPages.v2";
+  const FIELD_KEY = "aquasure.fieldPagesSavedAt.v3";
+  const FIELD_LIST_KEY = "aquasure.fieldPages.v3";
   const FIELD_REFRESH_AFTER_MS = 10 * 60 * 1000;
   const SYNC_TAG = "aquasure-outbox";
   // Asking the server "who is signed in" before a form is sent; no answer by then counts as no connection.
@@ -233,16 +233,57 @@
     if (!readyRegistration) {
       return false;
     }
+    if (await wipedSinceSaved()) {
+      forgetSaved(); // the worker deleted the saved pages: do not go by the time they were saved
+      showSavedState();
+    }
     const behind = isBehind();
     const menuDone = await savePages(readyRegistration, force);
     await saveFieldPages(force || behind);
     return menuDone;
   }
 
+  // The worker deletes the saved pages when the server was not reached for too long, and notes the time in its
+  // own cache (WIPED_URL there). True when that was after the pages were last saved.
+  async function wipedSinceSaved() {
+    const last = Number(window.localStorage.getItem(SAVED_KEY) || 0);
+    try {
+      for (const name of await window.caches.keys()) {
+        if (name.indexOf("aquasure-static-") === 0) {
+          const entry = await (await window.caches.open(name)).match("/app/offline/wiped-at/");
+          if (entry && Number(await entry.text()) > last) {
+            return true;
+          }
+        }
+      }
+    } catch (error) {
+      /* No access to the cache: carry on as before. */
+    }
+    return false;
+  }
+
   function forgetSaved() {
     window.localStorage.removeItem(SAVED_KEY);
     window.localStorage.removeItem(FIELD_KEY);
     window.localStorage.removeItem(FIELD_LIST_KEY);
+  }
+
+  // The device lock (static/js/lock.js) gave up on a PIN that was tried too often: the pages saved on this device
+  // go, as they do on signing out.
+  window.addEventListener("aquasure:wipe", function () {
+    forgetSaved();
+    if (navigator.serviceWorker.controller) {
+      navigator.serviceWorker.controller.postMessage({ type: "clear" });
+    }
+  });
+
+  // The worker keeps the time the server last answered; it deletes the saved pages when that is too long ago.
+  // Pages it loads itself are noticed by the worker, so this is for answers it does not see (the session
+  // question and the sending of kept entries).
+  function tellServerAnswered() {
+    if (navigator.serviceWorker.controller) {
+      navigator.serviceWorker.controller.postMessage({ type: "contact" });
+    }
   }
 
   // A salesman's delivery forms are not in the menu: one for spot deliveries and one for each pre-booked
@@ -414,6 +455,7 @@
         return "unreachable";
       }
       const info = await response.json();
+      tellServerAnswered();
       return String(info.user_id || "") === userId ? "ready" : "signed-out";
     } catch (error) {
       markBehind();
@@ -577,6 +619,9 @@
       return;
     }
     const result = navigator.onLine ? await outbox.sendAll() : { unreachable: true };
+    if (!result.unreachable) {
+      tellServerAnswered();
+    }
     if (result.sent) {
       showStatus(result.sent === 1 ? "1 entry was sent." : result.sent + " entries were sent.", 6);
     }

@@ -164,6 +164,12 @@
       <span data-saved-text></span>
       <button type="button" class="saved-refresh" data-refresh-now>Refresh now</button>
     </div>
+    {# The PIN that locks the app after a few minutes without use (static/js/lock.js fills it in). #}
+    <div class="saved-state device-lock" data-device-lock hidden>
+      <span data-device-lock-text></span>
+      <button type="button" class="saved-refresh" data-device-lock-set>Set a PIN</button>
+      <button type="button" class="saved-refresh" data-device-lock-now hidden>Lock now</button>
+    </div>
     {# On phones the account links live in the menu instead of taking two lines at the top of every page. #}
     <div class="app-menu-account" role="group" aria-label="Your account (menu)">
       <span class="app-account-name">{% include "website/_icon.html" with name="user" %}<span>{{ user.get_full_name|default:user.get_username }}</span></span>

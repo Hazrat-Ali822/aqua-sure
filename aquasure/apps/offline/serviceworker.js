@@ -7,13 +7,14 @@
  *          A form that reaches here unsent gets a clear message instead of a browser error page.
  *
  * Nothing is saved for the sign-in, sign-out and password pages. Signing out, or reaching the
- * sign-in page (the session ended), deletes every saved page from this device.
+ * sign-in page (the session ended), deletes every saved page from this device. So does opening a saved
+ * page when the server has not been reached for too long (WIPE_AFTER_DAYS).
  */
 "use strict";
 
 importScripts("/app/outbox.js"); // the queue of entries kept on the device (defines AquaOutbox)
 
-const VERSION = "v3"; // v3: edit pages carry a stamp of the record, so pages saved by v2 are saved again
+const VERSION = "v4"; // v4: every page loads the device lock script, so pages saved by v3 are saved again
 const STATIC_CACHE = "aquasure-static-" + VERSION;
 const PAGE_CACHE = "aquasure-pages-" + VERSION;
 
@@ -30,6 +31,15 @@ const NEVER_SAVE = [LOGIN_URL, LOGOUT_URL, "/app/password/", "/app/password/done
 const MAX_SAVED_PAGES = 300;
 // With a saved copy at hand, a server that has not answered in this time counts as unreachable.
 const SLOW_SERVER_MS = 6000;
+// Days without reaching the server after which the saved pages are deleted. The server puts the number in
+// (apps/offline/views.py: service_worker); 0, or no number at all, means never.
+const WIPE_AFTER_DAYS = Number("__WIPE_AFTER_DAYS__");
+// Not a real page: a place in the cache where the time the server last answered is kept.
+const CONTACT_URL = "/app/offline/last-contact/";
+// Also not a page: when the saved pages were last deleted because the server was not reached. The page script
+// reads it (static/js/pwa.js) so that it saves the pages again instead of believing it already has them.
+const WIPED_URL = "/app/offline/wiped-at/";
+const DAY_MS = 24 * 60 * 60 * 1000;
 // A page asked for in the background (to refresh the saved copy) is not waited for by anybody, so a slow server
 // gets longer: giving up at 6 seconds would leave the same page unrefreshed every time.
 const WARM_FETCH_MS = 30000;
@@ -39,6 +49,7 @@ self.addEventListener("install", (event) => {
     caches
       .open(STATIC_CACHE)
       .then((cache) => cache.add(new Request(OFFLINE_URL, { credentials: "same-origin" })))
+      .then(() => noteContact())
       .then(() => self.skipWaiting())
   );
 });
@@ -91,6 +102,8 @@ self.addEventListener("message", (event) => {
     event.waitUntil(clearPages());
   } else if (data.type === "send-outbox") {
     event.waitUntil(sendKeptEntries().catch(() => {}));
+  } else if (data.type === "contact") {
+    event.waitUntil(noteContact()); // a page just got an answer from the server
   }
 });
 
@@ -106,6 +119,7 @@ async function sendKeptEntries() {
   if (result.unreachable) {
     throw new Error("The server could not be reached"); // makes the browser try again later
   }
+  await noteContact();
 }
 
 function isOwnFile(url) {
@@ -125,7 +139,10 @@ async function page(request, url) {
     const warm = request.headers.get("X-Offline-Warm") === "1";
     response = await fetchWithin(request, warm ? WARM_FETCH_MS : saved ? SLOW_SERVER_MS : 0);
   } catch (error) {
-    return saved ? withBanner(saved) : offlineFallback();
+    return saved ? servedCopy(saved) : offlineFallback();
+  }
+  if (response.status < 500) {
+    await noteContact(); // the server answered (a 502 or 503 from its front door is not an answer)
   }
   const reachedLogin = new URL(response.url || request.url).pathname === LOGIN_URL;
   if (reachedLogin && (response.redirected || url.pathname === LOGIN_URL) && response.ok) {
@@ -134,6 +151,71 @@ async function page(request, url) {
     await savePage(cache, url, response.clone());
   }
   return response;
+}
+
+// A saved copy is shown only while the server has been reached within the limit. Past it, everything saved
+// is deleted instead and the person is told why: a device that was lost or left for weeks shows nothing.
+async function servedCopy(saved) {
+  if (await contactTooOld()) {
+    await clearPages();
+    await noteWipe();
+    return expiredPage();
+  }
+  return withBanner(saved);
+}
+
+async function noteWipe() {
+  try {
+    const cache = await caches.open(STATIC_CACHE);
+    await cache.put(WIPED_URL, new Response(String(Date.now())));
+  } catch (error) {
+    /* Storage is not available: the pages are gone all the same. */
+  }
+}
+
+let contactNotedAt = 0;
+
+// Remembers that the server answered just now (at most once a minute: it is a write to the cache).
+async function noteContact() {
+  const now = Date.now();
+  if (now - contactNotedAt < 60 * 1000) {
+    return;
+  }
+  contactNotedAt = now;
+  try {
+    const cache = await caches.open(STATIC_CACHE);
+    await cache.put(CONTACT_URL, new Response(String(now)));
+  } catch (error) {
+    /* Storage is full or not available: the page that asked must not fail because of it. */
+  }
+}
+
+async function contactTooOld() {
+  if (!(WIPE_AFTER_DAYS > 0)) {
+    return false;
+  }
+  const cache = await caches.open(STATIC_CACHE);
+  const saved = await cache.match(CONTACT_URL);
+  const last = saved ? Number(await saved.text()) : 0;
+  const now = Date.now();
+  if (!(last > 0) || last > now) {
+    // Never noted (a device from before this existed) or the clock was moved back: count from now on.
+    contactNotedAt = 0;
+    await noteContact();
+    return false;
+  }
+  return now - last > WIPE_AFTER_DAYS * DAY_MS;
+}
+
+function expiredPage() {
+  return htmlPage(
+    "Saved pages deleted",
+    "This device has not reached the server for " +
+      WIPE_AFTER_DAYS +
+      " days, so the pages saved on it were deleted. Connect to the internet and sign in again. " +
+      "Entries made on this device that were not sent are kept, and are sent after you sign in.",
+    503
+  );
 }
 
 function fetchWithin(request, milliseconds) {
@@ -208,6 +290,7 @@ async function staticFile(event, request) {
   const refresh = fetch(request).then((response) => {
     if (response.ok && response.type === "basic") {
       cache.put(request, response.clone());
+      noteContact();
     }
     return response;
   });

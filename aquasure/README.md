@@ -221,7 +221,11 @@ A salesman can record deliveries (to a customer without an order, and to a pre-b
 
 The menu shows when the saved pages were last refreshed, with a **Refresh now** button. They refresh by themselves about once an hour and as soon as the connection is back.
 
-This update adds one database table: run the usual update commands (they include `migrate`).
+Two protections for a lost or forgotten device. In the menu, **Set a PIN** (4 to 8 digits): after 5 minutes without use the app locks and asks for the PIN, and **Lock now** locks it at once. What was typed is still there after unlocking. Five wrong PINs delete the saved pages and leave only **Sign out**; sign in again with the password. The PIN lasts until the next sign-in, and it only keeps out a person who picks up the device, so staff still need a passcode on the phone or computer itself. Also, a device that has not reached the server for 7 days deletes its saved pages on its next use (it says so, and they are saved again after the next sign-in). Entries still under **Waiting to send** are kept through both.
+
+Optional settings in `.env` (the defaults are used when they are missing; 0 turns a setting off): `OFFLINE_IDLE_LOCK_MINUTES=5`, `OFFLINE_WIPE_AFTER_DAYS=7`, `OFFLINE_PIN_REQUIRED=False` (set it to True to make everybody set a PIN before using the app).
+
+Nothing new is needed on PythonAnywhere for the lock and the wipe. The usual update commands are enough; they include `migrate`, which adds the one table that the offline entries need.
 
 ### Notes
 

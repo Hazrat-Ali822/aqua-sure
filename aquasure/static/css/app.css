@@ -1759,6 +1759,86 @@ body[data-offline-copy] .sync-status {
   background: var(--danger);
 }
 
+/* The device lock (static/js/lock.js): while <html> has "is-locked" nothing but the lock panel is shown. */
+html.is-locked body > :not(.lock-screen) {
+  visibility: hidden;
+}
+
+.lock-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  overflow-y: auto;
+  background: var(--ice);
+}
+
+.lock-card {
+  width: min(100%, 380px);
+  padding: 28px 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+  color: var(--slate);
+}
+
+.lock-card h1 {
+  margin: 0 0 8px;
+  font-size: 1.5rem;
+}
+
+.lock-card p {
+  margin: 0 0 16px;
+  color: var(--slate-muted);
+}
+
+.lock-form {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.lock-field {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.lock-field input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 1.25rem;
+  letter-spacing: 0.3em;
+}
+
+.lock-error {
+  margin: 0;
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.lock-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.lock-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--aqua-700);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .saved-state {
   display: flex;
   flex-wrap: wrap;

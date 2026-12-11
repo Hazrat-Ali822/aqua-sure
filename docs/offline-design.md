@@ -39,7 +39,7 @@ This is the honest limit of the approach:
 | 2. Waiting to send | An entry made offline is kept on the device, shown in a "Waiting to send" list, and sent by itself when the internet is back (or by a "Send now" button). The server refuses a repeat of the same entry. A "Needs attention" list holds entries the server refused, with the server's reason, so the user can resend or delete. | Built for new entries only (see below) |
 | 3a. Deliveries on the road | A salesman records spot and pre-booked deliveries with no connection. They are sent by themselves and the server checks each one against the load and the stock when it arrives. The pages of the loads a salesman is out with are saved ahead of time (see below). | Built |
 | 3b. Fresh data and edits | Saved pages refresh in the background, and at once when the connection comes back. "Last updated" time and a "Refresh now" button in the menu. Edits to an existing record can be made offline; the server refuses one if the record changed meanwhile. Actions on a record (approve, cancel, pay, receive stock) stay online-only until the owner and the accountant decide. | Built for edits and refresh |
-| 4. Lock and wipe | Idle lock with a PIN on the device, and wipe of saved data when the device has not connected for a set number of days. | Planned |
+| 4. Lock and wipe | Idle lock with a PIN on the device, and wipe of saved pages when the device has not reached the server for a set number of days (7 by default). Unsent entries are kept. | Built |
 | 5. Wrappers | Windows `.exe` and Play Store package, if the owner wants them. | Optional |
 
 ## Phase 1: how it works
@@ -247,6 +247,63 @@ Limits to know about:
 - **No test runs the page script.** The refresh rules were checked in a browser (below) and a test only checks
   that the worker and the script agree on the header and that the script has the pieces.
 
+## Phase 4: lock and wipe
+
+Two protections for a device that is lost, left open or not used for a long time. Both are about the copy of the
+data kept on the device; neither changes what the server allows.
+
+**Idle lock with a PIN** (`static/js/lock.js`, a script in the page's head that runs before the page is drawn).
+
+- Any person can set a PIN (4 to 8 digits) from the menu: "Set a PIN". The app then locks itself after 5 minutes
+  without use (a tap, a key press, a mouse move or a scroll counts as use) and when the person taps "Lock now". A locked app
+  shows only a "Locked" panel; the page behind it is hidden, cannot be reached with the keyboard or a screen
+  reader, and is left as it was, so a half-typed form is still there after unlocking. A page that is opened
+  while locked, or opened again after the idle time, shows the panel and nothing else.
+- The PIN is stored on the device as a salted hash (PBKDF2, SHA-256, 150,000 rounds, a random 16-byte salt), never
+  as the digits. It never goes to the server. If the browser has no way to hash (an old browser, or a page that
+  is not served over HTTPS), no PIN is offered.
+- The time of last use, the lock and the wrong tries are kept in the browser's local storage, so every open
+  window of the app locks and unlocks together.
+- **Five wrong PINs in a row** delete the PIN and the saved pages on the device and leave only "Sign out" on the
+  panel. The person signs out and signs in again with the password, which is the only way back. Entries not yet
+  sent are kept (see below).
+- "Forgot your PIN? Sign out" does the same sign-out as the menu button, so the offline sign-out rules apply
+  (the saved pages are deleted; unsent entries are asked about first).
+- The PIN, and the lock state, are cleared when the sign-in page is reached. So after a sign-out and a sign-in the
+  person sets a PIN again.
+- Optional settings (environment variables, all with a default, 0 turns the idle lock off):
+  `OFFLINE_IDLE_LOCK_MINUTES` (default 5), `OFFLINE_PIN_REQUIRED` (default off: with it on, nobody can use the app
+  on a device until a PIN is set, and the PIN cannot be turned off).
+
+**Wipe after days without reaching the server** (`apps/offline/serviceworker.js`).
+
+- The worker notes the time it last got a real answer from the server (a page answer below 500, a refreshed
+  file, the "who is signed in" question, a send that was answered). If a saved page is asked for and that time is
+  more than `OFFLINE_WIPE_AFTER_DAYS` days ago (default 7, 0 turns it off), the saved pages are deleted and a
+  "Saved pages deleted" notice is shown instead (with the status 503, so a refresh does not take it for a fresh
+  page). The next time the device reaches the server and the person signs in, the pages are saved again.
+- The time is kept apart from the saved pages, so the wipe does not delete it. A missing time, or a time in the
+  future (the clock was moved), counts from now and wipes nothing.
+- **Entries not yet sent are not deleted** by either protection. They are the only copy of that work, and they
+  are sent once the person signs in again. (Owner decision to confirm.)
+
+Limits to know about:
+
+- **A screen lock, not encryption.** Someone who can read the browser's storage (a person with the device and
+  the browser's developer tools, or a program on it) can read the saved pages without the PIN, and can try short
+  PINs against the stored hash without the five-try limit. The PIN keeps out a person who only picks up the
+  device and uses the app. A strong device lock and a device passcode are still needed. Staff must have both.
+- **The wipe only happens when the app or its worker runs.** A device that is never opened keeps its data until
+  it is. Moving the device's clock back delays the wipe.
+- **The phone's app switcher** may show a picture of the last page that was open before the app locked.
+- **Signing out without a connection** deletes the saved pages and the PIN on that device, but the person's
+  session on the server stays valid until it ends (10 hours after sign-in) or the person signs out online.
+- **The PIN lasts until the next sign-in page.** It is not kept between sign-ins on purpose, so a PIN left behind
+  by one person is never asked of the next.
+
+Owner decisions to confirm: PIN required or optional; 5 minutes of idle time; 7 days; 5 wrong tries; unsent
+entries kept on a wipe; the PIN lasting only until the next sign-in.
+
 ## Phase 2: rules for entries made offline
 
 The device only queues the form as typed (with a client-made id). The server runs the same form and
@@ -274,8 +331,9 @@ owner and the accountant have not confirmed them yet. Phase 2 follows them as wr
 ## Risks
 
 - **Business data is stored on the device**, in the browser's storage, unencrypted. A lost phone or laptop
-  that is not locked shows saved pages. Mitigation: sign-out wipes; phase 4 adds an idle PIN and a wipe after
-  too many days offline. Staff should use a screen lock on every device that installs the app.
+  that is not locked shows saved pages. Mitigation: sign-out wipes; the app locks itself with a PIN when idle
+  and wipes the saved pages after 7 days without reaching the server (phase 4). That is a screen lock, not
+  encryption (see phase 4). Staff should use a screen lock on every device that installs the app.
 - **Offline access outlives the session.** The server session lasts 10 hours, but offline pages open without
   asking the server. Pages are deleted when the user signs out or reaches the sign-in page.
 - **Browser storage can be cleared.** iPhone Safari clears a site's data after 7 days of not using it, unless
@@ -342,3 +400,27 @@ owner and the accountant have not confirmed them yet. Phase 2 follows them as wr
   minute later and then stopped (it did not repeat every minute).
 - Not checked: iPhone, Background Sync with every tab closed, several tabs refreshing at once (the browser lock),
   PostgreSQL, a server answering 502 or 503 for real, and real PythonAnywhere.
+- Phase 4 tests (`test_device_lock.py`): the lock script is in the head, not deferred, before the page script, with
+  the user's id and the settings; the sign-in page and the signed-out fallback carry no user id; the script and the
+  style sheet agree on the hidden class; the idle time is judged from stored times and re-checked when the page
+  comes back; the PIN is stored only as a salted hash; the wipe event has the same name on both sides; the worker
+  has the number of days put in from the setting (7, 30, 0); a saved copy is shown only through the age check; the
+  contact time is kept where the wipe cannot delete it; a missing or future time wipes nothing; the notice is a
+  503; the page script learns of a wipe and saves the pages again. Four of these rules were removed in turn
+  (the note of a wipe, the age check, the page script's check, the wipe after five wrong tries) to check that
+  their tests fail without them.
+- Checked in a browser with a scratch database: a PIN set from the menu (the stored record holds only a salt and
+  a hash); "Lock now" hid the page and left the panel; a wrong PIN said how many tries were left; the right PIN
+  unlocked in place with the half-typed form text still in the field; a page opened while locked showed only the
+  panel; with the stored time of last use moved back, two open windows locked together within ten seconds and one
+  unlock opened both; going back to a page after the idle time showed the panel; five wrong PINs deleted the PIN
+  and the saved pages, left the six unsent entries in place and offered only "Sign out"; "Sign out" reached the
+  sign-in page and cleared the lock keys; with the time of last contact moved back 8 days and the server stopped,
+  a saved page was replaced by the "Saved pages deleted" notice, the page cache was gone and the six unsent
+  entries were still there; when the server was started again and the person signed in, the pages were saved
+  again (this found that the page script still believed it had them, which is why the worker now notes the time
+  of a wipe for it); the lock panel fits at 375 px wide. With `OFFLINE_PIN_REQUIRED=True` the page loaded with only
+  the "Set a PIN" panel (no way to cancel), saving a PIN showed the page, "Lock now" and the right PIN showed it
+  again with the typed text in place, and "Turn off" was not offered.
+- Not checked for phase 4: iPhone, a device where the browser cannot hash, the app switcher picture, and a real
+  device that is idle for days.

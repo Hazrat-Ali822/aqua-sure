@@ -123,6 +123,15 @@ NUM_PROXIES = env.int("NUM_PROXIES", default=0)
 
 ADMIN_URL = env("DJANGO_ADMIN_URL", default="admin/")
 
+# The installed app keeps pages on the device (docs/offline-design.md, phase 4). These are proposals the owner
+# has not confirmed; 0 turns the idle lock or the wipe off.
+# Minutes without use before the app asks for the device PIN (only on a device where a PIN was set).
+OFFLINE_IDLE_LOCK_MINUTES = max(env.int("OFFLINE_IDLE_LOCK_MINUTES", default=5), 0)
+# Days without reaching the server after which the pages saved on the device are deleted.
+OFFLINE_WIPE_AFTER_DAYS = max(env.int("OFFLINE_WIPE_AFTER_DAYS", default=7), 0)
+# True makes everyone set a PIN before using the app on a device; False leaves it to the person.
+OFFLINE_PIN_REQUIRED = env.bool("OFFLINE_PIN_REQUIRED", default=False)
+
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "Asia/Karachi"
 # One way to show dates on every screen, for example 8 Dec 2026 (apps/core/formats.py does the same).

@@ -1,4 +1,4 @@
-{% load static navigation %}<!doctype html>
+{% load static navigation offline %}<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -18,6 +18,9 @@
   <link rel="stylesheet" href="{% asset 'css/tokens.css' %}">
   <link rel="stylesheet" href="{% asset 'css/website.css' %}">
   <link rel="stylesheet" href="{% asset 'css/app.css' %}">
+  {# The device lock. Not deferred: it decides before the page is painted whether the page may be shown. #}
+  {% device_lock_settings as lock %}
+  <script src="{% asset 'js/lock.js' %}" data-user-id="{{ user.pk|default:'' }}" data-idle-minutes="{{ lock.idle_minutes }}" data-pin-required="{{ lock.pin_required }}" data-login-path="{% url 'accounts:login' %}" data-logout-path="{% url 'accounts:logout' %}"></script>
   <script src="{% asset 'js/app.js' %}" defer></script>
   {# The device's queue of entries (shared with the service worker), then the page script that uses it. #}
   <script src="{% url 'offline:outbox_script' %}" defer></script>

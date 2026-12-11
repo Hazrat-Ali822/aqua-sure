@@ -81,7 +81,11 @@ class ServiceWorkerTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "text/javascript")
         self.assertEqual(response["Cache-Control"], "no-cache")
-        self.assertEqual(response.content.decode(), self.source)
+        # The only change is the number of days after which saved pages are deleted.
+        self.assertEqual(
+            response.content.decode(),
+            self.source.replace("__WIPE_AFTER_DAYS__", str(settings.OFFLINE_WIPE_AFTER_DAYS)),
+        )
 
     def test_script_paths_match_the_real_urls(self):
         self.assertEqual(js_constant(self.source, "APP_PATH"), reverse("dashboard:home"))

@@ -6,6 +6,7 @@ the public website is never touched by it.
 
 from pathlib import Path
 
+from django.conf import settings
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.middleware.csrf import get_token
@@ -21,6 +22,9 @@ from .rules import form_pages
 SERVICE_WORKER_FILE = Path(__file__).resolve().parent / "serviceworker.js"
 # The queue of entries kept on the device. The service worker and the pages share this one file.
 OUTBOX_SCRIPT_FILE = Path(__file__).resolve().parent / "outbox.js"
+
+# Written in the worker file where the number of days goes; see service_worker().
+WIPE_DAYS_PLACEHOLDER = "__WIPE_AFTER_DAYS__"
 
 # Deep Ocean (the sidebar and the logo tile) and Ice White (the page background).
 THEME_COLOUR = "#063B5C"
@@ -67,7 +71,12 @@ def script_response(file: Path) -> HttpResponse:
 
 @require_GET
 def service_worker(request: HttpRequest) -> HttpResponse:
-    return script_response(SERVICE_WORKER_FILE)
+    """The worker, with the number of days after which saved pages are deleted put in (0 means never)."""
+    response = script_response(SERVICE_WORKER_FILE)
+    response.content = response.content.replace(
+        WIPE_DAYS_PLACEHOLDER.encode(), str(settings.OFFLINE_WIPE_AFTER_DAYS).encode()
+    )
+    return response
 
 
 @require_GET
