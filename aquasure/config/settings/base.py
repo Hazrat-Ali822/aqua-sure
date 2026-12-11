@@ -27,6 +27,7 @@ INSTALLED_APPS = [
     "apps.accounts",
     "apps.audit",
     "apps.dashboard",
+    "apps.offline",
     "apps.website",
     "apps.employees",
     "apps.catalog",

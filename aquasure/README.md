@@ -204,6 +204,19 @@ cd ~/aqua-sure/aquasure && workon aquasure && pip install -r requirements.txt &&
 
 `check_ledger` should end with "All accounts reconcile". Then click **Reload** on the Web tab.
 
+### 8. Install it as an app (optional)
+
+The ERP can be installed on a computer or a phone, and it opens the pages saved on that device when there is no internet. `docs/offline-design.md` says what works offline and what does not.
+
+1. Sign in while online and stay on Home for about 20 seconds. A line at the bottom says "Ready to work offline."
+2. Install it:
+   - **Windows (Edge or Chrome):** click the install icon at the right end of the address bar, then **Install**.
+   - **Android (Chrome):** menu, **Install app**.
+   - **iPhone (Safari):** Share, **Add to Home Screen**.
+3. To try it offline, turn the internet off and open a menu page you used before. It opens with a notice that it is the copy saved on this device.
+
+Entries are not saved for later yet. Without internet the page keeps what you typed and asks you to press the button again when the connection is back. Sign out on a shared device: it deletes the pages saved on it.
+
 ### Notes
 
 - **Expiry.** Free web apps must be renewed from time to time; the Web tab shows the expiry date.

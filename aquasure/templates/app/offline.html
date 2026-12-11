@@ -1,0 +1,18 @@
+{% extends "app/base.html" %}
+
+{% block title %}No connection{% endblock %}
+
+{% block body %}
+<main class="offline-page" id="main" tabindex="-1">
+  <div class="offline-card">
+    <h1>No connection</h1>
+    <p>This page has not been saved on this device yet, and the server cannot be reached.</p>
+    <p>Pages you opened before are still available. Open one from the menu, or try this page again when the internet is back.</p>
+    <p class="offline-actions">
+      {# An empty link reloads the page that was asked for, not this one. #}
+      <a class="btn btn-primary" href="">Try again</a>
+      <a class="btn btn-outline" href="{% url 'dashboard:home' %}">Go to Home</a>
+    </p>
+  </div>
+</main>
+{% endblock %}

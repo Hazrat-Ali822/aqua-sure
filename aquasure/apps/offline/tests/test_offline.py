@@ -1,0 +1,135 @@
+import re
+import struct
+from pathlib import Path
+
+from django.conf import settings
+from django.contrib.staticfiles import finders
+from django.test import TestCase
+from django.urls import reverse
+
+from apps.offline.views import SERVICE_WORKER_FILE
+
+STATIC_JS = Path(settings.BASE_DIR) / "static" / "js" / "pwa.js"
+
+
+def png_size(path):
+    data = Path(path).read_bytes()
+    assert data[:8] == b"\x89PNG\r\n\x1a\n"
+    return struct.unpack(">II", data[16:24])
+
+
+def js_constant(source, name):
+    """The string value of ``const NAME = "..."`` or ``const NAME = '...'`` in a script."""
+    match = re.search(r"const\s+" + name + r"\s*=\s*([\"'])(.*?)\1", source)
+    assert match, f"{name} not found"
+    return match.group(2)
+
+
+class ManifestTests(TestCase):
+    def setUp(self):
+        self.response = self.client.get(reverse("offline:manifest"))
+        self.data = self.response.json()
+
+    def test_manifest_is_public_and_has_the_manifest_type(self):
+        self.assertEqual(self.response.status_code, 200)
+        self.assertEqual(self.response["Content-Type"], "application/manifest+json")
+
+    def test_app_starts_on_home_and_stays_inside_the_erp(self):
+        self.assertEqual(self.data["start_url"], reverse("dashboard:home"))
+        self.assertEqual(self.data["scope"], "/app/")
+        self.assertTrue(self.data["start_url"].startswith(self.data["scope"]))
+        self.assertEqual(self.data["display"], "standalone")
+        self.assertEqual(self.data["name"], "AQUA SURE")
+
+    def test_theme_colour_is_the_site_blue(self):
+        self.assertEqual(self.data["theme_color"], "#063B5C")
+
+    def test_every_icon_exists_and_has_the_size_it_claims(self):
+        purposes = set()
+        for icon in self.data["icons"]:
+            with self.subTest(icon=icon["src"]):
+                relative = icon["src"].removeprefix(settings.STATIC_URL.lstrip("/").join(["/", ""]))
+                found = finders.find(relative)
+                self.assertIsNotNone(found, icon["src"])
+                width, height = (int(n) for n in icon["sizes"].split("x"))
+                self.assertEqual(png_size(found), (width, height))
+                purposes.add(icon["purpose"])
+        # Chrome needs a 192 and a 512 icon to offer "Install"; Android crops the maskable one.
+        self.assertEqual(purposes, {"any", "maskable"})
+        self.assertEqual(
+            sorted(icon["sizes"] for icon in self.data["icons"] if icon["purpose"] == "any"),
+            ["192x192", "512x512"],
+        )
+
+    def test_iphone_home_screen_icon_exists(self):
+        found = finders.find("img/apple-touch-icon.png")
+        self.assertIsNotNone(found)
+        self.assertEqual(png_size(found), (180, 180))
+
+
+class ServiceWorkerTests(TestCase):
+    def setUp(self):
+        self.source = SERVICE_WORKER_FILE.read_text(encoding="utf-8")
+
+    def test_script_is_served_from_the_erp_path_and_always_rechecked(self):
+        url = reverse("offline:service_worker")
+        self.assertEqual(url, "/app/sw.js")  # its scope is the folder it is served from
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "text/javascript")
+        self.assertEqual(response["Cache-Control"], "no-cache")
+        self.assertEqual(response.content.decode(), self.source)
+
+    def test_script_paths_match_the_real_urls(self):
+        self.assertEqual(js_constant(self.source, "APP_PATH"), reverse("dashboard:home"))
+        self.assertEqual(js_constant(self.source, "OFFLINE_URL"), reverse("offline:page"))
+        self.assertEqual(js_constant(self.source, "LOGIN_URL"), reverse("accounts:login"))
+        self.assertEqual(js_constant(self.source, "LOGOUT_URL"), reverse("accounts:logout"))
+        self.assertEqual(js_constant(self.source, "STATIC_PATH"), "/" + settings.STATIC_URL.lstrip("/"))
+
+    def test_sign_in_sign_out_and_password_pages_are_never_saved(self):
+        listed = re.search(r"const NEVER_SAVE = \[(.*?)\];", self.source, re.S).group(1)
+        never = []
+        for item in (part.strip() for part in listed.split(",")):
+            never.append(item.strip('"') if item.startswith('"') else js_constant(self.source, item))
+        for name in (
+            "accounts:login",
+            "accounts:logout",
+            "accounts:password_change",
+            "accounts:password_change_done",
+        ):
+            with self.subTest(url=name):
+                self.assertIn(reverse(name), never)
+
+    def test_page_script_uses_the_same_sign_in_and_sign_out_paths(self):
+        source = STATIC_JS.read_text(encoding="utf-8")
+        self.assertEqual(js_constant(source, "loginPath"), reverse("accounts:login"))
+        self.assertEqual(js_constant(source, "logoutPath"), reverse("accounts:logout"))
+
+
+class OfflinePageTests(TestCase):
+    def test_offline_page_opens_without_signing_in(self):
+        response = self.client.get(reverse("offline:page"))
+        self.assertContains(response, "No connection")
+        self.assertContains(response, "Try again")
+
+
+class InstallLinksTests(TestCase):
+    def test_sign_in_page_offers_the_manifest_icon_and_script(self):
+        html = self.client.get(reverse("accounts:login")).content.decode()
+        self.assertIn('<link rel="manifest" href="/app/manifest.webmanifest">', html)
+        self.assertIn('<meta name="theme-color" content="#063B5C">', html)
+        self.assertIn('<link rel="apple-touch-icon"', html)
+        self.assertIn('data-worker="/app/sw.js"', html)
+        self.assertIn('data-scope="/app/"', html)
+        self.assertIn('data-offline-page="/app/offline/"', html)
+
+    def test_app_pages_use_no_inline_script(self):
+        # The security policy allows scripts from this site only.
+        html = self.client.get(reverse("accounts:login")).content.decode()
+        self.assertNotIn("<script>", html)
+
+    def test_public_website_is_not_part_of_the_app(self):
+        html = self.client.get(reverse("website:home")).content.decode()
+        self.assertNotIn("manifest", html)
+        self.assertNotIn("pwa.js", html)

@@ -1651,3 +1651,86 @@ body.app {
   font-weight: 500;
   color: var(--slate-muted);
 }
+
+/* ---------- Offline use (static/js/pwa.js and apps/offline/serviceworker.js) ---------- */
+
+/* One line at the bottom of the screen: saving pages, ready, offline, back online. */
+.sync-status {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  z-index: 90;
+  max-width: min(92vw, 34rem);
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--ocean);
+  color: var(--white);
+  font-size: var(--text-small);
+  font-weight: 600;
+  text-align: center;
+  box-shadow: var(--shadow-lift);
+  transform: translateX(-50%);
+}
+
+.sync-status[hidden] {
+  display: none;
+}
+
+.sync-status[data-state="offline"] {
+  background: var(--slate);
+}
+
+/* Added to a page that was opened from the copy saved on this device. */
+.offline-banner {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 80;
+  padding: 12px clamp(16px, 4vw, 32px);
+  border-top: 2px solid var(--aqua);
+  background: var(--ice-200);
+  color: var(--ocean);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+body[data-offline-copy] {
+  padding-bottom: 72px;
+}
+
+body[data-offline-copy] .sync-status {
+  bottom: 88px;
+}
+
+.offline-page {
+  display: grid;
+  min-height: 100vh;
+  padding: 24px;
+  place-items: center;
+}
+
+.offline-card {
+  max-width: 32rem;
+  padding: 32px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+}
+
+.offline-card h1 {
+  margin: 0 0 12px;
+  font-size: 1.75rem;
+}
+
+.offline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.offline-notice {
+  margin-bottom: 16px;
+}

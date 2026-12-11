@@ -1,0 +1,234 @@
+/* AQUA SURE service worker. Its scope is /app/ (the ERP); the public website is not touched.
+ *
+ * Pages    network first; when the server cannot be reached, the copy saved on this device.
+ * Files    saved copy first, refreshed in the background (the /static/ styles, scripts and images).
+ * Entries  not queued yet (phase 2 in docs/offline-design.md): a form sent without a connection
+ *          is refused with a clear message instead of a browser error page.
+ *
+ * Nothing is saved for the sign-in, sign-out and password pages. Signing out, or reaching the
+ * sign-in page (the session ended), deletes every saved page from this device.
+ */
+"use strict";
+
+const VERSION = "v1";
+const STATIC_CACHE = "aquasure-static-" + VERSION;
+const PAGE_CACHE = "aquasure-pages-" + VERSION;
+
+const APP_PATH = "/app/";
+const STATIC_PATH = "/static/";
+const OFFLINE_URL = "/app/offline/";
+const LOGIN_URL = "/app/login/";
+const LOGOUT_URL = "/app/logout/";
+const NEVER_SAVE = [LOGIN_URL, LOGOUT_URL, "/app/password/", "/app/password/done/", OFFLINE_URL];
+
+const MAX_SAVED_PAGES = 300;
+// With a saved copy at hand, a server that has not answered in this time counts as unreachable.
+const SLOW_SERVER_MS = 6000;
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches
+      .open(STATIC_CACHE)
+      .then((cache) => cache.add(new Request(OFFLINE_URL, { credentials: "same-origin" })))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      for (const name of await caches.keys()) {
+        if (name.startsWith("aquasure-") && name !== STATIC_CACHE && name !== PAGE_CACHE) {
+          await caches.delete(name);
+        }
+      }
+      await self.clients.claim();
+    })()
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  const url = new URL(request.url);
+  // Fonts and other outside files stay with the browser; the page's own security policy governs them.
+  if (url.origin !== self.location.origin) {
+    return;
+  }
+  if (request.method === "POST") {
+    if (url.pathname.startsWith(APP_PATH)) {
+      event.respondWith(handlePost(request, url));
+    }
+    return;
+  }
+  if (request.method !== "GET") {
+    return;
+  }
+  if (url.pathname.startsWith(STATIC_PATH)) {
+    event.respondWith(staticFile(event, request));
+  } else if (url.pathname.startsWith(APP_PATH) && wantsPage(request)) {
+    event.respondWith(page(request, url));
+  }
+});
+
+self.addEventListener("message", (event) => {
+  const data = event.data || {};
+  if (data.type === "precache") {
+    event.waitUntil(precache(data.urls || []));
+  } else if (data.type === "clear") {
+    event.waitUntil(clearPages());
+  }
+});
+
+// A page the browser is opening, or one the app asks for in advance (the "X-Offline-Warm" header).
+function wantsPage(request) {
+  return request.mode === "navigate" || request.headers.get("X-Offline-Warm") === "1";
+}
+
+async function page(request, url) {
+  const cache = await caches.open(PAGE_CACHE);
+  const saved = await cache.match(url.href);
+  let response;
+  try {
+    response = await fetchWithin(request, saved ? SLOW_SERVER_MS : 0);
+  } catch (error) {
+    return saved ? withBanner(saved) : offlineFallback();
+  }
+  const reachedLogin = new URL(response.url || request.url).pathname === LOGIN_URL;
+  if (reachedLogin && (response.redirected || url.pathname === LOGIN_URL) && response.ok) {
+    await clearPages(); // the session ended or the user is signing in: nothing saved stays behind
+  } else if (canSave(response, url)) {
+    await savePage(cache, url, response.clone());
+  }
+  return response;
+}
+
+function fetchWithin(request, milliseconds) {
+  if (!milliseconds) {
+    return fetch(request);
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), milliseconds);
+  return fetch(request, { signal: controller.signal }).finally(() => clearTimeout(timer));
+}
+
+function canSave(response, url) {
+  const type = response.headers.get("Content-Type") || "";
+  return (
+    response.status === 200 &&
+    response.type === "basic" &&
+    !response.redirected &&
+    type.includes("text/html") &&
+    !NEVER_SAVE.includes(url.pathname)
+  );
+}
+
+async function savePage(cache, url, response) {
+  const html = await response.text();
+  // A page showing a message ("Saved", or a form with errors) is left out: the old copy stays.
+  // A fixed note on a form (role="note") is part of the page and does not count.
+  if (/class="alert alert-[a-z]+" role="(alert|status)"/.test(html)) {
+    return;
+  }
+  await cache.put(
+    url.href,
+    new Response(html, {
+      status: 200,
+      headers: { "Content-Type": "text/html; charset=utf-8", "X-Saved-At": new Date().toISOString() },
+    })
+  );
+  const keys = await cache.keys();
+  for (let i = 0; i < keys.length - MAX_SAVED_PAGES; i++) {
+    await cache.delete(keys[i]);
+  }
+}
+
+async function withBanner(saved) {
+  const html = await saved.text();
+  const savedAt = saved.headers.get("X-Saved-At");
+  const when = savedAt
+    ? new Date(savedAt).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+    : "earlier";
+  const banner =
+    '<div class="offline-banner" role="status">The server cannot be reached. This is the copy saved on this device (' +
+    when +
+    "). It may be out of date.</div>";
+  return new Response(html.replace(/<body([^>]*)>/i, "<body$1 data-offline-copy>" + banner), {
+    status: 200,
+    headers: { "Content-Type": "text/html; charset=utf-8" },
+  });
+}
+
+async function offlineFallback() {
+  const cache = await caches.open(STATIC_CACHE);
+  const saved = await cache.match(OFFLINE_URL);
+  return saved || new Response("No connection.", { status: 503, headers: { "Content-Type": "text/plain" } });
+}
+
+async function staticFile(event, request) {
+  const cache = await caches.open(STATIC_CACHE);
+  const saved = await cache.match(request);
+  const refresh = fetch(request).then((response) => {
+    if (response.ok && response.type === "basic") {
+      cache.put(request, response.clone());
+    }
+    return response;
+  });
+  if (saved) {
+    event.waitUntil(refresh.catch(() => {}));
+    return saved;
+  }
+  return refresh;
+}
+
+async function precache(urls) {
+  const cache = await caches.open(STATIC_CACHE);
+  await Promise.allSettled(
+    urls
+      .map((href) => new URL(href, self.location.origin))
+      .filter((url) => url.origin === self.location.origin && url.pathname.startsWith(STATIC_PATH))
+      .map((url) => cache.add(url.href))
+  );
+}
+
+function clearPages() {
+  return caches.delete(PAGE_CACHE);
+}
+
+async function handlePost(request, url) {
+  if (url.pathname === LOGOUT_URL) {
+    await clearPages(); // signing out removes what this device saved, even if the server is out of reach
+    try {
+      return await fetch(request);
+    } catch (error) {
+      return htmlPage(
+        "Signed out on this device",
+        "The pages saved on this device were deleted. There is no connection, so the server could not be told: " +
+          "sign out again when the internet is back.",
+        200
+      );
+    }
+  }
+  try {
+    return await fetch(request);
+  } catch (error) {
+    return htmlPage(
+      "Not sent",
+      "There is no connection, so this entry was not sent. Go back with the Back button, keep the page open and " +
+        "send it again when the internet is back.",
+      503
+    );
+  }
+}
+
+function htmlPage(title, message, status) {
+  const html =
+    '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1"><title>' +
+    title +
+    "</title></head><body><main><h1>" +
+    title +
+    "</h1><p>" +
+    message +
+    "</p></main></body></html>";
+  return new Response(html, { status: status, headers: { "Content-Type": "text/html; charset=utf-8" } });
+}
