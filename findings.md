@@ -58,7 +58,7 @@ These are written generically on the site and must not be published as claims un
 - The purification steps listed on the Process page. They are a generic description, not certified claims.
 - Any certification or licence (for example PSQCA or a lab-testing partner). None is claimed on the site yet.
 - Service areas, delivery days and minimum orders.
-- Contact phone, WhatsApp, email and address. These come from `.env` (`BUSINESS_PHONE`, `BUSINESS_EMAIL`, `BUSINESS_ADDRESS`, `BUSINESS_WHATSAPP`) and are hidden when empty.
+- Contact phone, WhatsApp, email and address. These come from `.env` (`BUSINESS_PHONE`, `BUSINESS_EMAIL`, `BUSINESS_ADDRESS`, `BUSINESS_WHATSAPP`) and are hidden when empty. The phone number is the exception: it falls back to the owner's number, 0349 1804120 (2026-12-10), so it shows on every server without an `.env` edit. WhatsApp is still empty because the owner did not say that number is on WhatsApp.
 
 ## Sprint 2 decisions (master data)
 
@@ -340,3 +340,7 @@ The role needs `CREATEDB` so the test runner can create its test database.
 - The logo is now the drop from the Aqua Sure bottle label: the drop on a Deep Ocean tile (`#063B5C`) with a Crystal Cyan drop, and the name written "Aqua Sure" as on the label. It was two waves and "AQUA SURE". It was redrawn as SVG from a photo of the bottle (`templates/website/_logo_mark.html`, `static/img/favicon.svg`), so the drop shape is close, not exact. The owner asked for the site's own colours, not the label's purple (first built in purple, changed the same day). An original logo file (SVG or a large PNG) would replace it exactly.
 - The logo shows in the website header and footer, the sign-in and locked-out pages, the app sidebar, printed invoices and the browser tab icon.
 - The real label is purple, but the logo uses the site colours on the owner's instruction. The product drawing on the home page (its bottles have a navy label) was not touched.
+
+## Phone number (2026-12-10)
+
+- Phone 0349 1804120 shows in a slim Deep Ocean bar above the header on every public page ("Call us"), in the footer and on the contact page, and on printed invoices. Tapping it dials (`tel:03491804120`; spaces are dropped by `business_phone_url` in `core/context_processors.py`).

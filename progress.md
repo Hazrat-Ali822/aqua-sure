@@ -476,3 +476,8 @@ Every control account still reconciled. Measured on SQLite with the test client:
 
 - New logo (Crystal Cyan drop on a Deep Ocean tile, "Aqua Sure" in title case; first drawn in the label's purple, changed to the site colours on the owner's request) in the header, footer, sign-in and locked-out pages, app sidebar, printed invoices and the favicon. Redrawn as SVG from the owner's photo of the bottle.
 - Test: `website/tests/test_website.py` checks the drop and the name "Aqua Sure" in the header and footer, and that the label's purple is not used. Checked in the browser at desktop width (home page header and footer, sign-in page); the sidebar and invoice use the same `brand-mark`, so they were not opened separately.
+
+## 2026-12-10 — Phone number on the website
+
+- Phone 0349 1804120 is the default `BUSINESS["phone"]` (a blank `BUSINESS_PHONE` in `.env` also falls back to it, so the test site needs no `.env` edit). It shows in a new "Call us" bar above the header, the footer, the contact page and printed invoices, and dials when tapped.
+- Tests: `website/tests/test_website.py` (the number is on every public page; the old "hidden when not configured" and "configured" tests now set `BUSINESS` explicitly) and `core/tests/test_core.py` (`business_phone_url`). Checked in the browser at desktop and 375 px width: no sideways scroll. Full suite 487 tests OK (5 PostgreSQL-only skipped); ruff clean.
