@@ -35,8 +35,12 @@
   const FIELD_LIST_KEY = "aquasure.fieldPages.v3";
   const FIELD_REFRESH_AFTER_MS = 10 * 60 * 1000;
   const SYNC_TAG = "aquasure-outbox";
-  // Asking the server "who is signed in" before a form is sent; no answer by then counts as no connection.
-  const PROBE_MS = 5000;
+  // Asking the server "who is signed in" before a form is sent. A busy server on a small hosting plan can take
+  // several seconds, and that is not a server that is away: after SLOW_MS the person is told it is being waited
+  // for, and only after PROBE_MS with no answer does the entry count as having no connection. With no connection
+  // at all the question fails at once, so this wait is only ever spent on a slow line or a slow server.
+  const SLOW_MS = 5000;
+  const PROBE_MS = 20000;
   const FIRST_RETRY_MS = 15 * 1000;
   const LAST_RETRY_MS = 5 * 60 * 1000;
 
@@ -438,8 +442,9 @@
     notice.scrollIntoView({ block: "center" });
   }
 
-  // Is the server there, and is the person who opened this page still signed in?
-  async function serverState() {
+  // Is the server there, and is the person who opened this page still signed in? ``onSlow`` is called once when
+  // the answer takes longer than SLOW_MS.
+  async function serverState(onSlow) {
     if (!navigator.onLine) {
       markBehind();
       return "unreachable";
@@ -448,6 +453,7 @@
     const timer = window.setTimeout(function () {
       controller.abort();
     }, PROBE_MS);
+    const slowTimer = onSlow ? window.setTimeout(onSlow, SLOW_MS) : 0;
     try {
       const response = await fetch(sessionUrl, { credentials: "same-origin", cache: "no-store", signal: controller.signal });
       if (!response.ok) {
@@ -462,6 +468,7 @@
       return "unreachable";
     } finally {
       window.clearTimeout(timer);
+      window.clearTimeout(slowTimer);
     }
   }
 
@@ -485,7 +492,9 @@
       return;
     }
     form.dataset.busy = "1";
-    const state = await serverState();
+    const state = await serverState(function () {
+      showFormNotice(form, "info", "The server is slow to answer. Waiting a little longer…");
+    });
     if (state === "ready") {
       release(form, submitter);
       return;

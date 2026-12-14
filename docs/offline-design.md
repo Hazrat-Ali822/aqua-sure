@@ -79,7 +79,10 @@ On the device (`apps/offline/outbox.js`, `static/js/pwa.js`, `static/js/waiting.
 - The queue is IndexedDB, shared by the pages and the service worker. An entry holds the form's fields
   (without its form token), who made it, when, and a short summary for the list. Only the person who made an
   entry can send it: the signed-in user is asked of the server first, and other people's entries are left.
-- On submit of a "queue" form, the page asks the server who is signed in (5 second limit). If the server
+- On submit of a "queue" form, the page asks the server who is signed in. With no connection at all the question
+  fails at once. A slow server is waited for: after 5 seconds the form says "The server is slow to answer", and
+  the question is given up after 20 seconds (`SLOW_MS`, `PROBE_MS` in `pwa.js`; a busy server on the free
+  PythonAnywhere plan can take more than 5 seconds, and was once mistaken for no connection). If the server
   answers and it is the same person, the form is sent the ordinary way. Otherwise (no server, no internet,
   or the sign-in ended) the entry is kept, the form is cleared, and a message says it was saved on the device.
 - Sending: oldest first, one at a time, each with its own entry id in a header. A fresh form token is taken
