@@ -1,0 +1,50 @@
+{% extends "app/base.html" %}
+
+{% block title %}{{ doc_title }} {{ doc_number }}{% endblock %}
+
+{% block body %}
+<div class="print-tools">
+  <a class="btn btn-outline btn-sm" href="{{ back_url }}">&larr; {{ back_label }}</a>
+  {# app.js opens the browser's print window; choose "Save as PDF" there to keep a file or send it by WhatsApp or email. #}
+  <button class="btn btn-primary btn-sm" type="button" data-print>{% include "website/_icon.html" with name="printer" %}Print or save as PDF</button>
+</div>
+
+<main class="bill" id="main">
+  {% include "documents/_print_head.html" %}
+
+  <section class="bill-meta" aria-label="{{ doc_title }} details">
+    <div>
+      <h1>{{ doc_title }}</h1>
+      <p class="bill-number">{{ doc_number }}</p>
+    </div>
+    <dl>
+      {% for label, value in details %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+    </dl>
+  </section>
+
+  {% if table.rows %}
+  <table class="bill-items">
+    <thead>
+      <tr>{% for header in table.headers %}<th scope="col"{% if forloop.counter0 >= table.numeric_from %} class="num"{% endif %}>{{ header }}</th>{% endfor %}</tr>
+    </thead>
+    <tbody>
+      {% for row in table.rows %}
+      <tr>{% for cell in row %}<td{% if forloop.counter0 >= table.numeric_from %} class="num"{% endif %}>{{ cell }}</td>{% endfor %}</tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  <dl class="bill-totals">
+    {% for label, value, strong in totals %}<div{% if strong %} class="bill-due"{% endif %}><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+  </dl>
+
+  {% if notes %}<p class="bill-notes">{{ notes }}</p>{% endif %}
+
+  <footer class="bill-foot">
+    {% if closing %}<p>{{ closing }}</p>{% endif %}
+    {% if signed_off %}<p>{{ signed_off }}</p>{% endif %}
+    <p class="bill-printed">Printed {{ printed_on }}</p>
+  </footer>
+</main>
+{% endblock %}

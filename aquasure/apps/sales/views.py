@@ -19,6 +19,7 @@ from apps.core.crud import (
 )
 from apps.core.documents import Action, DocumentActionView, DocumentDetailView, Section, link
 from apps.core.formats import show_date, show_datetime
+from apps.core.printing import PrintDocumentView, PrintTable
 from apps.customers.models import Customer
 from apps.payments.services import PaymentInput
 
@@ -676,12 +677,65 @@ class ReturnDetailView(DocumentDetailView):
         ]
 
     def document_actions(self):
+        actions = []
         if self.object.unapplied_amount > 0 and self.request.user.has_perm("payments.add_customerpayment"):
-            return [
+            actions.append(
                 Action(
                     "Apply credit to invoices",
                     reverse("payments:return_credit_apply", args=[self.object.pk]),
                     method="get",
                 )
-            ]
-        return []
+            )
+        actions.append(
+            Action(
+                "Print credit note",
+                reverse("sales:return_print", args=[self.object.pk]),
+                method="get",
+                style="outline",
+            )
+        )
+        return actions
+
+
+class ReturnPrintView(PrintDocumentView):
+    """The credit note a customer gets for goods handed back."""
+
+    model = SalesReturn
+    detail_url_name = "sales:return_detail"
+    back_label = "Back to the return"
+    heading = "Credit note"
+
+    def get_queryset(self):
+        return super().get_queryset().select_related("customer", "invoice")
+
+    def number(self):
+        return self.object.return_number
+
+    def details(self):
+        sales_return = self.object
+        return [
+            ("Customer", sales_return.customer.name),
+            ("Phone", sales_return.customer.phone),
+            ("For sale", sales_return.invoice.invoice_number),
+            ("Return date", show_date(sales_return.return_date)),
+            ("Reason", sales_return.reason),
+        ]
+
+    def table(self):
+        rows = [
+            [item.invoice_item.description, quantity(item.quantity), f"{item.credit_amount:,.2f}"]
+            for item in self.object.items.select_related("invoice_item")
+        ]
+        return PrintTable(["Item", "Quantity", "Credit (PKR)"], rows)
+
+    def totals(self):
+        sales_return = self.object
+        lines = [("Credit", sales_return.credit_amount, True)]
+        if sales_return.allocated_amount > 0:
+            lines.append(("Used for your bills", sales_return.allocated_amount, False))
+        if sales_return.unapplied_amount > 0:
+            lines.append(("Credit left on your account", sales_return.unapplied_amount, False))
+        return lines
+
+    def closing(self):
+        return "This credit has been added to your account with AQUA SURE."

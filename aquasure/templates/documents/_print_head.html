@@ -1,0 +1,17 @@
+{# The top of every printed page: the business name and its contact details. Shared by the bill and the other printed documents. #}
+  <header class="bill-head">
+    <div class="bill-brand">
+      {% include "website/_logo_mark.html" %}
+      <div>
+        <p class="bill-name">Aqua Sure</p>
+        <p class="bill-tagline">Pure Water. Pure Confidence.</p>
+      </div>
+    </div>
+    <div class="bill-contact">
+      {% if business.address %}<p>{{ business.address }}</p>{% endif %}
+      {% if business.phone %}<p>Phone: {{ business.phone }}</p>{% endif %}
+      {% if business.email %}<p>{{ business.email }}</p>{% endif %}
+    </div>
+  </header>
+
+  <div class="bill-wave" aria-hidden="true"></div>

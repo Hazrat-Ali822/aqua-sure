@@ -18,6 +18,7 @@ from apps.core.crud import (
 )
 from apps.core.documents import Action, DocumentActionView, DocumentDetailView, Section
 from apps.core.formats import show_date
+from apps.core.printing import PrintDocumentView, PrintTable, person_name, price_text
 
 from .forms import PurchaseItemFormSet, PurchaseOrderForm, ReceiptForm
 from .models import RECEIVABLE_STATUSES, PurchaseOrder, PurchaseReceipt, PurchaseStatus
@@ -30,6 +31,9 @@ from .services import (
     outstanding_items,
     receive_goods,
 )
+
+# Orders that may go to the supplier: a draft can still change and a cancelled order is void.
+SENDABLE_STATUSES = (PurchaseStatus.APPROVED, PurchaseStatus.PARTIALLY_RECEIVED, PurchaseStatus.RECEIVED)
 
 STATUS_TONES = {
     PurchaseStatus.DRAFT: "muted",
@@ -209,6 +213,15 @@ class PurchaseDetailView(DocumentDetailView):
             )
         if po.is_editable and user.has_perm("purchases.approve_purchaseorder"):
             actions.append(Action("Approve", reverse("purchases:purchase_approve", args=[po.pk])))
+        if po.status in SENDABLE_STATUSES:
+            actions.append(
+                Action(
+                    "Print order",
+                    reverse("purchases:purchase_print", args=[po.pk]),
+                    method="get",
+                    style="outline",
+                )
+            )
         if po.status in RECEIVABLE_STATUSES and user.has_perm("purchases.add_purchasereceipt"):
             actions.append(
                 Action("Receive stock", reverse("purchases:receipt_create", args=[po.pk]), method="get")
@@ -228,6 +241,92 @@ class PurchaseDetailView(DocumentDetailView):
                 )
             )
         return actions
+
+
+class PurchasePrintView(PrintDocumentView):
+    """The order as the supplier should see it: what to bring, how many, at what price, and where."""
+
+    model = PurchaseOrder
+    detail_url_name = "purchases:purchase_detail"
+    back_label = "Back to the order"
+    heading = "Order to supplier"
+
+    def get_queryset(self):
+        return (
+            super()
+            .get_queryset()
+            .filter(status__in=SENDABLE_STATUSES)
+            .select_related("supplier", "warehouse", "approved_by")
+        )
+
+    def number(self):
+        return self.object.purchase_number
+
+    def details(self):
+        po, supplier = self.object, self.object.supplier
+        terms = supplier.payment_terms_days
+        return [
+            ("Supplier", supplier.name),
+            ("Contact", supplier.contact_person),
+            ("Phone", supplier.phone),
+            ("Address", supplier.address),
+            ("Deliver to", ", ".join(part for part in (po.warehouse.name, po.warehouse.address) if part)),
+            ("Order date", show_date(po.order_date)),
+            ("Needed by", show_date(po.expected_date) if po.expected_date else ""),
+            ("Payment terms", f"{terms} days" if terms else ""),
+        ]
+
+    def table(self):
+        items = list(self.object.items.select_related("raw_material__unit"))
+        with_discount = any(item.discount for item in items)
+        with_tax = any(item.tax for item in items)
+        headers = ["Item", "Quantity", "Price each (PKR)"]
+        if with_discount:
+            headers.append("Discount (PKR)")
+        if with_tax:
+            headers.append("Tax (PKR)")
+        headers.append("Amount (PKR)")
+        rows = []
+        for item in items:
+            row = [
+                str(item.raw_material),
+                f"{quantity(item.ordered_qty)} {item.raw_material.unit.symbol}",
+                price_text(item.unit_price),
+            ]
+            if with_discount:
+                row.append(f"{item.discount:,.2f}")
+            if with_tax:
+                row.append(f"{item.tax:,.2f}")
+            row.append(f"{item.line_total:,.2f}")
+            rows.append(row)
+        return PrintTable(headers, rows)
+
+    def totals(self):
+        po = self.object
+        lines = []
+        if po.discount_total or po.tax_total:
+            lines.append(("Items", po.subtotal, False))
+            if po.discount_total:
+                lines.append(("Discount", po.discount_total, False))
+            if po.tax_total:
+                lines.append(("Tax", po.tax_total, False))
+        lines.append(("Total", po.total, True))
+        return lines
+
+    def notes(self):
+        return self.object.notes
+
+    def closing(self):
+        return (
+            f"Please deliver the items above to {self.object.warehouse.name} and send your bill with them. "
+            f"Write {self.object.purchase_number} on your bill and delivery note."
+        )
+
+    def signed_off(self):
+        po = self.object
+        if not po.approved_by:
+            return ""
+        return f"Approved by {person_name(po.approved_by)} on {show_date(po.approved_at)}."
 
 
 class ApprovePurchaseView(DocumentActionView):

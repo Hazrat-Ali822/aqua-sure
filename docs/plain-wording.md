@@ -191,5 +191,9 @@ Rules for every screen:
 | Expense and salary payment forms | Record payment (button) | Save payment |
 | Page descriptions | Posted receipts, bills of materials, weighted-average cost, stock ledger, drops, settlement, append-only | Plain sentences; see each list page |
 | A sale page | (none) | Print bill: a clean bill to print or save as PDF |
+| An approved order to supplier | (none) | Print order: a clean order for the supplier to print or save as PDF |
+| A money received page | (none) | Print receipt |
+| A return page | (none) | Print credit note |
+| A payment to supplier page | (none) | Print payment slip |
 
 Accountant screens under "For accountant" keep their accounting words.

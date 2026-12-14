@@ -10,22 +10,7 @@
 </div>
 
 <main class="bill" id="main">
-  <header class="bill-head">
-    <div class="bill-brand">
-      {% include "website/_logo_mark.html" %}
-      <div>
-        <p class="bill-name">Aqua Sure</p>
-        <p class="bill-tagline">Pure Water. Pure Confidence.</p>
-      </div>
-    </div>
-    <div class="bill-contact">
-      {% if business.address %}<p>{{ business.address }}</p>{% endif %}
-      {% if business.phone %}<p>Phone: {{ business.phone }}</p>{% endif %}
-      {% if business.email %}<p>{{ business.email }}</p>{% endif %}
-    </div>
-  </header>
-
-  <div class="bill-wave" aria-hidden="true"></div>
+  {% include "documents/_print_head.html" %}
 
   <section class="bill-meta" aria-label="Sale details">
     <div>

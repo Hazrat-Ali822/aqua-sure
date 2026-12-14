@@ -18,4 +18,5 @@ urlpatterns = [
     path("invoices/<int:pk>/return/", views.ReturnCreateView.as_view(), name="return_create"),
     path("returns/", views.ReturnListView.as_view(), name="return_list"),
     path("returns/<int:pk>/", views.ReturnDetailView.as_view(), name="return_detail"),
+    path("returns/<int:pk>/print/", views.ReturnPrintView.as_view(), name="return_print"),
 ]

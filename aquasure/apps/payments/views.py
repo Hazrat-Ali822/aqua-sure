@@ -16,6 +16,7 @@ from apps.containers.models import CustomerContainerBalance
 from apps.core.crud import Column, ListFilter, RecordListView, back_link_context, money
 from apps.core.documents import Action, DocumentDetailView, Section, link
 from apps.core.formats import show_date, show_datetime
+from apps.core.printing import PrintDocumentView, PrintTable, person_name
 from apps.customers.models import Customer
 from apps.sales.models import SalesInvoice, SalesReturn
 
@@ -217,15 +218,70 @@ class PaymentDetailView(DocumentDetailView):
         ]
 
     def document_actions(self):
+        actions = []
         if self.object.unapplied_amount > 0 and self.request.user.has_perm("payments.add_customerpayment"):
-            return [
+            actions.append(
                 Action(
                     "Apply to invoices",
                     reverse("payments:payment_apply", args=[self.object.pk]),
                     method="get",
                 )
-            ]
-        return []
+            )
+        actions.append(
+            Action(
+                "Print receipt",
+                reverse("payments:payment_print", args=[self.object.pk]),
+                method="get",
+                style="outline",
+            )
+        )
+        return actions
+
+
+class PaymentPrintView(PrintDocumentView):
+    """The receipt a customer keeps for money handed over."""
+
+    model = CustomerPayment
+    detail_url_name = "payments:payment_detail"
+    back_label = "Back to the receipt"
+    heading = "Receipt"
+
+    def get_queryset(self):
+        return super().get_queryset().select_related("customer", "collected_by", "received_by")
+
+    def number(self):
+        return self.object.payment_number
+
+    def details(self):
+        payment = self.object
+        return [
+            ("Received from", payment.customer.name),
+            ("Phone", payment.customer.phone),
+            ("Date", date_text(payment.payment_date)),
+            ("Paid by", payment.get_method_display()),
+            ("Reference", payment.reference),
+            ("Received by", person_name(payment.collected_by or payment.received_by)),
+        ]
+
+    def table(self):
+        rows = [
+            [allocation.invoice.invoice_number, f"{allocation.amount:,.2f}"]
+            for allocation in self.object.allocations.select_related("invoice")
+        ]
+        return PrintTable(["Paid towards sale", "Amount (PKR)"], rows)
+
+    def totals(self):
+        payment = self.object
+        lines = [("Amount received", payment.amount, True)]
+        if payment.unapplied_amount > 0:
+            lines.append(("Kept as credit on your account", payment.unapplied_amount, False))
+        return lines
+
+    def notes(self):
+        return self.object.notes
+
+    def closing(self):
+        return "Thank you for your payment."
 
 
 class ApplyCreditView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
@@ -559,6 +615,56 @@ class SupplierPaymentDetailView(DocumentDetailView):
             ("Recorded by", f"{payment.paid_by} on {when(payment.posted_at)}"),
             ("Notes", payment.notes),
         ]
+
+    def document_actions(self):
+        return [
+            Action(
+                "Print payment slip",
+                reverse("payments:supplier_payment_print", args=[self.object.pk]),
+                method="get",
+                style="outline",
+            )
+        ]
+
+
+class SupplierPaymentPrintView(PrintDocumentView):
+    """The slip a supplier gets to show what was paid and what is still owed to them."""
+
+    model = SupplierPayment
+    detail_url_name = "payments:supplier_payment_detail"
+    back_label = "Back to the payment"
+    heading = "Payment to supplier"
+
+    def get_queryset(self):
+        return super().get_queryset().select_related("supplier", "paid_from", "paid_by")
+
+    def number(self):
+        return self.object.payment_number
+
+    def details(self):
+        payment = self.object
+        return [
+            ("Paid to", payment.supplier.name),
+            ("Phone", payment.supplier.phone),
+            ("Payment date", date_text(payment.payment_date)),
+            ("Paid from", payment.paid_from.name),
+            ("Reference", payment.reference),
+            ("Paid by", person_name(payment.paid_by)),
+        ]
+
+    def totals(self):
+        payment = self.object
+        lines = [("Amount paid", payment.amount, True)]
+        owed = balance("accounts_payable", party=payment.supplier)
+        if owed > 0:
+            lines.append(("Still to pay you today", owed, False))
+        return lines
+
+    def notes(self):
+        return self.object.notes
+
+    def closing(self):
+        return "This confirms the payment above made by AQUA SURE."
 
 
 class SupplierBalanceListView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
