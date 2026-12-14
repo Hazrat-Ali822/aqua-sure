@@ -12,7 +12,7 @@ from apps.core.crud import Column, ListFilter, RecordListView, money, quantity
 from apps.core.documents import Action, DocumentActionView, DocumentDetailView, Section
 from apps.core.formats import show_date, show_datetime
 
-from .models import MovementType, StockBalance, StockMovement, Warehouse
+from .models import MovementType, StockBalance, StockMovement, Warehouse, WarehouseType
 from .services import REVERSIBLE_TYPES, StockError, StockLine, post_adjustment, reverse_movement
 from .stock_forms import DIRECTION_IN, AdjustmentForm, AdjustmentLineFormSet, item_choices
 
@@ -49,14 +49,18 @@ def minimum_for(balance: StockBalance):
 
 
 def stock_status(balance: StockBalance) -> str:
+    """The minimum level is for the main godowns, as on Home. Damaged and vehicle stock has none to keep."""
+    if balance.warehouse.warehouse_type != WarehouseType.MAIN:
+        return ""
     minimum = minimum_for(balance)
     if minimum and balance.quantity_on_hand < minimum:
         return "Below minimum"
     return "OK"
 
 
-BELOW_MINIMUM = Q(product_variant__min_stock__gt=F("quantity_on_hand")) | Q(
-    raw_material__minimum_stock__gt=F("quantity_on_hand")
+BELOW_MINIMUM = Q(warehouse__warehouse_type=WarehouseType.MAIN) & (
+    Q(product_variant__min_stock__gt=F("quantity_on_hand"))
+    | Q(raw_material__minimum_stock__gt=F("quantity_on_hand"))
 )
 
 
