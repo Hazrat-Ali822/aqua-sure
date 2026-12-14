@@ -19,7 +19,7 @@ from apps.audit.models import AuditEvent
 from apps.audit.services import record_event
 from apps.catalog.models import ProductVariant
 from apps.core.models import next_document_number
-from apps.core.numbers import ZERO, round_cost, round_money, round_quantity
+from apps.core.numbers import ZERO, is_whole, round_cost, round_money, round_quantity
 from apps.materials.models import RawMaterial
 
 from .models import MovementType, StockBalance, StockMovement, StockMovementLine, Warehouse
@@ -65,6 +65,10 @@ class StockLine:
             raise StockError("A stock line must be a product variant or a raw material.")
         if (self.qty_in > 0) == (self.qty_out > 0) or self.qty_in < 0 or self.qty_out < 0:
             raise StockError(f"{self.item}: a line must move a positive quantity in exactly one direction.")
+        if isinstance(self.item, ProductVariant) and not is_whole(self.qty_in + self.qty_out):
+            raise StockError(
+                f"{self.item}: bottles and packs are counted in whole units; enter a whole number."
+            )
         if self.qty_in > 0:
             cost = self.total_cost if self.total_cost is not None else self.unit_cost
             if cost is None or cost < 0:

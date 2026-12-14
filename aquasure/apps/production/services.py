@@ -20,7 +20,7 @@ from apps.audit.models import AuditEvent
 from apps.audit.services import record_event
 from apps.core.formats import show_date
 from apps.core.models import next_document_number
-from apps.core.numbers import ZERO, round_cost, round_money, round_quantity
+from apps.core.numbers import ZERO, is_whole, round_cost, round_money, round_quantity
 from apps.inventory.models import MovementType, Warehouse
 from apps.inventory.services import StockError, StockLine, post_movement
 
@@ -158,6 +158,8 @@ def plan_batch(
     request=None,
 ) -> ProductionBatch:
     """Create a batch on the recipe in effect on ``production_date`` and plan its materials."""
+    if not is_whole(planned_qty):
+        raise ProductionError("Bottles to make must be a whole number.")
     recipe = effective_recipe(product_variant, production_date)
     if recipe is None:
         raise ProductionError(
@@ -229,6 +231,8 @@ def complete_batch(
         )
 
     actual, accepted, rejected = (round_quantity(v) for v in (actual_qty, accepted_qty, rejected_qty))
+    if not all(is_whole(v) for v in (actual, accepted, rejected)):
+        raise ProductionError("Bottles made, good and bad must be whole numbers.")
     if actual <= 0:
         raise ProductionError("Enter the actual output of the batch.")
     if accepted < 0 or rejected < 0 or accepted + rejected != actual:

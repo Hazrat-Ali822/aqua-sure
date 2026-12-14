@@ -20,7 +20,7 @@ from apps.containers.models import ContainerTransactionType
 from apps.containers.services import ContainerEntry, ContainerError, post_container_transactions
 from apps.core.formats import show_date
 from apps.core.models import next_document_number
-from apps.core.numbers import ZERO, round_money, round_quantity
+from apps.core.numbers import ZERO, is_whole, round_money, round_quantity
 from apps.customers.models import Customer
 from apps.inventory.models import MovementType, Warehouse, WarehouseType
 from apps.inventory.services import StockError, StockLine, post_movement
@@ -66,9 +66,9 @@ def price_for(customer: Customer, variant: ProductVariant, on_date: date) -> Dec
 
 
 def require_whole_units(variant: ProductVariant, *quantities: Decimal) -> None:
-    """Returnable sizes move as whole containers."""
-    if variant.is_returnable and any(quantity != quantity.to_integral_value() for quantity in quantities):
-        raise SalesError(f"{variant} is a returnable container; enter whole units.")
+    """Bottles and packs are counted one by one, so a size is sold and returned in whole units."""
+    if not all(is_whole(quantity) for quantity in quantities):
+        raise SalesError(f"{variant} is counted in whole units; enter a whole number.")
 
 
 def container_type_of(variant: ProductVariant) -> ContainerType:

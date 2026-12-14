@@ -17,6 +17,8 @@ from apps.inventory.models import Warehouse, WarehouseType
 from .models import ProductionBatch, QualityParameter, Recipe, RecipeItem
 
 QTY = {"max_digits": 14, "decimal_places": 3}
+# Bottles are counted one by one.
+BOTTLES = {"max_digits": 14, "decimal_places": 0}
 
 
 def _plain(value) -> str:
@@ -107,7 +109,7 @@ class BatchForm(AccessibleErrorsMixin, forms.Form):
     production_date = forms.DateField(
         label="Date", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
     )
-    planned_qty = forms.DecimalField(label="Bottles to make", min_value=Decimal("0.001"), **QTY)
+    planned_qty = forms.DecimalField(label="Bottles to make", min_value=Decimal("1"), **BOTTLES)
     supervisor = forms.ModelChoiceField(
         queryset=Employee.objects.filter(employment_status__in=WORKING_STATUSES), required=False
     )
@@ -132,11 +134,13 @@ class CompleteBatchForm(AccessibleErrorsMixin, forms.Form):
     actual_qty = forms.DecimalField(
         label="Bottles made",
         help_text="All bottles filled, good and bad.",
-        min_value=Decimal("0.001"),
-        **QTY,
+        min_value=Decimal("1"),
+        **BOTTLES,
     )
-    accepted_qty = forms.DecimalField(label="Good bottles (go to stock)", min_value=Decimal("0"), **QTY)
-    rejected_qty = forms.DecimalField(label="Bad bottles (kept out of stock)", min_value=Decimal("0"), **QTY)
+    accepted_qty = forms.DecimalField(label="Good bottles (go to stock)", min_value=Decimal("0"), **BOTTLES)
+    rejected_qty = forms.DecimalField(
+        label="Bad bottles (kept out of stock)", min_value=Decimal("0"), **BOTTLES
+    )
     shortfall_reason = forms.ChoiceField(
         label="Why fewer?",
         choices=[("", "Choose a reason"), *ProductionBatch.ShortfallReason.choices],
@@ -161,7 +165,7 @@ class CompleteBatchForm(AccessibleErrorsMixin, forms.Form):
         self.needs_confirmation = False
         self.rows = list(batch.consumptions.select_related("raw_material__unit"))
         self.parameters = list(parameters)
-        self.initial.setdefault("actual_qty", batch.planned_qty)
+        self.initial.setdefault("actual_qty", int(batch.planned_qty))
         for row in self.rows:
             self.fields[f"used_{row.raw_material_id}"] = forms.DecimalField(
                 label=f"{row.raw_material} used", min_value=Decimal("0"), initial=row.planned_qty, **QTY

@@ -10,6 +10,7 @@ from apps.catalog.models import ContainerType, ProductVariant
 from apps.core.crud import money, quantity
 from apps.core.documents import Table, table_row
 from apps.core.forms import AccessibleErrorsMixin, MasterDataForm
+from apps.core.numbers import is_whole
 from apps.customers.models import Customer, CustomerAddress
 from apps.employees.models import WORKING_STATUSES
 from apps.inventory.models import Warehouse, WarehouseType
@@ -72,6 +73,12 @@ class SalesOrderItemForm(MasterDataForm):
         self.limit_to_active("product_variant")
         field = self.fields["product_variant"]
         field.queryset = field.queryset.select_related("product", "capacity_unit")
+
+    def clean_quantity(self):
+        value = self.cleaned_data["quantity"]
+        if not is_whole(value):
+            raise forms.ValidationError("Enter a whole number: bottles and packs are counted one by one.")
+        return value
 
 
 class BaseOrderItemFormSet(BaseInlineFormSet):
@@ -184,7 +191,7 @@ class SaleLineForm(AccessibleErrorsMixin, forms.Form):
         queryset=ProductVariant.objects.filter(active=True).select_related("product", "capacity_unit"),
         required=False,
     )
-    quantity = forms.DecimalField(max_digits=14, decimal_places=3, min_value=Decimal("0.001"), required=False)
+    quantity = forms.DecimalField(max_digits=14, decimal_places=0, min_value=Decimal("1"), required=False)
 
     def clean(self):
         cleaned = super().clean()
@@ -242,9 +249,8 @@ class ReturnForm(AccessibleErrorsMixin, forms.Form):
         if default is not None:
             self.initial.setdefault("good_location", default.pk)
         for item in items:
-            whole = item.product_variant.is_returnable
-            self.fields[f"good_{item.pk}"] = quantity_field(f"Good {item.description}", whole=whole)
-            self.fields[f"damaged_{item.pk}"] = quantity_field(f"Damaged {item.description}", whole=whole)
+            self.fields[f"good_{item.pk}"] = quantity_field(f"Good {item.description}", whole=True)
+            self.fields[f"damaged_{item.pk}"] = quantity_field(f"Damaged {item.description}", whole=True)
 
     def clean_return_date(self):
         return not_in_future(self.cleaned_data["return_date"])

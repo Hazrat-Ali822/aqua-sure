@@ -30,6 +30,8 @@ class AccessibleErrorsMixin:
             if isinstance(field, forms.DecimalField) and isinstance(field.widget, forms.NumberInput):
                 # The arrows move by whole numbers; any amount can still be typed.
                 field.widget.attrs["step"] = "any"
+                if field.decimal_places == 0:
+                    field.error_messages["max_decimal_places"] = "Enter a whole number, without decimals."
             if getattr(field, "empty_label", None) == DASHES:
                 field.empty_label = label
             elif isinstance(field, forms.ChoiceField) and not isinstance(field, forms.ModelChoiceField):

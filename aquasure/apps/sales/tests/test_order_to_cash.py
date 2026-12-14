@@ -142,9 +142,13 @@ class CounterSaleTests(SalesTestBase):
         with self.assertRaisesMessage(SalesError, "No retail price"):
             self.sell(self.shop, [(other, "1")])
 
-    def test_returnable_sizes_sell_in_whole_units(self):
-        with self.assertRaisesMessage(SalesError, "whole units"):
-            self.sell(self.shop, [(self.bottle, "1.5")])
+    def test_every_size_sells_in_whole_units(self):
+        """A bottle is not split, whether it comes back (19 L) or not (1.5 L)."""
+        for variant in (self.bottle, self.small):
+            with self.assertRaisesMessage(SalesError, "whole units"):
+                self.sell(self.shop, [(variant, "1.5")])
+        self.assertFalse(SalesInvoice.objects.exists())
+        self.assertEqual(self.stock(self.small).quantity_on_hand, D("100"))
 
     def test_double_submission_posts_once(self):
         key = uuid.uuid4()
@@ -290,8 +294,14 @@ class SalesReturnTests(SalesTestBase):
         factories.price(self.small, "33.33", customer=self.shop)
         invoice = self.sell(self.shop, [(self.small, "3")])
         item = invoice.items.get()
-        credits = [self.ret(invoice, qty, item=item).credit_amount for qty in ("1.5", "1.5")]
+        credits = [self.ret(invoice, qty, item=item).credit_amount for qty in ("1", "2")]
+        self.assertEqual(credits, [D("33.33"), D("66.66")])
         self.assertEqual(sum(credits), item.line_total)
+
+    def test_every_size_comes_back_in_whole_units(self):
+        invoice = self.sell(self.shop, [(self.small, "4")])
+        with self.assertRaisesMessage(SalesError, "whole units"):
+            self.ret(invoice, "1.5", item=invoice.items.get())
 
 
 class SalesOrderTests(SalesTestBase):

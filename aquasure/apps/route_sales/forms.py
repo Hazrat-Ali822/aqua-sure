@@ -60,7 +60,7 @@ class IssueStockForm(AccessibleErrorsMixin, forms.Form):
         super().__init__(*args, **kwargs)
         self.rows = rows  # (variant, available at source, already loaded)
         for variant, _, _ in rows:
-            self.fields[f"qty_{variant.pk}"] = quantity_field(f"Issue {variant}", whole=variant.is_returnable)
+            self.fields[f"qty_{variant.pk}"] = quantity_field(f"Issue {variant}", whole=True)
 
     def header_fields(self):
         return []
@@ -117,11 +117,10 @@ class DropForm(PaymentFieldsMixin, AccessibleErrorsMixin, forms.Form):
             }
         self.add_payment_fields(label="Payment collected (PKR)")
         for key, variant, _, _ in product_rows:
-            whole = variant.is_returnable
-            self.fields[f"delivered_{key}"] = quantity_field(f"Delivered {variant}", whole=whole)
+            self.fields[f"delivered_{key}"] = quantity_field(f"Delivered {variant}", whole=True)
             if planned:
-                self.fields[f"returned_{key}"] = quantity_field(f"Refused at the door {variant}", whole=whole)
-                self.fields[f"undelivered_{key}"] = quantity_field(f"Not delivered {variant}", whole=whole)
+                self.fields[f"returned_{key}"] = quantity_field(f"Refused at the door {variant}", whole=True)
+                self.fields[f"undelivered_{key}"] = quantity_field(f"Not delivered {variant}", whole=True)
         self.container_types = list(ContainerType.objects.filter(active=True))
         for container_type in self.container_types:
             self.fields[f"empties_{container_type.pk}"] = quantity_field(
@@ -237,7 +236,7 @@ class CheckInForm(AccessibleErrorsMixin, forms.Form):
         for item in items:
             for name in self.COUNT_FIELDS:
                 self.fields[f"{name}_{item.pk}"] = quantity_field(
-                    f"{labels[name]} {item.product_variant}", whole=item.product_variant.is_returnable
+                    f"{labels[name]} {item.product_variant}", whole=True
                 )
         container_labels = {
             "returned": "Empties handed in",

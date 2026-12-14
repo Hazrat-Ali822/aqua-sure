@@ -194,9 +194,9 @@ class DashboardFiguresTests(TestCase):
         RecipeItem.objects.create(recipe=recipe, raw_material=cls.cap, quantity_required=D("100"))
         approve_recipe(recipe, user=cls.user)
 
-    def make_batch(self, planned, made, cap_used):
+    def make_batch(self, planned, made, cap_used, variant=None):
         batch = plan_batch(
-            product_variant=self.bottle,
+            product_variant=variant or self.bottle,
             warehouse=self.main,
             production_date=timezone.localdate(),
             planned_qty=D(planned),
@@ -225,7 +225,19 @@ class DashboardFiguresTests(TestCase):
         self.assertContains(response, "5 fewer than planned")
 
     def test_material_figures_drop_trailing_zeros(self):
-        self.make_batch("48.4", "48", "48")
+        # 484 bottles at 100 caps per 1000 bottles plan 48.4 caps.
+        litre = factories.variant("AS-1L", D("1"))
+        recipe = Recipe(
+            product_variant=litre,
+            recipe_code="std-1l",
+            output_qty=D("1000"),
+            effective_from=timezone.localdate().replace(year=2020),
+        )
+        assign_recipe_version(recipe)
+        recipe.save()
+        RecipeItem.objects.create(recipe=recipe, raw_material=self.cap, quantity_required=D("100"))
+        approve_recipe(recipe, user=self.user)
+        self.make_batch("484", "484", "48", variant=litre)
         response = self.open_dashboard()
         self.assertContains(response, "used of 48.4 planned")
         self.assertNotContains(response, "48.400")

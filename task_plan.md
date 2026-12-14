@@ -219,6 +219,7 @@ Review: `AQUA_SURE_UI_Review.pdf` (`source/build_ui_review.py`).
 - [x] Water theme; Home quick actions in Aqua instead of dark blue.
 - [x] Printable bill on a sale.
 - [x] Print sheets for what leaves the business: order to supplier (after Approve), money received receipt, return credit note, supplier payment slip (14 Dec 2026).
+- [x] 1 L and 1.5 L sizes run the same chain as the 19 L bottle (plan, make, stock, sell, return, ledger); every size is counted in whole units (14 Dec 2026). Entered on the live test site.
 - [ ] Follow-up: a printed customer order and a customer statement, if wanted. Stock received, batches and expenses stay internal.
 - [ ] Follow-up: live price and total on the customer order form (only New sale has it).
 

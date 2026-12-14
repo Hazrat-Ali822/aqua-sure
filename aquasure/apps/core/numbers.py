@@ -20,3 +20,8 @@ def round_cost(value: Decimal) -> Decimal:
 
 def round_quantity(value: Decimal) -> Decimal:
     return Decimal(value).quantize(QUANTITY_STEP, rounding=ROUND_HALF_UP)
+
+
+def is_whole(value: Decimal) -> bool:
+    """True for 2 and 2.000, false for 2.5."""
+    return Decimal(value) == Decimal(value).to_integral_value()

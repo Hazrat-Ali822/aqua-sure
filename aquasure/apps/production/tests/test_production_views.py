@@ -184,6 +184,8 @@ class ProductionScreenTests(TestCase):
             self.assertNotContains(response, text)
 
         form = self.client.get(reverse("production:batch_complete", args=[batch.pk])).context["form"]
+        # The planned number is offered as a whole number, so sending it back unchanged is accepted.
+        self.assertEqual(str(form["actual_qty"].value()), "200")
         done = self.client.post(
             reverse("production:batch_complete", args=[batch.pk]),
             {
