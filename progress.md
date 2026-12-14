@@ -547,3 +547,8 @@ Every control account still reconciled. Measured on SQLite with the test client:
 - Facts checked in code while writing it: Mark bottles made is on a planned batch directly; a draft expense can be edited or cancelled, an approved unpaid one gets Pay (form: Paid from, Payment date, Save payment); a customer's price comes from a separate Price list field (Retail, Wholesale, Distributor), not from the customer type.
 - Not in the guide: customer orders, salesman loads and deliveries, quality checks, stock adjustments, payroll, month closing (not run on the test site). The "Badlav" column of the demo order is worked out by hand, not run.
 - Not covered by a screenshot: the Mark bottles made form itself (no planned batch existed; the field names come from `production/forms.py` and the result page is shown instead).
+
+## 2026-12-14 — One-page "where do I click" map
+
+- New `AQUA_SURE_One_Page_Map.pdf` (one A4 page, Roman Urdu with English screen names): for each daily job, the left-menu path and the buttons to press (order, receive, pay supplier, plan and mark bottles, sale, money received, return, expense, the places to look, new customer or supplier), the whole left menu at a glance, and the Home shortcuts. Built by `source/build_one_page_map.py`.
+- Menu names come from `templates/app/shell.html`; button names from `add_label`, `submit_label` and the `Action(...)` labels in the views (checked 14 Dec 2026). Customer orders, delivery, payroll and the accountant screens are named in the menu strip but not walked through.
