@@ -602,9 +602,10 @@ body.app {
 .dash-lines li {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: 4px 16px;
-  padding: 8px 0;
+  padding: 10px 0;
   border-top: 1px solid var(--line);
 }
 
@@ -612,9 +613,39 @@ body.app {
   border-top: 0;
 }
 
+/* A list that is a card by itself keeps the card's own space around the rows. */
+.dash-lines.dash-card {
+  margin: 0;
+  padding: 4px 22px;
+}
+
+/* The figure on the right: lined up digits, a little firmer than the name.
+   On a narrow screen it drops under the name and stays on the right. */
+.dash-lines li > span:last-child {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: right;
+  color: var(--ocean);
+}
+
+/* A short red tag. It is also written in words, so the colour is not the only signal. */
 .dash-warning {
-  display: block;
+  display: inline-block;
+  margin-top: 2px;
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: var(--danger-bg);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
   color: var(--danger);
+}
+
+/* When the tag leads the figure, as on the stock list, it sits beside it. */
+.dash-warning-lead {
+  margin: 0 12px 0 0;
 }
 
 /* A loss is also written as the word "Loss"; the colour only repeats it. */

@@ -141,8 +141,8 @@
     <li>
       <span>{{ line.name }}</span>
       <span>
+        {% if line.below_minimum %}<strong class="dash-warning dash-warning-lead">Below minimum</strong>{% endif %}
         {{ line.quantity|floatformat:"-3g" }} {{ line.unit }}
-        {% if line.below_minimum %}<strong class="dash-warning">Below minimum</strong>{% endif %}
       </span>
     </li>
     {% endfor %}
