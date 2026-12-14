@@ -1,15 +1,22 @@
+{# One field: label, box, then the hint and any error in .field-note. The three parts are laid out as rows so the boxes of fields side by side line up (see "Form fields" in app.css). #}
 {% if field.widget_type == "checkbox" %}
 <div class="field field-checkbox">
-  {{ field }}
-  <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-  {% if field.help_text %}<p class="field-help">{{ field.help_text }}</p>{% endif %}
-  {% if field.errors %}<p class="field-error" id="{{ field.auto_id }}-error">{{ field.errors|join:" " }}</p>{% endif %}
+  <div class="field-check">
+    {{ field }}
+    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+  </div>
+  <div class="field-note">
+    {% if field.help_text %}<p class="field-help">{{ field.help_text }}</p>{% endif %}
+    {% if field.errors %}<p class="field-error" id="{{ field.auto_id }}-error">{{ field.errors|join:" " }}</p>{% endif %}
+  </div>
 </div>
 {% else %}
 <div class="field{% if field.widget_type == "textarea" %} full{% endif %}">
-  <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+  <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}&nbsp;*{% endif %}</label>
   {{ field }}
-  {% if field.help_text %}<p class="field-help">{{ field.help_text }}</p>{% endif %}
-  {% if field.errors %}<p class="field-error" id="{{ field.auto_id }}-error">{{ field.errors|join:" " }}</p>{% endif %}
+  <div class="field-note">
+    {% if field.help_text %}<p class="field-help">{{ field.help_text }}</p>{% endif %}
+    {% if field.errors %}<p class="field-error" id="{{ field.auto_id }}-error">{{ field.errors|join:" " }}</p>{% endif %}
+  </div>
 </div>
 {% endif %}

@@ -841,6 +841,77 @@ body.app {
   margin-top: 0;
 }
 
+.field-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.field-checkbox .field-note {
+  flex-basis: 100%;
+}
+
+/* Form fields. A field is three parts: the label, the box, and the hint or error under it.
+   Where the browser supports subgrid, every field in a row of a form shares the same three
+   rows, so a label that runs onto a second line ("Price per unit (PKR) *") makes the label row
+   taller for all of them and the boxes stay level. Without subgrid the fields stack as before. */
+@supports (grid-template-rows: subgrid) {
+  .app-main .form-grid {
+    row-gap: 0;
+  }
+
+  .app-main .form-grid > .field,
+  .app-main .form-grid > .line-price {
+    grid-row: span 3;
+    display: grid;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+
+  .app-main .form-grid > .field-checkbox {
+    gap: 0;
+    min-height: 0;
+    align-self: stretch;
+  }
+
+  /* A label rests on its box; when one label is two lines, the others end on the same line. */
+  .app-main .form-grid > .field > label {
+    align-self: end;
+  }
+
+  /* The tick box sits in the middle row, level with the boxes beside it. */
+  .app-main .form-grid > .field-checkbox .field-check {
+    grid-row: 2;
+    min-height: 48px;
+  }
+
+  /* The space below the field; also the room for its hint or error. */
+  .app-main .form-grid .field-note {
+    grid-row: 3;
+    padding-bottom: 20px;
+  }
+
+  /* Item rows are tighter than the header fields; the note row already adds the space below. */
+  .app-main .subform-grid .field-note {
+    padding-bottom: 12px;
+  }
+
+  .app-main .subform {
+    padding-bottom: 4px;
+  }
+
+  /* The price of a line is shown level with the boxes. */
+  .app-main .form-grid > .line-price {
+    align-self: stretch;
+    align-items: center;
+    padding-bottom: 0;
+  }
+
+  .app-main .form-grid > .line-price::before {
+    content: "";
+  }
+}
+
 .subforms {
   margin-top: 32px;
   padding-top: 24px;
@@ -1302,6 +1373,18 @@ body.app {
   grid-template-columns: minmax(220px, 2fr) repeat(auto-fit, minmax(150px, 1fr));
   gap: 12px 16px;
   margin-top: 4px;
+}
+
+/* Phones: the first box (product or material) takes the whole line; the rest sit two to a line.
+   Without this the row is wider than the screen and the boxes run off its edge. */
+@media (max-width: 600px) {
+  .subform-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .subform-grid > :first-child {
+    grid-column: 1 / -1;
+  }
 }
 
 .subform legend {

@@ -552,3 +552,10 @@ Every control account still reconciled. Measured on SQLite with the test client:
 
 - New `AQUA_SURE_One_Page_Map.pdf` (one A4 page, Roman Urdu with English screen names): for each daily job, the left-menu path and the buttons to press (order, receive, pay supplier, plan and mark bottles, sale, money received, return, expense, the places to look, new customer or supplier), the whole left menu at a glance, and the Home shortcuts. Built by `source/build_one_page_map.py`.
 - Menu names come from `templates/app/shell.html`; button names from `add_label`, `submit_label` and the `Action(...)` labels in the views (checked 14 Dec 2026). Customer orders, delivery, payroll and the accountant screens are named in the menu strip but not walked through.
+
+## 2026-12-14 — Form fields line up
+
+- The owner sent a screenshot of the New order to supplier items row: "Price per unit (PKR) *" ran onto two lines and pushed its box below the others, and asked for every form to be put right. Cause: each field was label then box stacked in its own grid cell, so a long label moved only its own box.
+- Fix: a field is now three parts, label, box and a note for the hint or error (`templates/app/_form_field.html`, new `.field-note`). Where the browser supports CSS subgrid, the fields of one row share the same three rows (`app.css`, "Form fields"), so a two-line label makes the label row taller for all of them and the boxes stay level; labels rest on their boxes. A browser without subgrid keeps the old stacked layout. The star is joined to the last word with a no-break space so it never sits alone on a line. On phones (600 px and narrower) an item row used to be wider than the screen; the first box now takes the whole line and the others sit two to a line.
+- Checked in the browser on a scratch database: all 24 "new" forms at 1100 px (box tops equal within every row, no sideways scroll), six of them at 375 px, and Receive stock, Return goods and Money received from a customer. Tick boxes sit level with the boxes beside them.
+- Tests: 2 new tests in `apps/core/tests/test_form_fields.py` for the field layout.
