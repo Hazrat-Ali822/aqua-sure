@@ -360,12 +360,10 @@ d.table(["Screen", "Fields"], [
     ["Setup > Employees > New employee", "Employee code EMP-02; Full name Bilal Ahmed; Designation Salesman"],
 ], [0.32, 0.68])
 
-d.h2("G2. Sign-in for the salesman: Other > Users and settings")
+d.h2("G2. Sign-in for the salesman: Setup > Users")
 d.bullets([
-    "Under Users press Add. Username bilal; choose a password and type it twice; press Save and continue "
-    "editing.",
-    "On the next page, in Groups, click Salesman in the Available groups box, press the right arrow so it "
-    "moves to Chosen groups, then press Save.",
+    "Press New user. Username bilal; First name Bilal; Last name Ahmed; tick the role Salesman; choose a "
+    "password and type it twice; press Save.",
     "Back in the app: Setup > Employees > Bilal Ahmed > Edit; Sign-in account: bilal; Save.",
 ])
 

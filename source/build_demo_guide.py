@@ -936,8 +936,8 @@ S.append(table(
         ["Expenses and salary > Salaries, Salary setup, Advances, Commission", "Tankhwah, advance aur commission."],
         ["For accountant", "Journal entries, Chart of accounts, Month closing, Trial balance, Profit and loss, "
             "Balance sheet, Ledger check, Activity log."],
-        ["Other > Users and settings", "Naye users banana aur unke roles dena."],
-        ["Other > Website messages", "Website se aaye hue sawal."],
+        ["Setup > Users", "Naye users banana, unke roles dena, password set karna aur sign-in band karna."],
+        ["Website messages", "Website se aaye hue sawal."],
     ],
     [0.4, 0.6],
 ))
