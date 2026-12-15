@@ -676,6 +676,44 @@
       });
   }
 
+  // ---- Installing the app ---------------------------------------------------------------------
+  // The browser says when the app can be installed; the profile menu (and the phone menu) then show an
+  // "Install app" button. Safari on an iPhone has no such button to offer, so it gets a line saying where to look.
+  let installOffer = null;
+
+  function showInstall() {
+    const iphone = /iphone|ipad|ipod/i.test(window.navigator.userAgent) && !window.navigator.standalone;
+    document.querySelectorAll("[data-install]").forEach(function (box) {
+      box.hidden = !(installOffer || iphone);
+      box.querySelector("[data-install-now]").hidden = !installOffer;
+      box.querySelector("[data-install-text]").textContent = installOffer
+        ? "Put this app on this device."
+        : "To put this app on your iPhone, tap Share, then Add to Home Screen.";
+    });
+  }
+
+  window.addEventListener("beforeinstallprompt", function (event) {
+    event.preventDefault(); // the button in the profile menu asks instead
+    installOffer = event;
+    showInstall();
+  });
+  window.addEventListener("appinstalled", function () {
+    installOffer = null;
+    showInstall();
+  });
+  document.querySelectorAll("[data-install-now]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      if (!installOffer) {
+        return;
+      }
+      installOffer.prompt();
+      installOffer.userChoice.then(function () {
+        installOffer = null; // an offer can be used once
+        showInstall();
+      });
+    });
+  });
+
   // ---- Start ------------------------------------------------------------------------------
   if (window.location.pathname === loginPath) {
     forgetSaved(); // signed out or expired: the next sign-in saves the pages again
@@ -687,6 +725,7 @@
     markBehind(); // this page came from the saved copies, so the server was out of reach
   }
   showSavedState();
+  showInstall();
   if (outbox) {
     outbox.onChange(showCount);
     showCount();

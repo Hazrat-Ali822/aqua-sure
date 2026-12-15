@@ -184,6 +184,18 @@ class FreshDataTests(TestCase):
         lock = (STATIC_JS.parent / "lock.js").read_text(encoding="utf-8")
         self.assertIn('querySelectorAll("[data-device-lock]")', lock)
 
+    def test_the_app_can_be_installed_from_the_profile_menu(self):
+        """The browser's install event drives an Install app button in each copy of the profile lines."""
+        page = STATIC_JS.read_text(encoding="utf-8")
+        for needed in (
+            "beforeinstallprompt",
+            "appinstalled",
+            'querySelectorAll("[data-install]")',
+            ".prompt()",
+        ):
+            with self.subTest(needed=needed):
+                self.assertIn(needed, page)
+
     def test_waiting_to_send_shows_in_the_menu_only_while_something_waits(self):
         page = STATIC_JS.read_text(encoding="utf-8")
         self.assertIn('querySelectorAll("[data-waiting-item]")', page)

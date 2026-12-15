@@ -215,7 +215,13 @@ class AccountBarTests(TestCase):
         nav, phone_account = sidebar.split('<div class="app-menu-account"', 1)
         before_main, main = page.split('<main class="app-main"', 1)
         top_bar = before_main.split('<header class="app-topbar">', 1)[1].split("</header>", 1)[0]
-        markers = ("data-saved-state", "data-refresh-now", "data-device-lock-set", "data-device-lock-now")
+        markers = (
+            "data-saved-state",
+            "data-refresh-now",
+            "data-device-lock-set",
+            "data-device-lock-now",
+            "data-install-now",
+        )
         for marker in markers:
             with self.subTest(marker=marker):
                 self.assertNotIn(marker, nav)

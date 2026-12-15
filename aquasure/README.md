@@ -209,7 +209,7 @@ cd ~/aqua-sure/aquasure && workon aquasure && pip install -r requirements.txt &&
 The ERP can be installed on a computer or a phone, and it opens the pages saved on that device when there is no internet. `docs/offline-design.md` says what works offline and what does not.
 
 1. Sign in while online and stay on Home for about 20 seconds. A line at the bottom says "Ready to work offline."
-2. Install it:
+2. Install it. Open the site's address in the browser (there is no store to download it from); the app is installed from the browser, and your profile menu (your name, top right) shows an **Install app** button when the browser allows it:
    - **Windows (Edge or Chrome):** click the install icon at the right end of the address bar, then **Install**.
    - **Android (Chrome):** menu, **Install app**.
    - **iPhone (Safari):** Share, **Add to Home Screen**.
