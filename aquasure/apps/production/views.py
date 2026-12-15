@@ -348,11 +348,19 @@ class BatchDetailView(DocumentDetailView):
                 *self.shortfall_fields(b),
                 ("Good", quantity(b.accepted_qty)),
                 ("Bad", quantity(b.rejected_qty)),
+                ("Added to inventory", self.added_to_inventory(b)),
                 ("Material cost", money(b.material_cost)),
                 ("Cost per good bottle", f"PKR {b.unit_cost:,.2f}" if b.unit_cost is not None else ""),
                 ("Completed by", f"{b.completed_by} on {show_datetime(b.completed_at)}"),
             ]
         return fields
+
+    @staticmethod
+    def added_to_inventory(b) -> str:
+        if not b.accepted_qty:
+            return "No bottles"
+        bottles = "bottle" if b.accepted_qty == 1 else "bottles"
+        return f"{quantity(b.accepted_qty)} {bottles} in {b.warehouse}"
 
     @staticmethod
     def shortfall_fields(b):

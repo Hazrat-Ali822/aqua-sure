@@ -245,6 +245,61 @@ class ProductionScreenTests(TestCase):
         batch.refresh_from_db()
         self.assertEqual(batch.status, BatchStatus.PLANNED)
 
+    def plan_for_completion(self, qty="200"):
+        self.adjust_in()
+        self.create_and_approve_recipe()
+        self.client.force_login(self.supervisor)
+        self.client.post(
+            reverse("production:batch_create"),
+            {
+                "product_variant": str(self.bottle.pk),
+                "warehouse": str(self.main.pk),
+                "production_date": timezone.localdate().isoformat(),
+                "planned_qty": qty,
+            },
+        )
+        return ProductionBatch.objects.get()
+
+    def complete(self, batch, **fields):
+        data = {
+            "completion_key": "44444444-4444-4444-8444-444444444444",
+            f"used_{self.cap.pk}": str(batch.planned_qty),
+            **fields,
+        }
+        return self.client.post(reverse("production:batch_complete", args=[batch.pk]), data)
+
+    def test_confirming_bottles_made_alone_puts_them_all_into_inventory(self):
+        batch = self.plan_for_completion()
+        response = self.complete(batch, actual_qty="200")
+        self.assertRedirects(response, reverse("production:batch_detail", args=[batch.pk]))
+        batch.refresh_from_db()
+        self.assertEqual((batch.accepted_qty, batch.rejected_qty), (D("200"), D("0")))
+        self.assertEqual(StockBalance.objects.get(product_variant=self.bottle).quantity_on_hand, D("200"))
+        detail = self.client.get(reverse("production:batch_detail", args=[batch.pk]))
+        self.assertContains(detail, "Added to inventory")
+        self.assertContains(detail, f"200 bottles in {self.main}")
+
+    def test_bad_bottles_alone_leave_the_rest_as_good(self):
+        batch = self.plan_for_completion()
+        self.complete(batch, actual_qty="200", rejected_qty="5")
+        batch.refresh_from_db()
+        self.assertEqual((batch.accepted_qty, batch.rejected_qty), (D("195"), D("5")))
+        self.assertEqual(StockBalance.objects.get(product_variant=self.bottle).quantity_on_hand, D("195"))
+
+    def test_more_bad_bottles_than_bottles_made_is_refused(self):
+        batch = self.plan_for_completion()
+        response = self.complete(batch, actual_qty="200", rejected_qty="201")
+        self.assertContains(response, "Bad bottles cannot be more than bottles made.", status_code=400)
+        batch.refresh_from_db()
+        self.assertEqual(batch.status, BatchStatus.PLANNED)
+        self.assertFalse(StockBalance.objects.filter(product_variant=self.bottle).exists())
+
+    def test_the_complete_page_says_the_bottles_go_to_inventory_by_themselves(self):
+        batch = self.plan_for_completion()
+        page = self.client.get(reverse("production:batch_complete", args=[batch.pk]))
+        self.assertContains(page, "puts the good bottles into Bottle inventory by itself")
+        self.assertContains(page, "Leave empty if all the bottles made are good.")
+
     def test_batch_without_recipe_shows_error(self):
         self.client.force_login(self.supervisor)
         response = self.client.post(

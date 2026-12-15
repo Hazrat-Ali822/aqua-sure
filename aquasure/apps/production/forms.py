@@ -138,10 +138,18 @@ class CompleteBatchForm(AccessibleErrorsMixin, forms.Form):
         **BOTTLES,
     )
     accepted_qty = forms.DecimalField(
-        label="Good bottles (go to inventory)", min_value=Decimal("0"), **BOTTLES
+        label="Good bottles (go to inventory)",
+        help_text="Leave empty if all the bottles made are good.",
+        required=False,
+        min_value=Decimal("0"),
+        **BOTTLES,
     )
     rejected_qty = forms.DecimalField(
-        label="Bad bottles (kept out of inventory)", min_value=Decimal("0"), **BOTTLES
+        label="Bad bottles (kept out of inventory)",
+        help_text="Leave empty if none are bad.",
+        required=False,
+        min_value=Decimal("0"),
+        **BOTTLES,
     )
     shortfall_reason = forms.ChoiceField(
         label="Why fewer?",
@@ -180,8 +188,22 @@ class CompleteBatchForm(AccessibleErrorsMixin, forms.Form):
                 label=f"{parameter} notes", max_length=255, required=False
             )
 
+    def _fill_good_and_bad(self, cleaned, actual):
+        """Empty boxes mean all the bottles are good: none are bad, and the rest are good."""
+        if actual is None:
+            return
+        if cleaned.get("rejected_qty") is None and "rejected_qty" not in self.errors:
+            cleaned["rejected_qty"] = Decimal("0")
+        rejected = cleaned["rejected_qty"]
+        if cleaned.get("accepted_qty") is None and "accepted_qty" not in self.errors and rejected is not None:
+            if rejected > actual:
+                self.add_error("rejected_qty", "Bad bottles cannot be more than bottles made.")
+            else:
+                cleaned["accepted_qty"] = actual - rejected
+
     def clean(self):
         cleaned = super().clean()
+        self._fill_good_and_bad(cleaned, cleaned.get("actual_qty"))
         actual, accepted, rejected = (
             cleaned.get(name) for name in ("actual_qty", "accepted_qty", "rejected_qty")
         )
