@@ -1,4 +1,5 @@
 from apps.core.crud import ACTIVE_FILTER, Column, RecordCreateView, RecordListView, RecordUpdateView
+from apps.core.suggestions import most_used
 
 from .forms import SupplierForm
 from .models import Supplier
@@ -11,6 +12,9 @@ class SupplierViewMixin:
     url_prefix = "supplier"
     nav_key = "suppliers"
 
+    def suggestions(self):
+        return {"supplier-addresses": most_used(Supplier.objects.all(), "address")}
+
 
 class SupplierListView(SupplierViewMixin, RecordListView):
     columns = (
@@ -21,7 +25,7 @@ class SupplierListView(SupplierViewMixin, RecordListView):
         Column("Terms (days)", "payment_terms_days"),
         Column("Active", "active"),
     )
-    search_fields = ("supplier_code", "name", "contact_person", "phone", "tax_number")
+    search_fields = ("supplier_code", "name", "contact_person", "phone", "address", "tax_number")
     filters = (ACTIVE_FILTER,)
 
 

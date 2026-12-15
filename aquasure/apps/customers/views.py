@@ -9,9 +9,10 @@ from apps.core.crud import (
     RecordUpdateView,
     money,
 )
+from apps.core.suggestions import most_used
 
 from .forms import AddressFormSet, CustomerForm
-from .models import Customer, CustomerType
+from .models import Customer, CustomerAddress, CustomerType
 
 
 class CustomerViewMixin:
@@ -23,6 +24,14 @@ class CustomerViewMixin:
     formset_class = AddressFormSet
     formset_title = "Delivery addresses"
     formset_item_name = "address"
+
+    def suggestions(self):
+        addresses = CustomerAddress.objects.all()
+        return {
+            "address-lines": most_used(addresses, "address"),
+            "address-areas": most_used(addresses, "area"),
+            "address-cities": most_used(addresses, "city"),
+        }
 
 
 class CustomerListView(CustomerViewMixin, RecordListView):
@@ -36,7 +45,14 @@ class CustomerListView(CustomerViewMixin, RecordListView):
         Column("Salesman", "assigned_salesman"),
         Column("Active", "active"),
     )
-    search_fields = ("customer_code", "name", "phone", "addresses__area", "addresses__city")
+    search_fields = (
+        "customer_code",
+        "name",
+        "phone",
+        "addresses__address",
+        "addresses__area",
+        "addresses__city",
+    )
     select_related = ("assigned_salesman",)
     filters = (
         ACTIVE_FILTER,

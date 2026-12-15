@@ -49,6 +49,9 @@
   </section>
   {% endif %}
 
+  {# Lists a text box offers while someone types (core/suggestions.py); anything else can still be typed. #}
+  {% for list_id, values in suggestions.items %}<datalist id="{{ list_id }}">{% for value in values %}<option value="{{ value }}">{% endfor %}</datalist>{% endfor %}
+
   <div class="form-actions">
     <button class="btn btn-primary" type="submit">Save</button>
     <a class="btn btn-outline" href="{{ list_url }}">Cancel</a>

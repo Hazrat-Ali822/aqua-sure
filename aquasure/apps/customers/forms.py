@@ -3,9 +3,12 @@ from django.db.models import Q
 from django.forms import BaseInlineFormSet, inlineformset_factory
 
 from apps.core.forms import MasterDataForm
+from apps.core.suggestions import suggest_from
 from apps.employees.models import WORKING_STATUSES
 
 from .models import Customer, CustomerAddress
+
+SUGGESTION_HELP = "Type it, or start typing to pick one already saved."
 
 
 class CustomerForm(MasterDataForm):
@@ -34,6 +37,14 @@ class AddressForm(MasterDataForm):
     class Meta:
         model = CustomerAddress
         fields = ["label", "address", "area", "city", "is_default"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # The page offers the addresses, areas and cities already saved; a new one can still be typed.
+        suggest_from(self.fields["address"], "address-lines")
+        suggest_from(self.fields["area"], "address-areas")
+        suggest_from(self.fields["city"], "address-cities")
+        self.fields["address"].help_text = SUGGESTION_HELP
 
 
 class BaseAddressFormSet(BaseInlineFormSet):

@@ -124,3 +124,67 @@ class CustomerViewTests(TestCase):
         self.assertNotContains(response, "Old Customer")
         response = self.client.get(reverse("customers:customer_list"), {"status": "all"})
         self.assertContains(response, "Old Customer")
+
+
+class AddressSuggestionTests(TestCase):
+    """The address boxes offer what is already saved and still take anything typed."""
+
+    @classmethod
+    def setUpTestData(cls):
+        sync_roles()
+        first = Customer.objects.create(customer_code="C-1", name="First")
+        second = Customer.objects.create(customer_code="C-2", name="Second")
+        CustomerAddress.objects.create(
+            customer=first, label="Home", address="12 Canal Road", area="Gulberg", city="Lahore"
+        )
+        CustomerAddress.objects.create(
+            customer=first, label="Shop", address="3 Main Market", area="Gulberg", city="Lahore"
+        )
+        CustomerAddress.objects.create(
+            customer=second, label="Home", address="9 Lake View", area="Johar Town", city="Lahore"
+        )
+        CustomerAddress.objects.create(customer=second, label="Other", address="1 Blank Lane")
+        cls.first = first
+
+    def setUp(self):
+        self.client.force_login(make_user("sales", roles.SALES_OFFICER))
+
+    def test_the_form_offers_saved_areas_cities_and_addresses_most_used_first_then_by_name(self):
+        response = self.client.get(reverse("customers:customer_create"))
+        self.assertEqual(
+            response.context["suggestions"],
+            {
+                "address-lines": ["1 Blank Lane", "12 Canal Road", "3 Main Market", "9 Lake View"],
+                "address-areas": ["Gulberg", "Johar Town"],
+                "address-cities": ["Lahore"],
+            },
+        )
+        # Blank areas and cities are not offered, and a list is printed once however many rows use it.
+        for list_id in ("address-lines", "address-areas", "address-cities"):
+            self.assertContains(response, f'<datalist id="{list_id}">', count=1)
+        self.assertContains(response, '<option value="Johar Town">')
+
+    def test_each_box_is_tied_to_its_list_in_every_row_including_the_one_added_later(self):
+        response = self.client.get(reverse("customers:customer_update", args=[self.first.pk]))
+        for list_id in ("address-lines", "address-areas", "address-cities"):
+            # Two saved rows, one empty row, and the copy the "Add another" button makes.
+            self.assertContains(response, f'list="{list_id}"', count=4)
+        self.assertContains(response, "Type it, or start typing to pick one already saved.")
+
+    def test_a_new_area_that_is_not_in_the_list_is_saved_as_typed(self):
+        row = {"label": "New", "address": "77 Brand New Street", "area": "Brand New Area", "city": "Multan"}
+        response = self.client.post(
+            reverse("customers:customer_create"), customer_post([row], customer_code="c-9")
+        )
+        self.assertRedirects(response, reverse("customers:customer_list"))
+        saved = CustomerAddress.objects.get(customer__customer_code="C-9")
+        self.assertEqual(
+            (saved.address, saved.area, saved.city), (row["address"], "Brand New Area", "Multan")
+        )
+        # Next time it is one of the suggestions.
+        again = self.client.get(reverse("customers:customer_create"))
+        self.assertIn("Brand New Area", again.context["suggestions"]["address-areas"])
+
+    def test_customers_are_found_by_a_word_of_the_street_address(self):
+        response = self.client.get(reverse("customers:customer_list"), {"q": "canal"})
+        self.assertEqual([row["object"] for row in response.context["rows"]], [self.first])

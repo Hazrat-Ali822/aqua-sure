@@ -290,12 +290,17 @@ class RecordFormMixin(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMix
         data = self.request.POST if self.request.method == "POST" else None
         return self.formset_class(data=data, instance=instance, prefix="items")
 
+    def suggestions(self) -> dict[str, list[str]]:
+        """Suggestion lists for text boxes (id -> values), printed once on the page; see core.suggestions."""
+        return {}
+
     def get_context_data(self, **kwargs):
         kwargs.setdefault("formset", self.get_formset())
         context = super().get_context_data(**kwargs)
         context.update(self.base_context())
         context.update(
             {
+                "suggestions": self.suggestions(),
                 "formset_title": self.formset_title,
                 "formset_item_name": self.formset_item_name,
                 "formset_hint": self.formset_hint or "Leave unused rows empty.",

@@ -182,6 +182,7 @@ Rules for every screen:
 - Dates read **8 Dec 2026**, and times **8 Dec 2026, 14:14** (`apps/core/formats.py`, and `DATE_FORMAT` in settings). Date boxes in forms keep the browser's own format; CSV files keep 2026-12-08.
 - Dropdowns start with "Choose a …" ("Choose a customer"), never with dashes.
 - Empty lists say "No … yet." with the page's own name ("No customer orders yet.").
+- A box that offers what is already saved (the address, area and city of a customer, the address of a supplier) says under it: "Type it, or start typing to pick one already saved." Anything new can still be typed.
 
 | Where | Old | New |
 | --- | --- | --- |
