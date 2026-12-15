@@ -1,4 +1,8 @@
-"""Forms for entering stock adjustments (opening stock, count corrections, damage, loss)."""
+"""Forms for entering stock adjustments (opening stock, count corrections, damage, loss).
+
+Materials can be added or removed. Bottles can only be removed: they come into inventory when a
+production batch is completed.
+"""
 
 import uuid
 from decimal import Decimal
@@ -16,6 +20,11 @@ from .models import AdjustmentReason, Warehouse
 
 DIRECTION_IN = "in"
 DIRECTION_OUT = "out"
+
+BOTTLES_COME_FROM_PRODUCTION = (
+    "Bottles cannot be added here. They go into Bottle inventory by themselves when you "
+    "save Bottles made. You can still remove broken or lost bottles."
+)
 
 
 def item_choices() -> list:
@@ -86,10 +95,13 @@ class AdjustmentLineForm(AccessibleErrorsMixin, forms.Form):
             cleaned["stock_item"] = resolve_item(value)
             if cleaned["stock_item"] is None:
                 self.add_error("item", "Choose an active product or raw material.")
-            elif isinstance(cleaned["stock_item"], ProductVariant) and not is_whole(
-                cleaned.get("quantity") or 0
-            ):
-                self.add_error("quantity", "Enter a whole number: bottles and packs are counted one by one.")
+            elif isinstance(cleaned["stock_item"], ProductVariant):
+                if cleaned.get("direction") == DIRECTION_IN:
+                    self.add_error("item", BOTTLES_COME_FROM_PRODUCTION)
+                elif not is_whole(cleaned.get("quantity") or 0):
+                    self.add_error(
+                        "quantity", "Enter a whole number: bottles and packs are counted one by one."
+                    )
         if cleaned.get("direction") == DIRECTION_IN and cleaned.get("unit_cost") is None:
             self.add_error("unit_cost", "Enter the unit cost of the stock being added.")
         return cleaned

@@ -70,6 +70,7 @@ class StockBalanceListView(RecordListView):
     model = StockBalance
     url_namespace = "inventory"
     create_allowed = False
+    adjust_label = "Adjust stock"
     columns = (
         Column("Item", lambda b: b.item),
         Column("Godown", "warehouse.name"),
@@ -112,7 +113,7 @@ class StockBalanceListView(RecordListView):
         )
         if self.request.user.has_perm("inventory.add_stockmovement"):
             context["can_add"] = True
-            context["add_label"] = "Adjust stock"
+            context["add_label"] = self.adjust_label
             context["create_url"] = reverse("inventory:adjustment_create")
         return context
 
@@ -121,7 +122,11 @@ class BottleStockListView(StockBalanceListView):
     url_prefix = "bottle_stock"
     nav_key = "bottle_stock"
     title = "Bottle inventory"
-    description = "How many bottles of each size are in each godown, and their average cost."
+    description = (
+        "Ready bottles for sale: how many of each size are in each godown, and their average cost. "
+        "Bottles come in by themselves when Bottles made is saved; they cannot be added by hand."
+    )
+    adjust_label = "Remove bottles"
     search_fields = ("product_variant__sku", "product_variant__product__name")
     select_related = ("warehouse", "product_variant__product", "product_variant__capacity_unit")
     order_by = ("warehouse__name", "product_variant__sku")
@@ -281,7 +286,8 @@ class AdjustmentCreateView(LoginRequiredMixin, PermissionRequiredMixin, Template
             "verbose_name_plural": "stock on hand",
             "formset_title": "Items",
             "formset_item_name": "item",
-            "formset_hint": "Leave unused rows empty. Stock removed is valued at its current average cost.",
+            "formset_hint": "Leave unused rows empty. Stock removed is valued at its current average cost. "
+            "Bottles can only be removed here; they come in when you save Bottles made.",
             "form_note": "Adjustments are posted immediately and cannot be edited. A wrong adjustment is "
             "corrected by reversing it.",
         }
