@@ -612,6 +612,15 @@ Every control account still reconciled. Measured on SQLite with the test client:
 - Tests: the group tests became section and tab tests (`test_shell.py`, new `test_menu.py` for the list and its permission, key and namespace rules); the navigation tests now check that every page of the list opens with its own name as the heading and shows itself as the one open tab; a test pins that the offline list and cache version match.
 - Checked in a browser on a scratch database: Home, the Sales list, a sale's page (back link and tabs together), Setup (eight tabs, scrolling), a lookup page (Units, which stays under Setup), For accountant (long row, fade, wheel scroll) and the phone view with its drawer. Not checked in a browser: a user with fewer permissions (covered by the menu tests instead).
 
+## 2026-12-15 — After the first look on the test site: no false "server cannot be reached", no admin link, Install app
+
+- The owner sent two screenshots from the test site: the Django admin page (reached by "Users and settings"), and the Waiting to send page with the notice "The server cannot be reached. This is the copy saved on this device…" at the bottom, on a day the server was up. They had asked before that this notice should not come.
+- Why the notice came: with a saved copy at hand, the worker gave up on the server after 6 seconds and showed the copy. The free test server needs 10 to 15 seconds for a page, most of all right after a Reload, so the copy came instead of the real page. `SLOW_SERVER_MS` is now 20 seconds (`serviceworker.js`; the page script's own limits were already longer). A device with no connection still fails at once and still gets the saved copy with the notice, because there the notice is true.
+- "Users and settings" is no longer in the menu; nothing in the app links to the Django admin now. "Other" had only Website messages left, so that line is now a top-level section called Website messages. Users are still added at the admin address. Not changed: the demo guide and the test guide PDFs still say "Other > Users and settings" (rebuilt only when asked, or when a Users screen inside the app replaces the admin site).
+- "Waiting to send" is hidden in the left menu until this device holds a waiting entry (or its page is open); it shows with its number as before.
+- New "Install app" button in the profile menu (and the phone menu): shown only when the browser offers installing, and on an iPhone a line saying Share, then Add to Home Screen. The README says there is no store; the app is installed from the browser.
+- Tests: the slow-server limit, the install event and button, the Waiting to send line, no link to the admin address in the menu or on Home.
+
 ## 2026-12-15 — "What you can make now" shows its figures; Stock is two pages (bottles, material)
 
 - Request: the owner asked what "Runs out first" means and where the bottle count comes from, then asked for a details line, and for the finished bottles and the raw material to be two separate stock pages.
