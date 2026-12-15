@@ -44,7 +44,6 @@ class ExpenseForm(MasterDataForm):
             "category",
             "expense_date",
             "description",
-            "payee",
             "amount",
             "payment_mode",
             "paid_from",
@@ -55,7 +54,6 @@ class ExpenseForm(MasterDataForm):
             "category": "Type of expense",
             "expense_date": "Date",
             "description": "What it was for",
-            "payee": "Paid to",
             "amount": "Amount (PKR)",
             "payment_mode": "How it was paid",
             "paid_from": "Paid from (cash or bank)",
@@ -83,6 +81,9 @@ class ExpenseForm(MasterDataForm):
         )
         self.fields["paid_from"].help_text = "Only for expenses paid now."
         self.fields["load"].help_text = "Only for expenses paid from a salesman's route cash."
+        # Each box is shown only while "How it was paid" needs it (app.js); the server ignores the other.
+        self.fields["paid_from"].show_when = f"payment_mode:{PaymentMode.PAID}"
+        self.fields["load"].show_when = f"payment_mode:{PaymentMode.ROUTE_CASH}"
         self.initial.setdefault("expense_date", timezone.localdate())
 
     def clean_new_category(self):

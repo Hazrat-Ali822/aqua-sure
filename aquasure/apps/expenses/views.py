@@ -197,10 +197,11 @@ class ExpenseDetailView(DocumentDetailView):
             ("Type of expense", f"{expense.category} ({expense.category.expense_account})"),
             ("Date", date_text(expense.expense_date)),
             ("Description", expense.description),
-            ("Payee", expense.payee),
             ("Amount", money(expense.amount)),
             ("Payment", payment_text(expense)),
         ]
+        if expense.payee:  # entered before "Paid to" was taken off the form
+            fields.insert(3, ("Payee", expense.payee))
         if expense.payment_mode == PaymentMode.ROUTE_CASH and expense.load_id:
             fields.append(
                 (

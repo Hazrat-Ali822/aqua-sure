@@ -381,3 +381,24 @@
   );
   showHiddenTabs();
 })();
+
+// A box marked data-show-when="<field name>:<value>" is shown only while that other box of the same form has
+// the value, for example Paid from on the expense form shows only for an expense paid now. Without this
+// script every box stays visible, and the server ignores a box that does not apply.
+(function () {
+  "use strict";
+
+  document.querySelectorAll("[data-show-when]").forEach(function (box) {
+    const rule = box.getAttribute("data-show-when").split(":");
+    const form = box.closest("form");
+    const controller = form && form.elements[rule[0]];
+    if (!controller) {
+      return;
+    }
+    function update() {
+      box.hidden = controller.value !== rule[1];
+    }
+    controller.addEventListener("change", update);
+    update();
+  });
+})();

@@ -21,7 +21,7 @@
   </div>
 </div>
 {% else %}
-<div class="field{% if field.widget_type == "textarea" %} full{% endif %}">
+<div class="field{% if field.widget_type == "textarea" %} full{% endif %}"{% if field.field.show_when %} data-show-when="{{ field.field.show_when }}"{% endif %}>
   <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}&nbsp;*{% endif %}</label>
   {{ field }}
   <div class="field-note">
