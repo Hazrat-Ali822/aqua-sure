@@ -55,7 +55,7 @@ This is the honest limit of the approach:
   top-bar tabs. The worker version and the saved-pages key moved to v5 when the menu changed, so
   copies of the old menu pages are saved again.
 - The worker (`apps/offline/serviceworker.js`): pages are network first, with the saved copy when the server
-  cannot be reached (or does not answer in 6 seconds and a copy exists). Files under `/static/` are
+  cannot be reached (or does not answer in 20 seconds and a copy exists). Files under `/static/` are
   saved copy first, refreshed in the background. At most 300 pages are kept.
 - A page showing a message ("Saved", or a form with errors) is not saved, so an old message never
   comes back. A fixed note on a form (`role="note"`) does not count.
@@ -233,8 +233,10 @@ back online waited out that time. Now:
   front door saying 502, 503 or 504, is not counted as done and stops there.
 - A page the server answers with another error (404, 500) keeps its old copy and the refresh goes on, so one bad
   page cannot keep the others from being refreshed. The refresh then counts as done and says how many pages could
-  not be refreshed. The worker waits up to 30 seconds for a page asked for in the background (6 seconds for a page
-  somebody is waiting for), so a slow server is not mistaken for a server that is away.
+  not be refreshed. The worker waits up to 30 seconds for a page asked for in the background (20 seconds for a page
+  somebody is waiting for), so a slow server is not mistaken for a server that is away. It was 6 seconds at first;
+  the test site, on a small free server, often needs longer, most of all just after a restart, and showed the
+  "server cannot be reached" notice on a server that was up.
 - While behind, a page that is open asks every minute whether the server is back (the browser's `online` event
   does not fire when only the server was down). It asks the small "who is signed in" question first, and only
   starts a refresh when that is answered, so a server that is still down costs one tiny request a minute.

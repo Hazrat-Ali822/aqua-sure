@@ -29,8 +29,10 @@ const LOGOUT_URL = "/app/logout/";
 const NEVER_SAVE = [LOGIN_URL, LOGOUT_URL, "/app/password/", "/app/password/done/", OFFLINE_URL];
 
 const MAX_SAVED_PAGES = 300;
-// With a saved copy at hand, a server that has not answered in this time counts as unreachable.
-const SLOW_SERVER_MS = 6000;
+// With a saved copy at hand, a server that has not answered in this time counts as unreachable. A small server
+// can take 10 to 15 seconds for a page, most of all right after it was restarted, and a saved copy with
+// "the server cannot be reached" over it would be a false alarm; a device with no connection fails at once anyway.
+const SLOW_SERVER_MS = 20000;
 // Days without reaching the server after which the saved pages are deleted. The server puts the number in
 // (apps/offline/views.py: service_worker); 0, or no number at all, means never.
 const WIPE_AFTER_DAYS = Number("__WIPE_AFTER_DAYS__");

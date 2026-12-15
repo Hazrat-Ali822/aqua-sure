@@ -207,6 +207,11 @@ class FreshDataTests(TestCase):
         self.assertGreater(warm, slow)
         self.assertIn("warm ? WARM_FETCH_MS", worker)
 
+    def test_a_slow_small_server_is_not_taken_for_one_that_cannot_be_reached(self):
+        """The test site can take 10 to 15 seconds for a page; the notice is for real outages."""
+        worker = SERVICE_WORKER_FILE.read_text(encoding="utf-8")
+        self.assertGreaterEqual(int(re.search(r"SLOW_SERVER_MS = (\d+)", worker).group(1)), 20000)
+
     def test_the_page_script_asks_whether_the_server_is_back_while_the_device_is_behind(self):
         page = STATIC_JS.read_text(encoding="utf-8")
         pieces = ("BEHIND_KEY", "isBehind()", "RETURN_CHECK_MS", "exclusively(", "markBehind()", "answerFor(")
