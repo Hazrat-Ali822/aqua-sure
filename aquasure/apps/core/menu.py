@@ -80,6 +80,7 @@ SECTIONS = (
             ),
             Page("Stock in and out", "inventory:movement_list", "inventory.view_stockmovement", "movements"),
         ),
+    ),
     Section(
         "Inventory",
         "store",
@@ -91,7 +92,6 @@ SECTIONS = (
                 "bottle_stock",
             ),
         ),
-    ),
     ),
     Section(
         "Selling",
