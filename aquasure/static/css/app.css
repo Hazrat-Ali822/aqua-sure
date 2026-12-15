@@ -1052,6 +1052,16 @@ body.app {
   color: var(--slate-muted);
 }
 
+/* A hint under a table cell's text (the figures behind "Runs out first"). */
+.data-table td .form-hint {
+  display: block;
+}
+
+.data-table details summary {
+  cursor: pointer;
+  color: var(--slate-muted);
+}
+
 /* ---------- Documents ---------- */
 
 .status {

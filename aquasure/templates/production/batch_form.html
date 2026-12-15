@@ -21,14 +21,33 @@
           <td colspan="2">No recipe yet</td>
           {% else %}
           <td>{{ line.can_make }} bottle{{ line.can_make|pluralize }}</td>
-          <td>{{ line.limited_by.name }}</td>
+          <td>
+            {{ line.limited_by.name }}
+            {% with first=line.materials.0 %}
+            <span class="form-hint">{{ first.free_text }} {{ first.material.unit.symbol }} free, {{ first.per_bottle_text }} {{ first.material.unit.symbol }} for each bottle</span>
+            {% endwith %}
+          </td>
           {% endif %}
         </tr>
+        {% if line.materials|length > 1 %}
+        <tr>
+          <td colspan="3">
+            <details>
+              <summary>All materials for {{ line.variant }}</summary>
+              <ul>
+                {% for m in line.materials %}
+                <li>{{ m.material.name }}: {{ m.free_text }} {{ m.material.unit.symbol }} free ÷ {{ m.per_bottle_text }} {{ m.material.unit.symbol }} for each bottle = {{ m.possible }} bottle{{ m.possible|pluralize }}</li>
+                {% endfor %}
+              </ul>
+            </details>
+          </td>
+        </tr>
+        {% endif %}
         {% endfor %}
       </tbody>
     </table>
   </div>
-  <p class="form-hint">Each line assumes all this material goes to that product.</p>
+  <p class="form-hint">Each line assumes all this material goes to that product. Free is what is in the godown, less what saved plans will use. A bottle's material includes the extra allowed for waste.</p>
 </section>
 {% endif %}
 {% endblock %}

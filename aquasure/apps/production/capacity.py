@@ -22,10 +22,38 @@ HUNDRED = Decimal("100")
 
 
 @dataclass(frozen=True)
+class MaterialLine:
+    """One material of a recipe: what is free, what one bottle needs, and the bottles that makes."""
+
+    material: object  # the RawMaterial
+    free: Decimal
+    per_bottle: Decimal  # includes wastage
+    possible: int
+
+    @property
+    def free_text(self) -> str:
+        return plain_number(self.free, 3)
+
+    @property
+    def per_bottle_text(self) -> str:
+        return plain_number(self.per_bottle, 4)
+
+
+def plain_number(value: Decimal, places: int) -> str:
+    """The number without trailing zeros: 1.0200 reads 1.02, 396.000 reads 396."""
+    text = f"{value:,.{places}f}".rstrip("0").rstrip(".")
+    if text in ("", "0") and value > 0:
+        return f"under {Decimal(1).scaleb(-places):f}"
+    return text or "0"
+
+
+@dataclass(frozen=True)
 class CapacityLine:
     variant: ProductVariant
     can_make: int | None  # None: no approved recipe is in effect
     limited_by: object | None  # the RawMaterial that runs out first
+    # Every material of the recipe, the one that runs out first at the top.
+    materials: tuple[MaterialLine, ...] = ()
 
 
 def production_capacity(warehouse: Warehouse, on_date: date) -> list[CapacityLine]:
@@ -47,7 +75,9 @@ def production_capacity(warehouse: Warehouse, on_date: date) -> list[CapacityLin
         recipes.setdefault(recipe.product_variant_id, recipe)
 
     items = defaultdict(list)
-    for item in RecipeItem.objects.filter(recipe__in=recipes.values()).select_related("raw_material"):
+    for item in RecipeItem.objects.filter(recipe__in=recipes.values()).select_related(
+        "raw_material", "raw_material__unit"
+    ):
         items[item.recipe_id].append(item)
 
     on_hand = dict(
@@ -69,15 +99,14 @@ def production_capacity(warehouse: Warehouse, on_date: date) -> list[CapacityLin
         if not recipe_items:
             lines.append(CapacityLine(variant, None, None))
             continue
-        best: int | None = None
-        limiting = None
+        materials = []
         for item in recipe_items:
             free = max(
                 on_hand.get(item.raw_material_id, ZERO) - planned.get(item.raw_material_id, ZERO), ZERO
             )
             per_bottle = item.quantity_required * (1 + item.wastage_percent / HUNDRED) / recipe.output_qty
-            possible = int(free // per_bottle)
-            if best is None or possible < best:
-                best, limiting = possible, item.raw_material
-        lines.append(CapacityLine(variant, best, limiting))
+            materials.append(MaterialLine(item.raw_material, free, per_bottle, int(free // per_bottle)))
+        # The first of the smallest, as before; a stable sort keeps it on top.
+        materials.sort(key=lambda line: line.possible)
+        lines.append(CapacityLine(variant, materials[0].possible, materials[0].material, tuple(materials)))
     return lines

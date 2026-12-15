@@ -14,7 +14,7 @@ from apps.core.tests import factories
 from apps.core.tests.helpers import make_user, sync_roles
 from apps.inventory.models import AdjustmentReason
 from apps.inventory.services import StockLine, post_adjustment
-from apps.production.capacity import production_capacity
+from apps.production.capacity import plain_number, production_capacity
 from apps.production.models import ProductionBatch, Recipe, RecipeItem
 from apps.production.services import approve_recipe, assign_recipe_version, plan_batch
 
@@ -92,6 +92,25 @@ class CapacityTests(TestCase):
         self.assertEqual(self.lines()[self.variant].can_make, 100)
         self.stock(self.cap, "10")
         self.assertEqual(self.lines()[self.variant].can_make, 109)  # floor(120 / 1.1)
+
+    def test_every_material_shows_its_free_quantity_need_and_bottles_with_the_limiting_one_first(self):
+        self.add_recipe(items=[(self.cap, "100", "0"), (self.seal, "200", "10")])
+        self.stock(self.cap, "500")
+        self.stock(self.seal, "330")
+        self.plan("50")  # 50 bottles planned: 50 caps and 110 seals are spoken for
+        line = self.lines()[self.variant]
+        self.assertEqual([m.material for m in line.materials], [self.seal, self.cap])
+        seal, cap = line.materials
+        self.assertEqual((seal.free, seal.per_bottle, seal.possible), (D("220"), D("2.2"), 100))
+        self.assertEqual((cap.free, cap.per_bottle, cap.possible), (D("450"), D("1"), 450))
+        self.assertEqual((line.can_make, line.limited_by), (100, self.seal))
+
+    def test_numbers_are_shown_without_trailing_zeros(self):
+        self.assertEqual(plain_number(D("1.0200000"), 4), "1.02")
+        self.assertEqual(plain_number(D("396.000"), 3), "396")
+        self.assertEqual(plain_number(D("1234.5"), 3), "1,234.5")
+        self.assertEqual(plain_number(D("0"), 3), "0")
+        self.assertEqual(plain_number(D("0.00004"), 4), "under 0.0001")
 
     def test_recipe_output_quantity_scales(self):
         self.add_recipe(items=[(self.cap, "50", "0")], output="10")  # 5 caps per bottle
@@ -197,6 +216,30 @@ class PlanFormCapacityTests(TestCase):
         self.assertContains(response, "Each line assumes all this material goes to that product.")
         self.assertContains(response, "Cap 55 mm")
         self.assertNotContains(response, "Plan anyway")
+
+    def test_page_shows_the_figures_behind_runs_out_first(self):
+        self.client.force_login(self.supervisor)
+        response = self.client.get(reverse("production:batch_create"))
+        self.assertContains(response, "50 pc free, 1 pc for each bottle")
+        # One material only: there is no longer list to open.
+        self.assertNotContains(response, "All materials for")
+
+    def test_page_lists_every_material_when_the_recipe_has_more_than_one(self):
+        seal = factories.material("SEAL", "Seal")
+        variant = factories.variant("AS-5L", D("5"))
+        recipe = Recipe(
+            product_variant=variant, recipe_code="std", output_qty=D("10"), effective_from=LONG_AGO
+        )
+        assign_recipe_version(recipe)
+        recipe.save()
+        RecipeItem.objects.create(recipe=recipe, raw_material=self.cap, quantity_required=D("10"))
+        RecipeItem.objects.create(recipe=recipe, raw_material=seal, quantity_required=D("10"))
+        approve_recipe(recipe, user=factories.user("second-approver"))
+        self.client.force_login(self.supervisor)
+        response = self.client.get(reverse("production:batch_create"))
+        self.assertContains(response, "All materials for")
+        self.assertContains(response, "Seal: 0 pc free ÷ 1 pc for each bottle = 0 bottles")
+        self.assertContains(response, "Cap 55 mm: 50 pc free ÷ 1 pc for each bottle = 50 bottles")
 
     def test_page_lists_variant_without_recipe(self):
         factories.variant("AS-5L", D("5"))
