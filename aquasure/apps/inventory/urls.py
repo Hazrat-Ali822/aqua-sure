@@ -14,6 +14,11 @@ urlpatterns = [
     # The old single stock page: saved links and bookmarks go to the bottles page.
     path("stock/", RedirectView.as_view(pattern_name="inventory:bottle_stock_list", query_string=True)),
     path("adjustments/new/", stock_views.AdjustmentCreateView.as_view(), name="adjustment_create"),
+    path(
+        "adjustments/bottles/new/",
+        stock_views.BottleRemovalCreateView.as_view(),
+        name="bottle_removal_create",
+    ),
     path("movements/", stock_views.StockMovementListView.as_view(), name="movement_list"),
     path("movements/<int:pk>/", stock_views.StockMovementDetailView.as_view(), name="movement_detail"),
     path("movements/<int:pk>/reverse/", stock_views.ReverseMovementView.as_view(), name="movement_reverse"),

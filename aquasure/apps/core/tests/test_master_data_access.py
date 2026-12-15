@@ -92,6 +92,7 @@ class MasterDataAccessTests(TestCase):
             "production:recipe_create",
             "production:parameter_create",
             "inventory:adjustment_create",
+            "inventory:bottle_removal_create",
         )
         self.client.force_login(make_user("nobody"))
         for name in lists + creates:

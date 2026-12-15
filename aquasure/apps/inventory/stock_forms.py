@@ -1,7 +1,7 @@
 """Forms for entering stock adjustments (opening stock, count corrections, damage, loss).
 
-Materials can be added or removed. Bottles can only be removed: they come into inventory when a
-production batch is completed.
+There are two: one for materials (Stock), which can add or remove, and one for ready bottles
+(Inventory), which can only remove. Bottles come into inventory when a production batch is completed.
 """
 
 import uuid
@@ -21,23 +21,24 @@ from .models import AdjustmentReason, Warehouse
 DIRECTION_IN = "in"
 DIRECTION_OUT = "out"
 
+MATERIALS = "materials"
+BOTTLES = "bottles"
+
 BOTTLES_COME_FROM_PRODUCTION = (
-    "Bottles cannot be added here. They go into Bottle inventory by themselves when you "
-    "save Bottles made. You can still remove broken or lost bottles."
+    "Choose a material. Bottles are not added here: they go into Bottle inventory by themselves "
+    "when you save Bottles made."
 )
 
 
-def item_choices() -> list:
-    """Grouped choices: products as ``v:<id>`` and raw materials as ``m:<id>`` (active only)."""
-    variants = ProductVariant.objects.filter(active=True, product__active=True).select_related(
-        "product", "capacity_unit"
-    )
+def item_choices(kind: str = MATERIALS) -> list:
+    """Active raw materials as ``m:<id>``, or active bottle sizes as ``v:<id>``."""
+    if kind == BOTTLES:
+        variants = ProductVariant.objects.filter(active=True, product__active=True).select_related(
+            "product", "capacity_unit"
+        )
+        return [("", "---------"), *((f"v:{v.pk}", str(v)) for v in variants)]
     materials = RawMaterial.objects.filter(active=True).select_related("unit")
-    return [
-        ("", "---------"),
-        ("Products", [(f"v:{v.pk}", str(v)) for v in variants]),
-        ("Raw materials", [(f"m:{m.pk}", f"{m} [{m.unit.symbol}]") for m in materials]),
-    ]
+    return [("", "---------"), *((f"m:{m.pk}", f"{m} [{m.unit.symbol}]") for m in materials)]
 
 
 def resolve_item(value: str):
@@ -62,6 +63,13 @@ class AdjustmentForm(AccessibleErrorsMixin, forms.Form):
     )
     submission_key = forms.UUIDField(widget=forms.HiddenInput, initial=uuid.uuid4)
 
+    def __init__(self, *args, kind=MATERIALS, **kwargs):
+        super().__init__(*args, **kwargs)
+        if kind == BOTTLES:
+            # Bottles are never opened by hand, so "Opening stock" is not offered for removing them.
+            self.fields["reason"].choices = [c for c in AdjustmentReason.choices if c[0] != "opening"]
+            self.initial.setdefault("reason", AdjustmentReason.DAMAGE)
+
     def clean_movement_date(self):
         value = self.cleaned_data["movement_date"]
         if value > timezone.localdate():
@@ -84,24 +92,29 @@ class AdjustmentLineForm(AccessibleErrorsMixin, forms.Form):
         help_text="Needed when adding stock.",
     )
 
-    def __init__(self, *args, choices=None, **kwargs):
+    def __init__(self, *args, choices=None, kind=MATERIALS, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["item"].choices = choices or []
+        self.kind = kind
+        item = self.fields["item"]
+        item.choices = choices or []
+        if kind == BOTTLES:
+            # Bottles can only be taken out, so there is no direction and no cost to enter.
+            del self.fields["direction"], self.fields["unit_cost"]
+            item.error_messages["invalid_choice"] = "Choose a bottle size."
+        else:
+            item.error_messages["invalid_choice"] = BOTTLES_COME_FROM_PRODUCTION
 
     def clean(self):
         cleaned = super().clean()
+        if self.kind == BOTTLES:
+            cleaned["direction"] = DIRECTION_OUT
         value = cleaned.get("item")
         if value:
             cleaned["stock_item"] = resolve_item(value)
             if cleaned["stock_item"] is None:
-                self.add_error("item", "Choose an active product or raw material.")
-            elif isinstance(cleaned["stock_item"], ProductVariant):
-                if cleaned.get("direction") == DIRECTION_IN:
-                    self.add_error("item", BOTTLES_COME_FROM_PRODUCTION)
-                elif not is_whole(cleaned.get("quantity") or 0):
-                    self.add_error(
-                        "quantity", "Enter a whole number: bottles and packs are counted one by one."
-                    )
+                self.add_error("item", "Choose an active bottle size or material.")
+            elif self.kind == BOTTLES and not is_whole(cleaned.get("quantity") or 0):
+                self.add_error("quantity", "Enter a whole number: bottles and packs are counted one by one.")
         if cleaned.get("direction") == DIRECTION_IN and cleaned.get("unit_cost") is None:
             self.add_error("unit_cost", "Enter the unit cost of the stock being added.")
         return cleaned

@@ -1,4 +1,7 @@
-"""Bottles enter inventory only when Bottles made is saved; they cannot be added by hand."""
+"""Bottles enter inventory only when Bottles made is saved; they cannot be added by hand.
+
+Stock adjusts materials (add or remove); Inventory only removes bottles, on its own page.
+"""
 
 import uuid
 from decimal import Decimal
@@ -17,7 +20,7 @@ from apps.inventory.stock_forms import BOTTLES_COME_FROM_PRODUCTION
 D = Decimal
 
 
-class AdjustStockForBottlesTests(TestCase):
+class AdjustStockTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         sync_roles()
@@ -36,51 +39,107 @@ class AdjustStockForBottlesTests(TestCase):
     def setUp(self):
         self.client.force_login(self.owner)
 
-    def adjust(self, item, direction, quantity="5", cost=""):
+    def post(self, url_name, row, reason="count"):
         data = {
             "warehouse": str(self.main.pk),
-            "reason": "count",
+            "reason": reason,
             "movement_date": timezone.localdate().isoformat(),
             "notes": "Count sheet 1",
             "submission_key": str(uuid.uuid4()),
         }
-        data.update(
-            formset_data([{"item": item, "direction": direction, "quantity": quantity, "unit_cost": cost}])
-        )
-        return self.client.post(reverse("inventory:adjustment_create"), data)
+        data.update(formset_data([row]))
+        return self.client.post(reverse(url_name), data)
 
     def bottles_on_hand(self):
         return StockBalance.objects.get(product_variant=self.bottle).quantity_on_hand
 
-    def test_bottles_cannot_be_added_by_hand(self):
-        movements = StockMovement.objects.count()
-        response = self.adjust(f"v:{self.bottle.pk}", "in", cost="10")
-        self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.context["formset"].forms[0].errors["item"], [BOTTLES_COME_FROM_PRODUCTION])
-        self.assertContains(response, "They go into Bottle inventory by themselves", status_code=400)
-        self.assertEqual(StockMovement.objects.count(), movements)
-        self.assertEqual(self.bottles_on_hand(), D("50"))
+    # ---- Stock: materials only ------------------------------------------------------------------
 
-    def test_broken_or_lost_bottles_can_still_be_removed(self):
-        response = self.adjust(f"v:{self.bottle.pk}", "out", quantity="3")
-        movement = StockMovement.objects.latest("pk")
-        self.assertRedirects(response, reverse("inventory:movement_detail", args=[movement.pk]))
-        self.assertEqual(self.bottles_on_hand(), D("47"))
+    def test_the_stock_form_offers_materials_and_no_bottles(self):
+        page = self.client.get(reverse("inventory:adjustment_create"))
+        self.assertContains(page, f"m:{self.cap.pk}")
+        self.assertNotContains(page, f"v:{self.bottle.pk}")
+        self.assertContains(page, "Add to stock")
+
+    def test_a_bottle_cannot_be_adjusted_on_the_stock_form(self):
+        movements = StockMovement.objects.count()
+        for direction in ("in", "out"):
+            with self.subTest(direction=direction):
+                response = self.post(
+                    "inventory:adjustment_create",
+                    {
+                        "item": f"v:{self.bottle.pk}",
+                        "direction": direction,
+                        "quantity": "5",
+                        "unit_cost": "10",
+                    },
+                )
+                self.assertEqual(response.status_code, 400)
+                errors = response.context["formset"].forms[0].errors["item"]
+                self.assertEqual(errors, [BOTTLES_COME_FROM_PRODUCTION])
+                self.assertEqual(StockMovement.objects.count(), movements)
+                self.assertEqual(self.bottles_on_hand(), D("50"))
 
     def test_materials_can_still_be_added_by_hand(self):
-        response = self.adjust(f"m:{self.cap.pk}", "in", quantity="500", cost="2")
+        row = {"item": f"m:{self.cap.pk}", "direction": "in", "quantity": "500", "unit_cost": "2"}
+        response = self.post("inventory:adjustment_create", row)
         movement = StockMovement.objects.latest("pk")
         self.assertRedirects(response, reverse("inventory:movement_detail", args=[movement.pk]))
         self.assertEqual(StockBalance.objects.get(raw_material=self.cap).quantity_on_hand, D("500"))
 
-    def test_the_bottle_page_offers_removing_and_says_where_bottles_come_from(self):
+    # ---- Inventory: bottles can only be removed -------------------------------------------------
+
+    def test_the_bottle_form_offers_bottles_only_and_no_adding(self):
+        page = self.client.get(reverse("inventory:bottle_removal_create"))
+        self.assertContains(page, f"v:{self.bottle.pk}")
+        self.assertNotContains(page, f"m:{self.cap.pk}")
+        for text in ("Add to stock", "Unit cost", "Opening stock", "Raw materials"):
+            self.assertNotContains(page, text)
+        self.assertContains(page, "<h1")
+        self.assertContains(page, "Remove bottles")
+        self.assertContains(page, "they cannot be added here")
+
+    def test_broken_or_lost_bottles_can_be_removed(self):
+        response = self.post(
+            "inventory:bottle_removal_create", {"item": f"v:{self.bottle.pk}", "quantity": "3"}, "damage"
+        )
+        movement = StockMovement.objects.latest("pk")
+        self.assertRedirects(response, reverse("inventory:movement_detail", args=[movement.pk]))
+        self.assertEqual(self.bottles_on_hand(), D("47"))
+        self.assertEqual(movement.reason, "damage")
+        self.assertContains(self.client.get(reverse("inventory:movement_detail", args=[movement.pk])), "47")
+
+    def test_the_bottle_form_never_adds_even_if_a_direction_is_sent(self):
+        self.post(
+            "inventory:bottle_removal_create",
+            {"item": f"v:{self.bottle.pk}", "direction": "in", "quantity": "5", "unit_cost": "10"},
+        )
+        self.assertEqual(self.bottles_on_hand(), D("45"))
+
+    def test_the_bottle_form_refuses_materials_decimals_and_opening_stock(self):
+        movements = StockMovement.objects.count()
+        for row, field in (
+            ({"item": f"m:{self.cap.pk}", "quantity": "5"}, "item"),
+            ({"item": f"v:{self.bottle.pk}", "quantity": "2.5"}, "quantity"),
+        ):
+            with self.subTest(field=field):
+                response = self.post("inventory:bottle_removal_create", row)
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(field, response.context["formset"].forms[0].errors)
+        opening = self.post(
+            "inventory:bottle_removal_create", {"item": f"v:{self.bottle.pk}", "quantity": "5"}, "opening"
+        )
+        self.assertEqual(opening.status_code, 400)
+        self.assertIn("reason", opening.context["form"].errors)
+        self.assertEqual(StockMovement.objects.count(), movements)
+        self.assertEqual(self.bottles_on_hand(), D("50"))
+
+    def test_the_bottle_pages_say_where_bottles_come_from(self):
         page = self.client.get(reverse("inventory:bottle_stock_list"))
-        self.assertContains(page, reverse("inventory:adjustment_create"))
+        self.assertContains(page, reverse("inventory:bottle_removal_create"))
         self.assertContains(page, "Remove bottles")
         self.assertNotContains(page, "Adjust stock")
         self.assertContains(page, "Bottles come in by themselves when Bottles made is saved")
-        self.assertContains(self.client.get(reverse("inventory:material_stock_list")), "Adjust stock")
-
-    def test_the_adjust_page_tells_people_bottles_only_come_from_bottles_made(self):
-        page = self.client.get(reverse("inventory:adjustment_create"))
-        self.assertContains(page, "Bottles can only be removed here")
+        stock = self.client.get(reverse("inventory:material_stock_list"))
+        self.assertContains(stock, "Adjust stock")
+        self.assertContains(stock, reverse("inventory:adjustment_create"))

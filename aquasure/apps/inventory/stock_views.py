@@ -14,7 +14,14 @@ from apps.core.formats import show_date, show_datetime
 
 from .models import MovementType, StockBalance, StockMovement, Warehouse, WarehouseType
 from .services import REVERSIBLE_TYPES, StockError, StockLine, post_adjustment, reverse_movement
-from .stock_forms import DIRECTION_IN, AdjustmentForm, AdjustmentLineFormSet, item_choices
+from .stock_forms import (
+    BOTTLES,
+    DIRECTION_IN,
+    MATERIALS,
+    AdjustmentForm,
+    AdjustmentLineFormSet,
+    item_choices,
+)
 
 SOURCE_DETAIL_URLS = {
     "purchases.purchasereceipt": "purchases:receipt_detail",
@@ -71,6 +78,7 @@ class StockBalanceListView(RecordListView):
     url_namespace = "inventory"
     create_allowed = False
     adjust_label = "Adjust stock"
+    adjust_url_name = "inventory:adjustment_create"
     columns = (
         Column("Item", lambda b: b.item),
         Column("Godown", "warehouse.name"),
@@ -114,7 +122,7 @@ class StockBalanceListView(RecordListView):
         if self.request.user.has_perm("inventory.add_stockmovement"):
             context["can_add"] = True
             context["add_label"] = self.adjust_label
-            context["create_url"] = reverse("inventory:adjustment_create")
+            context["create_url"] = reverse(self.adjust_url_name)
         return context
 
 
@@ -127,6 +135,7 @@ class BottleStockListView(StockBalanceListView):
         "Bottles come in by themselves when Bottles made is saved; they cannot be added by hand."
     )
     adjust_label = "Remove bottles"
+    adjust_url_name = "inventory:bottle_removal_create"
     search_fields = ("product_variant__sku", "product_variant__product__name")
     select_related = ("warehouse", "product_variant__product", "product_variant__capacity_unit")
     order_by = ("warehouse__name", "product_variant__sku")
@@ -265,31 +274,43 @@ class ReverseMovementView(DocumentActionView):
 
 
 class AdjustmentCreateView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
-    """Post opening stock, count corrections, damage and losses as one adjustment movement."""
+    """Post opening stock, count corrections, damage and losses of materials as one adjustment."""
 
     permission_required = "inventory.add_stockmovement"
     template_name = "masterdata/form.html"
+    kind = MATERIALS
+    nav_key = "material_stock"
+    heading = "Adjust stock"
+    list_url_name = "inventory:material_stock_list"
+    verbose_name_plural = "stock on hand"
+    formset_item_name = "item"
+    success_message = "Stock adjustment {number} posted."
+    formset_hint = "Leave unused rows empty. Stock removed is valued at its current average cost."
+    form_note = (
+        "Adjustments are posted immediately and cannot be edited. A wrong adjustment is corrected by "
+        "reversing it."
+    )
 
     def forms(self):
         data = self.request.POST if self.request.method == "POST" else None
-        form = AdjustmentForm(data, initial={"movement_date": timezone.localdate()})
-        formset = AdjustmentLineFormSet(data, prefix="items", form_kwargs={"choices": item_choices()})
+        form = AdjustmentForm(data, kind=self.kind, initial={"movement_date": timezone.localdate()})
+        formset = AdjustmentLineFormSet(
+            data, prefix="items", form_kwargs={"choices": item_choices(self.kind), "kind": self.kind}
+        )
         return form, formset
 
     def context(self, form, formset):
         return {
             "form": form,
             "formset": formset,
-            "nav_key": "material_stock",
-            "heading": "Adjust stock",
-            "list_url": reverse("inventory:material_stock_list"),
-            "verbose_name_plural": "stock on hand",
+            "nav_key": self.nav_key,
+            "heading": self.heading,
+            "list_url": reverse(self.list_url_name),
+            "verbose_name_plural": self.verbose_name_plural,
             "formset_title": "Items",
-            "formset_item_name": "item",
-            "formset_hint": "Leave unused rows empty. Stock removed is valued at its current average cost. "
-            "Bottles can only be removed here; they come in when you save Bottles made.",
-            "form_note": "Adjustments are posted immediately and cannot be edited. A wrong adjustment is "
-            "corrected by reversing it.",
+            "formset_item_name": self.formset_item_name,
+            "formset_hint": self.formset_hint,
+            "form_note": self.form_note,
         }
 
     def get(self, request, *args, **kwargs):
@@ -327,5 +348,25 @@ class AdjustmentCreateView(LoginRequiredMixin, PermissionRequiredMixin, Template
         except StockError as exc:
             form.add_error(None, str(exc))
             return self.render_to_response(self.context(form, formset), status=400)
-        messages.success(request, f"Stock adjustment {movement.movement_number} posted.")
+        messages.success(request, self.success_message.format(number=movement.movement_number))
         return HttpResponseRedirect(reverse("inventory:movement_detail", args=[movement.pk]))
+
+
+class BottleRemovalCreateView(AdjustmentCreateView):
+    """Take broken, lost or miscounted bottles out of inventory. Bottles only ever come in from production."""
+
+    kind = BOTTLES
+    nav_key = "bottle_stock"
+    heading = "Remove bottles"
+    list_url_name = "inventory:bottle_stock_list"
+    verbose_name_plural = "bottle inventory"
+    formset_item_name = "bottle size"
+    success_message = "Bottles removed ({number})."
+    formset_hint = (
+        "Leave unused rows empty. Bottles come into inventory by themselves when you save Bottles made; "
+        "they cannot be added here."
+    )
+    form_note = (
+        "Bottles removed are posted immediately and cannot be edited. A wrong entry is corrected by "
+        "reversing it."
+    )
