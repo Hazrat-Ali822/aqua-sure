@@ -260,6 +260,16 @@ class ChangeUserTests(UsersTestCase):
             },
         )
 
+    def test_the_top_bar_keeps_showing_the_person_who_is_signed_in(self):
+        """The person being edited must not take the place of the signed-in person in the profile menu."""
+        self.salesman.first_name, self.salesman.last_name = "Salman", "Khan"
+        self.salesman.save()
+        for name in ("accounts:user_update", "accounts:user_password"):
+            with self.subTest(name=name):
+                response = self.client.get(reverse(name, args=[self.salesman.pk]))
+                self.assertContains(response, 'title="owner"')
+                self.assertNotContains(response, 'title="salesman"')
+
     def test_the_edit_page_shows_the_current_roles_ticked(self):
         response = self.client.get(reverse("accounts:user_update", args=[self.salesman.pk]))
         self.assertContains(response, f'value="{role_id(roles.SALESMAN)}" id="id_roles_', count=1)

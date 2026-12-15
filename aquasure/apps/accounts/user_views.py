@@ -93,6 +93,8 @@ class UserPageMixin:
     """The look of the Users forms: they share the master-data form page."""
 
     template_name = "accounts/user_form.html"
+    # Not "user": that name belongs to the signed-in person, and the page's top bar shows it.
+    context_object_name = "account"
     heading = ""
     form_note = ""
     show_password_box = False
