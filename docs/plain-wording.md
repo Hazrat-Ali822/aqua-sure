@@ -131,7 +131,7 @@ Daily forms use these labels. Model names, list columns and admin keep their old
 | Expenses | Categories | Types of expense (New type of expense) |
 | New expense | Expense date | Date |
 | New expense | Description | What it was for |
-| New expense | Payee | Paid to |
+| New expense | Payee | (taken off the form; an older expense that has one still shows Payee on its page) |
 | New expense | Amount | Amount (PKR) |
 | New expense | Payment mode | How it was paid |
 | New expense | Paid from | Paid from (cash or bank) |
