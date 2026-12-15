@@ -5,14 +5,14 @@ from django.urls import reverse
 
 from apps.accounts import roles
 from apps.core.tests.helpers import make_user, sync_roles
-from apps.delivery.models import Vehicle, VehicleType
+from apps.delivery.models import Vehicle
 from apps.inventory.models import Warehouse, WarehouseType
 
 
 class WarehouseRuleTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.vehicle = Vehicle.objects.create(registration_number="LEB-1234", vehicle_type=VehicleType.PICKUP)
+        cls.vehicle = Vehicle.objects.create(registration_number="LEB-1234", vehicle_type="Pickup")
 
     def test_vehicle_location_requires_a_vehicle_and_others_must_not_have_one(self):
         with self.assertRaisesMessage(ValidationError, "Choose the vehicle"):
@@ -49,8 +49,8 @@ class WarehouseViewTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         sync_roles()
-        cls.free = Vehicle.objects.create(registration_number="LEB-1", vehicle_type=VehicleType.PICKUP)
-        cls.taken = Vehicle.objects.create(registration_number="LEB-2", vehicle_type=VehicleType.PICKUP)
+        cls.free = Vehicle.objects.create(registration_number="LEB-1", vehicle_type="Pickup")
+        cls.taken = Vehicle.objects.create(registration_number="LEB-2", vehicle_type="Pickup")
         Warehouse.objects.create(
             code="V-TAKEN", name="Taken", warehouse_type=WarehouseType.VEHICLE, vehicle=cls.taken
         )

@@ -43,7 +43,9 @@ class SmallSizeChainTests(TestCase):
         cls.pet1 = factories.material("PET-1L", "1 L empty bottle")
         cls.pet15 = factories.material("PET-15L", "1.5 L empty bottle")
         cls.cap = factories.material("CAP-28", "28 mm cap")  # one cap fits both sizes
-        cls.walk_in = factories.customer("WALK-IN", "Walk-in customer", customer_type="walk_in")
+        cls.walk_in = factories.customer(
+            "WALK-IN", "Walk-in customer", customer_type="Walk-in (unregistered)"
+        )
         factories.price(cls.litre, "60.00")
         factories.price(cls.litre_half, "90.00")
         post_adjustment(

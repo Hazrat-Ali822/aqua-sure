@@ -23,3 +23,10 @@ def most_used(queryset, field: str, limit: int = LIMIT) -> list[str]:
 def suggest_from(field, list_id: str) -> None:
     """Tie a form field's text box to the suggestion list with this id (the form page prints the list)."""
     field.widget.attrs.update({"list": list_id, "autocomplete": "off"})
+
+
+def standard_and_used(standard, queryset, field: str) -> list[str]:
+    """The names already used in ``field`` (the most used first), then the standard names not used yet."""
+    used = most_used(queryset, field)
+    seen = {name.casefold() for name in used}
+    return used + [name for name in standard if name.casefold() not in seen]

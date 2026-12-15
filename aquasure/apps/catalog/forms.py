@@ -6,9 +6,10 @@ from django.db.models import Q
 from django.forms import BaseInlineFormSet, inlineformset_factory
 from django.utils import timezone
 
-from apps.core.forms import MasterDataForm, NewChoice, NewChoiceMixin
+from apps.core.forms import MasterDataForm, NewChoice, NewChoiceMixin, OpenListMixin
 
 from .models import (
+    PACKAGING_TYPES,
     ContainerType,
     Product,
     ProductCategory,
@@ -80,7 +81,9 @@ class ProductForm(NewChoiceMixin, MasterDataForm):
         self.limit_to_active("category")
 
 
-class VariantForm(MasterDataForm):
+class VariantForm(OpenListMixin, MasterDataForm):
+    open_lists = {"packaging_type": ("packaging-types", PACKAGING_TYPES)}
+
     class Meta:
         model = ProductVariant
         fields = [

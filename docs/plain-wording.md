@@ -187,6 +187,7 @@ Rules for every screen:
 - A dropdown whose record may be missing offers a way to add it, never a dead end:
   - for a simple list (a category) a box follows it: "Or type a new category". Choose one or type one, not both. A name that already exists is used, not added twice.
   - for a bigger record (a customer, a supplier, a unit, an employee) a link under it says "Add a new customer" and so on, and brings the person back with the new one chosen. It shows only to someone who may add that record.
+- A type that is only a label (customer type, vehicle type, packaging) is a text box that offers the usual names and the ones already used: "Pick one, or type your own. Clear the box to see the whole list."
 - A box that offers what is already saved (the address, area and city of a customer, the address of a supplier) says under it: "Type it, or start typing to pick one already saved." Anything new can still be typed.
 
 | Where | Old | New |

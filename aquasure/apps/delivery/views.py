@@ -32,7 +32,7 @@ class VehicleViewMixin:
 class VehicleListView(VehicleViewMixin, RecordListView):
     columns = (
         Column("Registration", "registration_number"),
-        Column("Type", "get_vehicle_type_display"),
+        Column("Type", "vehicle_type"),
         Column("Ownership", "get_ownership_type_display"),
         Column("Owner", "owner_employee"),
         Column("Capacity", capacity),

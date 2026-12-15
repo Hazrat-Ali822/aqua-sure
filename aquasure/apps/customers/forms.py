@@ -2,16 +2,18 @@ from django import forms
 from django.db.models import Q
 from django.forms import BaseInlineFormSet, inlineformset_factory
 
-from apps.core.forms import MasterDataForm
+from apps.core.forms import MasterDataForm, OpenListMixin
 from apps.core.suggestions import suggest_from
 from apps.employees.models import WORKING_STATUSES
 
-from .models import Customer, CustomerAddress
+from .models import CUSTOMER_TYPES, Customer, CustomerAddress
 
 SUGGESTION_HELP = "Type it, or start typing to pick one already saved."
 
 
-class CustomerForm(MasterDataForm):
+class CustomerForm(OpenListMixin, MasterDataForm):
+    open_lists = {"customer_type": ("customer-types", CUSTOMER_TYPES)}
+
     class Meta:
         model = Customer
         fields = [

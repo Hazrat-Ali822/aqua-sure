@@ -16,18 +16,13 @@ class OwnershipType(models.TextChoices):
     PERSONAL = "personal", "Employee-owned (personal)"
 
 
-class VehicleType(models.TextChoices):
-    PICKUP = "pickup", "Pickup"
-    VAN = "van", "Van"
-    TRUCK = "truck", "Truck"
-    LOADER_RICKSHAW = "loader_rickshaw", "Loader rickshaw"
-    MOTORCYCLE = "motorcycle", "Motorcycle"
-    OTHER = "other", "Other"
+# The usual kinds of vehicle, offered on the vehicle form. Any other name can be typed there.
+VEHICLE_TYPES = ("Pickup", "Van", "Truck", "Loader rickshaw", "Motorcycle", "Other")
 
 
 class Vehicle(TimeStampedModel):
     registration_number = CodeField(help_text="As on the registration book, for example LEB-1234.")
-    vehicle_type = models.CharField(max_length=20, choices=VehicleType.choices)
+    vehicle_type = models.CharField(max_length=60)
     ownership_type = models.CharField(
         max_length=20, choices=OwnershipType.choices, default=OwnershipType.COMPANY
     )
@@ -63,7 +58,7 @@ class Vehicle(TimeStampedModel):
         ]
 
     def __str__(self) -> str:
-        return f"{self.registration_number} ({self.get_vehicle_type_display()})"
+        return f"{self.registration_number} ({self.vehicle_type})"
 
     def clean(self):
         errors = {}

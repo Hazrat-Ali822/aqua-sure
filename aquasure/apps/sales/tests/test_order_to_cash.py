@@ -56,7 +56,9 @@ class SalesTestBase(TestCase):
             reason="opening",
         )
         cls.shop = factories.customer("SHOP-1", "Corner Shop", credit_limit=D("5000"))
-        cls.walk_in = factories.customer("WALK-IN", "Walk-in customer", customer_type="walk_in")
+        cls.walk_in = factories.customer(
+            "WALK-IN", "Walk-in customer", customer_type="Walk-in (unregistered)"
+        )
 
     def stock(self, variant, warehouse=None):
         return StockBalance.objects.get(warehouse=warehouse or self.main, product_variant=variant)

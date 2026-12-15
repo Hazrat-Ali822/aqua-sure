@@ -20,21 +20,21 @@ MAX_PAYMENT_TERMS_DAYS = 365
 CUSTOMER_PRICE_TYPES = [(value, label) for value, label in PriceType.choices if value != PriceType.CUSTOMER]
 
 
-class CustomerType(models.TextChoices):
-    HOUSEHOLD = "household", "Household"
-    BUSINESS = "business", "Office or business"
-    RETAILER = "retailer", "Retailer"
-    DISTRIBUTOR = "distributor", "Distributor"
-    WALK_IN = "walk_in", "Walk-in (unregistered)"
-    OTHER = "other", "Other"
+# The usual customer types, offered on the customer form. Any other name can be typed there.
+CUSTOMER_TYPES = (
+    "Household",
+    "Office or business",
+    "Retailer",
+    "Distributor",
+    "Walk-in (unregistered)",
+    "Other",
+)
 
 
 class Customer(TimeStampedModel):
     customer_code = CodeField()
     name = models.CharField(max_length=120)
-    customer_type = models.CharField(
-        max_length=20, choices=CustomerType.choices, default=CustomerType.HOUSEHOLD
-    )
+    customer_type = models.CharField(max_length=60, default=CUSTOMER_TYPES[0])
     phone = models.CharField(max_length=20, blank=True, validators=[phone_validator])
     email = models.EmailField(blank=True)
     credit_limit = models.DecimalField(
@@ -73,9 +73,6 @@ class Customer(TimeStampedModel):
             ),
             models.CheckConstraint(
                 condition=Q(payment_terms_days__lte=MAX_PAYMENT_TERMS_DAYS), name="customers_terms_max"
-            ),
-            models.CheckConstraint(
-                condition=Q(customer_type__in=CustomerType.values), name="customers_type_valid"
             ),
             models.CheckConstraint(
                 condition=Q(price_type__in=[value for value, _ in CUSTOMER_PRICE_TYPES]),

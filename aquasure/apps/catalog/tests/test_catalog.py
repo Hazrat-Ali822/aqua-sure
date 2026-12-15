@@ -50,7 +50,7 @@ def product_post(code="AQUA-NEW", name="Test Product", variants=None):
                 "barcode": "",
                 "capacity_value": "1.5",
                 "capacity_unit": "",
-                "packaging_type": "bottle",
+                "packaging_type": "Bottle",
                 "min_stock": "0",
                 "active": "on",
             }
@@ -104,7 +104,7 @@ class ProductViewTests(CatalogFixtures, TestCase):
                     "sku": "as-19l",
                     "capacity_value": "19",
                     "capacity_unit": "",
-                    "packaging_type": "bottle",
+                    "packaging_type": "Bottle",
                     "min_stock": "0",
                     "active": "on",
                 }
@@ -123,12 +123,12 @@ class ProductViewTests(CatalogFixtures, TestCase):
                         "sku": "AS-19L",
                         "capacity_value": "19",
                         "capacity_unit": str(self.litre.pk),
-                        "packaging_type": "bottle",
+                        "packaging_type": "Bottle",
                         "min_stock": "0",
                         "active": "on",
                     },
                     # The blank extra row as a browser submits it: defaults only.
-                    {"packaging_type": "bottle", "min_stock": "0", "active": "on"},
+                    {"packaging_type": "Bottle", "min_stock": "0", "active": "on"},
                 ],
                 initial=1,
             )

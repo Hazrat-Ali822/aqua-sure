@@ -9,10 +9,10 @@ from apps.core.crud import (
     RecordUpdateView,
     money,
 )
-from apps.core.suggestions import most_used
+from apps.core.suggestions import most_used, standard_and_used
 
 from .forms import AddressFormSet, CustomerForm
-from .models import Customer, CustomerAddress, CustomerType
+from .models import CUSTOMER_TYPES, Customer, CustomerAddress
 
 
 class CustomerViewMixin:
@@ -29,6 +29,7 @@ class CustomerViewMixin:
     def suggestions(self):
         addresses = CustomerAddress.objects.all()
         return {
+            **super().suggestions(),
             "address-lines": most_used(addresses, "address"),
             "address-areas": most_used(addresses, "area"),
             "address-cities": most_used(addresses, "city"),
@@ -39,7 +40,7 @@ class CustomerListView(CustomerViewMixin, RecordListView):
     columns = (
         Column("Code", "customer_code"),
         Column("Name", "name"),
-        Column("Type", "get_customer_type_display"),
+        Column("Type", "customer_type"),
         Column("Phone", "phone"),
         Column("Credit limit", "credit_limit", money),
         Column("Terms (days)", "payment_terms_days"),
@@ -55,15 +56,20 @@ class CustomerListView(CustomerViewMixin, RecordListView):
         "addresses__city",
     )
     select_related = ("assigned_salesman",)
-    filters = (
-        ACTIVE_FILTER,
-        ListFilter(
-            name="type",
-            label="Customer type",
-            options=(("", "All types"), *CustomerType.choices),
-            lookups={value: Q(customer_type=value) for value in CustomerType.values},
-        ),
-    )
+
+    @property
+    def filters(self):
+        # The types in use, and the usual ones, so a type typed on a customer can be filtered on.
+        types = standard_and_used(CUSTOMER_TYPES, Customer.objects.all(), "customer_type")
+        return (
+            ACTIVE_FILTER,
+            ListFilter(
+                name="type",
+                label="Customer type",
+                options=(("", "All types"), *((name, name) for name in types)),
+                lookups={name: Q(customer_type=name) for name in types},
+            ),
+        )
 
     def get_queryset(self):
         # Searching by address can match several addresses of one customer.

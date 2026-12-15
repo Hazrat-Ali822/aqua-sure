@@ -11,6 +11,7 @@ from apps.core.crud import (
     RecordUpdateView,
     money,
 )
+from apps.core.suggestions import standard_and_used
 
 from .forms import (
     ContainerTypeForm,
@@ -22,6 +23,7 @@ from .forms import (
     VariantFormSet,
 )
 from .models import (
+    PACKAGING_TYPES,
     ContainerType,
     PriceType,
     Product,
@@ -164,6 +166,11 @@ class ProductViewMixin(CatalogViewMixin):
     formset_class = VariantFormSet
     formset_title = "Sizes and packaging (variants)"
     formset_item_name = "variant"
+
+    def suggestions(self):
+        # The packaging box is in the size rows, not in the product's own form.
+        packaging = standard_and_used(PACKAGING_TYPES, ProductVariant.objects.all(), "packaging_type")
+        return {**super().suggestions(), "packaging-types": packaging}
 
 
 class ProductListView(ProductViewMixin, RecordListView):

@@ -5,6 +5,8 @@ from dataclasses import dataclass
 from django import forms
 from django.db.models import Model, Q
 
+from apps.core.suggestions import suggest_from
+
 DASHES = "---------"
 
 
@@ -153,3 +155,34 @@ class NewChoiceMixin:
                     setattr(self.instance, nc.field, made)
                     self.created_choices[nc.field] = made
         return super().save(commit=commit)
+
+
+class OpenListMixin:
+    """A text box that takes any name and offers the usual ones.
+
+    ``open_lists`` maps a field to ``(list id, the usual names)``. The page offers the names already used
+    and the usual ones; whatever else is typed is kept. A name that differs from one already in use only
+    by letter case or spacing is saved the way the earlier one is spelled, so the same kind is not
+    written two ways.
+    """
+
+    open_lists: dict[str, tuple[str, tuple[str, ...]]] = {}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name, (list_id, _) in self.open_lists.items():
+            suggest_from(self.fields[name], list_id)
+            self.fields[name].help_text = "Pick one, or type your own. Clear the box to see the whole list."
+
+    def clean(self):
+        cleaned = super().clean()
+        for name, (_, usual) in self.open_lists.items():
+            value = " ".join(str(cleaned.get(name) or "").split())
+            if not value:
+                continue
+            same = next((known for known in usual if known.casefold() == value.casefold()), None)
+            if same is None:
+                model = self._meta.model
+                same = model.objects.filter(**{f"{name}__iexact": value}).values_list(name, flat=True).first()
+            cleaned[name] = same or value
+        return cleaned

@@ -23,6 +23,7 @@ from django.views.generic import CreateView, ListView, UpdateView
 from apps.audit.models import AuditEvent
 from apps.audit.services import record_event
 from apps.core.formats import show_date, show_datetime
+from apps.core.suggestions import standard_and_used
 
 SEARCH_MAX_LENGTH = 100
 CONFLICT_MESSAGE = (
@@ -329,7 +330,11 @@ class RecordFormMixin(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMix
 
     def suggestions(self) -> dict[str, list[str]]:
         """Suggestion lists for text boxes (id -> values), printed once on the page; see core.suggestions."""
-        return {}
+        form_class = self.get_form_class()
+        return {
+            list_id: standard_and_used(usual, form_class._meta.model.objects.all(), name)
+            for name, (list_id, usual) in getattr(form_class, "open_lists", {}).items()
+        }
 
     def get_context_data(self, **kwargs):
         kwargs.setdefault("formset", self.get_formset())

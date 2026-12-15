@@ -143,12 +143,8 @@ class Product(TimeStampedModel):
         return self.name
 
 
-class PackagingType(models.TextChoices):
-    BOTTLE = "bottle", "Bottle"
-    DISPENSER_BOTTLE = "dispenser_bottle", "Dispenser bottle"
-    JUG = "jug", "Jug with handle"
-    CARTON = "carton", "Carton or pack"
-    OTHER = "other", "Other"
+# The usual kinds of packaging, offered on the product form. Any other name can be typed there.
+PACKAGING_TYPES = ("Bottle", "Dispenser bottle", "Jug with handle", "Carton or pack", "Other")
 
 
 class ContainerType(TimeStampedModel):
@@ -179,9 +175,7 @@ class ProductVariant(TimeStampedModel):
     )
     capacity_value = models.DecimalField(**QUANTITY, validators=[MinValueValidator(Decimal("0.001"))])
     capacity_unit = models.ForeignKey(Unit, on_delete=models.PROTECT, related_name="+")
-    packaging_type = models.CharField(
-        max_length=20, choices=PackagingType.choices, default=PackagingType.BOTTLE
-    )
+    packaging_type = models.CharField(max_length=60, default=PACKAGING_TYPES[0])
     is_returnable = models.BooleanField(
         "returnable container", default=False, help_text="Customers return the empty container for reuse."
     )

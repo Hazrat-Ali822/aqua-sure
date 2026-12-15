@@ -12,7 +12,7 @@ def customer_post(addresses, *, initial=0, **overrides):
     data = {
         "customer_code": "c-100",
         "name": "Test Clinic",
-        "customer_type": "business",
+        "customer_type": "Office or business",
         "price_type": "retail",
         "phone": "0300 1234567",
         "email": "",
@@ -151,8 +151,9 @@ class AddressSuggestionTests(TestCase):
 
     def test_the_form_offers_saved_areas_cities_and_addresses_most_used_first_then_by_name(self):
         response = self.client.get(reverse("customers:customer_create"))
+        suggestions = response.context["suggestions"]
         self.assertEqual(
-            response.context["suggestions"],
+            {name: suggestions[name] for name in ("address-lines", "address-areas", "address-cities")},
             {
                 "address-lines": ["1 Blank Lane", "12 Canal Road", "3 Main Market", "9 Lake View"],
                 "address-areas": ["Gulberg", "Johar Town"],

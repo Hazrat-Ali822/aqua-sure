@@ -1,12 +1,14 @@
 from django.db.models import Q
 
-from apps.core.forms import MasterDataForm
+from apps.core.forms import MasterDataForm, OpenListMixin
 from apps.employees.models import WORKING_STATUSES
 
-from .models import Vehicle
+from .models import VEHICLE_TYPES, Vehicle
 
 
-class VehicleForm(MasterDataForm):
+class VehicleForm(OpenListMixin, MasterDataForm):
+    open_lists = {"vehicle_type": ("vehicle-types", VEHICLE_TYPES)}
+
     class Meta:
         model = Vehicle
         fields = [

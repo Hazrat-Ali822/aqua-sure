@@ -6,7 +6,7 @@ from decimal import Decimal
 from apps.accounts.models import User
 from apps.catalog.models import ContainerType, Product, ProductPrice, ProductVariant, Unit, UnitType
 from apps.customers.models import Customer
-from apps.delivery.models import Vehicle, VehicleType
+from apps.delivery.models import Vehicle
 from apps.employees.models import Employee
 from apps.inventory.models import Warehouse, WarehouseType
 from apps.materials.models import RawMaterial
@@ -77,7 +77,7 @@ def returnable_variant(sku="AS-19L", capacity=Decimal("19")):
 
 
 def vehicle_location(code="VAN-1", registration="LEB-1001"):
-    van = Vehicle.objects.create(registration_number=registration, vehicle_type=VehicleType.VAN)
+    van = Vehicle.objects.create(registration_number=registration, vehicle_type="Van")
     return Warehouse.objects.create(
         code=code, name=f"Van {registration}", warehouse_type=WarehouseType.VEHICLE, vehicle=van
     )

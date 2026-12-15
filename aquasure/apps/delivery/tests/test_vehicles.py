@@ -5,7 +5,7 @@ from django.db import IntegrityError, transaction
 from django.test import TestCase
 
 from apps.catalog.models import Unit, UnitType
-from apps.delivery.models import OwnershipType, Vehicle, VehicleType
+from apps.delivery.models import OwnershipType, Vehicle
 from apps.employees.models import Employee
 
 
@@ -16,7 +16,7 @@ class VehicleRuleTests(TestCase):
         cls.unit = Unit.objects.create(name="Bottle", symbol="btl", unit_type=UnitType.COUNT)
 
     def vehicle(self, **kwargs):
-        values = {"registration_number": "LEB-1234", "vehicle_type": VehicleType.PICKUP, **kwargs}
+        values = {"registration_number": "LEB-1234", "vehicle_type": "Pickup", **kwargs}
         return Vehicle(**values)
 
     def test_personal_vehicle_requires_owner_and_company_vehicle_has_none(self):
@@ -35,12 +35,12 @@ class VehicleRuleTests(TestCase):
         with self.assertRaises(IntegrityError), transaction.atomic():
             Vehicle.objects.create(
                 registration_number="LEB-9",
-                vehicle_type=VehicleType.VAN,
+                vehicle_type="Van",
                 ownership_type=OwnershipType.PERSONAL,
             )
 
     def test_registration_number_is_stored_upper_case_and_unique(self):
-        Vehicle.objects.create(registration_number="leb-1234", vehicle_type=VehicleType.PICKUP)
+        Vehicle.objects.create(registration_number="leb-1234", vehicle_type="Pickup")
         self.assertTrue(Vehicle.objects.filter(registration_number="LEB-1234").exists())
         with self.assertRaises(ValidationError):
             self.vehicle(registration_number="Leb-1234").full_clean()
