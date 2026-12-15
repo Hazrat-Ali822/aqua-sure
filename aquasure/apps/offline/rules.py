@@ -5,10 +5,11 @@ from functools import lru_cache
 from django.urls import Resolver404, URLPattern, URLResolver, get_resolver, resolve
 
 # Never queued, even where the address has no record id: closing a month while other devices hold
-# unsent entries dated in it would refuse those entries, and payroll moves money. The last three are
+# unsent entries dated in it would refuse those entries, and payroll moves money. The next five are
 # edits that would otherwise be queued: the chart of accounts and how people are paid (salary and
 # commission setup) are set with the accountant in front of the page (proposed; the owner and accountant
-# have not confirmed it).
+# have not confirmed it). The last three are the Users screen: a password must never wait in the
+# device's queue, and who may sign in is decided with the page in front of the owner.
 ONLINE_ONLY_URL_NAMES = frozenset(
     {
         "accounting:period_close",
@@ -23,6 +24,9 @@ ONLINE_ONLY_URL_NAMES = frozenset(
         "payroll:structure_update",
         "commission:plan_update",
         "commission:assignment_update",
+        "accounts:user_create",
+        "accounts:user_update",
+        "accounts:user_password",
     }
 )
 

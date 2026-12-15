@@ -10,6 +10,16 @@
     {% if field.errors %}<p class="field-error" id="{{ field.auto_id }}-error">{{ field.errors|join:" " }}</p>{% endif %}
   </div>
 </div>
+{% elif field.widget_type == "checkboxselectmultiple" %}
+{# A list of tick boxes (roles). The group is named by its label, as a single box is by its <label>. #}
+<div class="field field-choices full" role="group" aria-labelledby="{{ field.auto_id }}-label">
+  <span class="field-label" id="{{ field.auto_id }}-label">{{ field.label }}{% if field.field.required %}&nbsp;*{% endif %}</span>
+  {{ field }}
+  <div class="field-note">
+    {% if field.help_text %}<p class="field-help">{{ field.help_text }}</p>{% endif %}
+    {% if field.errors %}<p class="field-error" id="{{ field.auto_id }}-error">{{ field.errors|join:" " }}</p>{% endif %}
+  </div>
+</div>
 {% else %}
 <div class="field{% if field.widget_type == "textarea" %} full{% endif %}">
   <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}&nbsp;*{% endif %}</label>

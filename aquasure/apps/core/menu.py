@@ -164,6 +164,7 @@ SECTIONS = (
             Page("Employees", "employees:employee_list", "employees.view_employee", "employees"),
             Page("Vehicles", "delivery:vehicle_list", "delivery.view_vehicle", "vehicles"),
             Page("Godowns", "inventory:warehouse_list", "inventory.view_warehouse", "warehouses"),
+            Page("Users", "accounts:user_list", "accounts.view_user", "users"),
         ),
     ),
     Section(
