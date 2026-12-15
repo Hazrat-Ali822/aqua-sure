@@ -169,7 +169,7 @@ class AddUserTests(UsersTestCase):
         person = User.objects.get(username="bilal")
         event = AuditEvent.objects.get(action=AuditEvent.Action.RECORD_CREATED, object_id=str(person.pk))
         self.assertEqual(event.actor, self.owner)
-        self.assertEqual(event.details, {"roles": [roles.SALESMAN]})
+        self.assertEqual(event.details, {"roles": [roles.SALESMAN], "extra access": ""})
         self.assertNotIn(NEW_PASSWORD, str(event.details) + event.object_repr)
         self.assertNotIn(person.password, str(event.details))
 
@@ -229,7 +229,9 @@ class AddUserTests(UsersTestCase):
         self.assertContains(response, "Another user already has this email address.", status_code=400)
 
     def test_needs_at_least_one_role(self):
-        self.assertContains(self.refused(roles=[]), "Choose at least one role.", status_code=400)
+        self.assertContains(
+            self.refused(roles=[]), "Choose at least one role, or give some access below.", status_code=400
+        )
 
     def test_only_the_roles_in_the_list_can_be_given(self):
         stray = Group.objects.create(name="Stray group")

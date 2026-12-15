@@ -2,6 +2,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.utils import timezone
 from django.views.generic import TemplateView
 
+from apps.core.menu import has_work_pages
 from apps.reports.profit import month_range, month_summary
 from apps.reports.queries import total_receivable
 
@@ -85,8 +86,10 @@ class DashboardView(LoginRequiredMixin, TemplateView):
                 "profit": profit,
                 "stock": stock,
                 "attention": attention,
+                # A person whose access is only some pages of the menu (no figures here) has work areas too.
                 "has_anything": bool(
-                    quick_actions
+                    has_work_pages(user)
+                    or quick_actions
                     or periods
                     or money_to_collect is not None
                     or profit is not None

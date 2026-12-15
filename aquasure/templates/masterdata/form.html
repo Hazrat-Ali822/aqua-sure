@@ -22,7 +22,7 @@
   {% if form_note %}<div class="alert alert-info" role="note">{{ form_note }}</div>{% endif %}
 
   <div class="form-grid">
-    {% for field in form.visible_fields %}{% include "app/_form_field.html" %}{% endfor %}
+    {% block form_fields %}{% for field in form.visible_fields %}{% include "app/_form_field.html" %}{% endfor %}{% endblock %}
     {% block form_extra %}{% endblock %}
   </div>
   {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}

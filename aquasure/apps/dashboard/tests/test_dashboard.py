@@ -8,7 +8,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.accounts import roles
+from apps.accounts import access, roles
 from apps.accounts.models import User
 from apps.core.tests import factories
 from apps.inventory.models import MovementType
@@ -86,6 +86,13 @@ class DashboardTests(TestCase):
         self.assertIsNone(response.context["money_to_collect"])
         self.assertIsNone(response.context["stock"])
         self.assertNotContains(response, "<h2")
+
+    def test_a_person_with_only_extra_access_is_not_told_they_have_no_work_areas(self):
+        user = self.login_with_role()
+        access.save_levels(user, {"customers": "view"})
+        response = self.client.get(reverse("dashboard:home"))
+        self.assertTrue(response.context["has_anything"])
+        self.assertNotContains(response, "Your account has no work areas yet")
 
     def test_figures_are_limited_to_the_users_permissions(self):
         self.login_with_role(roles.PRODUCTION_SUPERVISOR)

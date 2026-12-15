@@ -1,7 +1,8 @@
 """Setup > Users: add a person, give them roles, turn their sign-in off, set a password for them.
 
 Nobody is deleted here (the model keeps users for the audit trail); a person who leaves is turned off.
-What a person may do comes from their roles, which are the groups made by ``manage.py sync_roles``.
+What a person may do comes from their roles, which are the groups made by ``manage.py sync_roles``, plus
+any extra access the owner gives them area by area (``access.py``).
 """
 
 from django.contrib import messages
@@ -19,7 +20,7 @@ from apps.audit.services import record_event
 from apps.core.crud import CONFLICT_MESSAGE, Column, ListFilter, RecordListView
 from apps.core.formats import show_datetime
 
-from . import roles
+from . import access, roles
 from .forms import OwnerSetPasswordForm, UserCreateForm, UserUpdateForm, role_names
 from .models import User
 
@@ -50,6 +51,7 @@ def describe(user) -> dict[str, str]:
         "email": user.email,
         "can sign in": "yes" if user.is_active else "no",
         "roles": ", ".join(role_names(user)),
+        "extra access": access.access_text(user),
     }
 
 
@@ -59,12 +61,15 @@ class UserListView(RecordListView):
     url_prefix = "user"
     nav_key = "users"
     title = "Users"
-    description = "Everyone who can sign in to this app, and which pages their roles let them open."
+    description = (
+        "Everyone who can sign in to this app, and which pages their roles and extra access let them open."
+    )
     add_label = "New user"
     columns = (
         Column("Username", "username"),
         Column("Name", "get_full_name"),
         Column("Roles", roles_text),
+        Column("Extra access", access.access_text),
         Column("Employee", employee_name),
         Column("Can sign in", "is_active"),
         Column("Last signed in", last_sign_in),
@@ -82,7 +87,7 @@ class UserListView(RecordListView):
     )
 
     def base_queryset(self):
-        return User.objects.prefetch_related("groups")
+        return User.objects.prefetch_related("groups", "user_permissions__content_type")
 
     def row_link(self, obj, can_change):
         # The setup account (a superuser) is not changed from here.
@@ -163,7 +168,10 @@ class UserCreateView(LoginRequiredMixin, PermissionRequiredMixin, UserPageMixin,
                     actor=self.request.user,
                     request=self.request,
                     obj=self.object,
-                    details={"roles": role_names(self.object)},
+                    details={
+                        "roles": role_names(self.object),
+                        "extra access": access.access_text(self.object),
+                    },
                 )
         except IntegrityError:
             form.instance.pk = None

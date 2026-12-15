@@ -1,0 +1,17 @@
+{# The Extra access table of the Users forms: one drop-down per area, set for one person on top of their roles (apps/accounts/access.py). #}
+<fieldset class="access full">
+  <legend>Extra access</legend>
+  <p class="field-help">Give this person more than their roles allow, area by area. Each level includes the ones before it. Nothing in this app is ever deleted: a person who may edit can also turn a record off. For view-only access to everything, give the role Auditor / Read-only.</p>
+  {% for section in form.access_sections %}
+  <h3 class="access-section">{{ section.label }}</h3>
+  <div class="access-rows">
+    {% for field in section.fields %}
+    <div class="access-row field">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% if field.errors %}<p class="field-error" id="{{ field.auto_id }}-error">{{ field.errors|join:" " }}</p>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</fieldset>

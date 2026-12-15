@@ -5,7 +5,12 @@ creates the groups and replaces their permissions with exactly what is listed he
 module adds its permissions to the relevant roles in the same change that introduces the module.
 
 Master data is never deleted (records are deactivated), so no role receives delete permissions.
+
+The owner can also give one person extra access, area by area, from Setup > Users. The areas and what
+each level gives are at the end of this file (``ACCESS_AREAS``).
 """
+
+from dataclasses import dataclass
 
 OWNER_ADMIN = "Owner / System Admin"
 PRODUCTION_SUPERVISOR = "Production Supervisor"
@@ -321,3 +326,92 @@ _ROLE_PERMISSION_LISTS: dict[str, tuple[str, ...]] = {
 ROLE_PERMISSIONS: dict[str, tuple[str, ...]] = {
     role: tuple(dict.fromkeys(names)) for role, names in _ROLE_PERMISSION_LISTS.items()
 }
+
+# Extra access for one person (Setup > Users). Roles say what a person may do; this lets the owner add to
+# that for one person, area by area, without making a new role. An area has up to three levels, and each
+# level includes the ones before it:
+#   view    open the pages and look
+#   add     also make new records
+#   change  also edit them, which includes turning them off (nothing in this app is ever deleted)
+# What is left out stays with the roles on purpose: the Users screen, selling prices, approving, paying,
+# settling, closing or reopening a month, stock adjustments, journals, route loads and the reports.
+ACCESS_VIEW = "view"
+ACCESS_ADD = "add"
+ACCESS_CHANGE = "change"
+ACCESS_LEVELS = (ACCESS_VIEW, ACCESS_ADD, ACCESS_CHANGE)
+
+
+@dataclass(frozen=True)
+class Area:
+    """One row of the extra-access table: a kind of record or document, and what each level gives."""
+
+    key: str
+    label: str
+    section: str
+    view: tuple[str, ...]
+    add: tuple[str, ...] = ()
+    change: tuple[str, ...] = ()
+
+    @property
+    def levels(self) -> tuple[str, ...]:
+        """The levels this area has, lowest first. An area with nothing to add skips that level."""
+        return tuple(level for level in ACCESS_LEVELS if getattr(self, level))
+
+    def permissions(self, level: str) -> tuple[str, ...]:
+        """Everything the level gives: its own permissions and those of the levels before it."""
+        names: list[str] = []
+        for step in ACCESS_LEVELS:
+            names.extend(getattr(self, step))
+            if step == level:
+                return tuple(dict.fromkeys(names))
+        raise ValueError(f"Unknown access level {level!r}")
+
+    def level_label(self, level: str) -> str:
+        if level == ACCESS_VIEW:
+            return "View only"
+        if level == ACCESS_ADD:
+            return "View and add new"
+        return "View, add and edit" if self.add else "View and edit"
+
+
+def _records(key: str, label: str, section: str, *models: str, add: bool = True, change: bool = True) -> Area:
+    """An area made of whole kinds of record: view, add and change each give that permission."""
+    return Area(
+        key,
+        label,
+        section,
+        view(*models),
+        _permissions(("add",), models) if add else (),
+        _permissions(("change",), models) if change else (),
+    )
+
+
+# In the order of the menu. No permission may belong to two areas (a test checks this), so what the form
+# shows for an area is always what that area alone gave.
+ACCESS_AREAS: tuple[Area, ...] = (
+    _records("purchase_orders", "Orders to suppliers", "Buying", *PURCHASE_ORDERS),
+    Area("receipts", "Stock received", "Buying", view=VIEW_RECEIPTS, add=POST_RECEIPTS),
+    _records("batches", "Bottles made", "Making", *BATCHES),
+    _records("recipes", "Recipes", "Making", *RECIPES),
+    _records("quality", "Quality checks", "Making", *QUALITY_PARAMETERS),
+    Area("stock", "Stock and inventory", "Stock", view=VIEW_STOCK),
+    _records("sales_orders", "Customer orders", "Selling", *SALES_ORDERS),
+    Area("sales", "Sales", "Selling", view=VIEW_INVOICES, add=COUNTER_SALES),
+    Area("returns", "Returns", "Selling", view=VIEW_RETURNS, add=POST_RETURNS),
+    _records("expenses", "Expenses and types of expense", "Expenses", *EXPENSE_RECORDS),
+    _records("products", "Products and sizes", "Setup", *CATALOG),
+    Area("prices", "Prices", "Setup", view=view(*PRICES)),
+    _records("materials", "Raw materials", "Setup", *MATERIALS),
+    _records("customers", "Customers", "Setup", *CUSTOMERS),
+    _records("suppliers", "Suppliers", "Setup", *SUPPLIERS),
+    _records("employees", "Employees", "Setup", *EMPLOYEES),
+    _records("vehicles", "Vehicles", "Setup", *VEHICLES),
+    _records("godowns", "Godowns", "Setup", *WAREHOUSES),
+    Area(
+        "enquiries",
+        "Website messages",
+        "Website messages",
+        view=("website.view_enquiry",),
+        change=("website.change_enquiry",),
+    ),
+)

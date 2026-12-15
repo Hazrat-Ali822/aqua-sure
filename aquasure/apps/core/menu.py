@@ -226,6 +226,13 @@ def can_open(user, permission: str) -> bool:
     return user.has_perm(permission)
 
 
+def has_work_pages(user) -> bool:
+    """Whether the menu shows this user a page besides Home and Waiting to send (which need no permission)."""
+    return any(
+        page.permission and can_open(user, page.permission) for section in SECTIONS for page in section.pages
+    )
+
+
 def find_current_page(pages, nav_key: str, namespace: str):
     """The page's own nav_key decides; the namespace is the way in for pages whose views set none."""
     for page in pages:

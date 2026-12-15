@@ -62,6 +62,7 @@ Create the tables and roles, create the first administrator, and start the serve
 - Roles are the SRS section 4 roles, stored as Django groups.
 - `apps/accounts/roles.py` is the single source of truth for which permissions each role has. `manage.py sync_roles` applies it, replacing each role's permissions with exactly what that file lists.
 - Changes made to a role in the admin are overwritten on the next sync. Change `roles.py` instead.
+- The owner can give one person more than their roles allow under Setup > Users > Extra access: for each area (customers, suppliers, expenses ...) No extra access, View only, View and add new, or View, add and edit. It is stored as the person's own permissions, so `sync_roles` leaves it alone. The areas and what each level gives are `ACCESS_AREAS` in `apps/accounts/roles.py`; the code that applies them is `apps/accounts/access.py`. Nothing in the app is ever deleted, so there is no "delete" level: a person who may edit can turn a record off. The Users screen, selling prices, approving, paying, closing a month, stock adjustments, journals, route loads and reports stay with the roles.
 
 ## Test deployment on PythonAnywhere (free plan, SQLite)
 

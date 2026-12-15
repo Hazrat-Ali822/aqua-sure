@@ -1,8 +1,16 @@
-{# The Users forms (apps/accounts/user_views.py) use the master-data form page, with a link to set a password and the show-password box. #}
+{# The Users forms (apps/accounts/user_views.py) use the master-data form page, with a link to set a password, the Extra access table and the show-password box. #}
 {% extends "masterdata/form.html" %}
 
 {% block before_form %}
 {% if password_url %}<p class="form-links"><a class="btn btn-outline btn-sm" href="{{ password_url }}">Set a new password</a></p>{% endif %}
+{% endblock %}
+
+{% block form_fields %}
+{% if form.access_sections %}
+{% for field in form.main_fields %}{% include "app/_form_field.html" %}{% if field.name == "roles" %}{% include "accounts/_access_table.html" %}{% endif %}{% endfor %}
+{% else %}
+{% for field in form.visible_fields %}{% include "app/_form_field.html" %}{% endfor %}
+{% endif %}
 {% endblock %}
 
 {% block form_extra %}{% if show_password_box %}{% include "registration/_show_password.html" %}{% endif %}{% endblock %}

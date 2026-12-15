@@ -213,5 +213,6 @@ Rules for every screen:
 | A money received page | (none) | Print receipt |
 | A return page | (none) | Print credit note |
 | A payment to supplier page | (none) | Print payment slip |
+| Users | (none) | Extra access: No extra access / View only / View and add new / View, add and edit (the last is "View and edit" where there is nothing to add) |
 
 Accountant screens under "For accountant" keep their accounting words.

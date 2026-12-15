@@ -386,3 +386,16 @@ Stock means material (bought, then used up by making); Inventory means ready bot
 ## 2026-12-15 — Customer type, vehicle type and packaging type are free text (departure from ERD v1.1)
 
 The ERD lists these as fixed enumerations. They are now plain text (up to 60 letters) with a list of usual names offered on the form, because no code branches on them and the owner must be able to name a kind of customer, vehicle or packaging that is not in the list. The values that the books or stock depend on (statuses, payment method and mode, godown type, price type, account types, sales channel, return condition, adjustment and shortfall reasons) stay fixed on purpose. `source/build_erd.py` is not changed; change it when the ERD is next rebuilt.
+
+## 2026-12-15 — Extra access for one person on the Users screen (departure from "roles alone")
+
+Until now what a person may do came from their roles alone (`roles.py`, applied by `sync_roles`). The owner asked to give each person their own access: one may only look, another may add, another may edit. Decisions:
+
+- **Kept in the person's own permissions** (`user.user_permissions`), not in new tables or new roles. Django adds them to the permissions of the person's roles, so the menu, lists, forms and the offline page list needed no change, no migration was made, and `sync_roles` (which rewrites roles only) leaves them alone.
+- **Areas and levels:** `ACCESS_AREAS` in `roles.py`, built from the same bundles the roles use. An area has View, then Add (View + add new), then Change (View + add + edit); each level includes the one before. 19 areas, in menu order.
+- **No "delete" level.** The app never deletes (records are turned off, documents are reversed, the foreign keys are protected, the activity log is append-only), and `roles.py` already says no role gets delete permissions. The `delete_*` permissions exist in the database but no table row may give them (a test checks this). Editing includes turning a record off with the Active box, which is what a delete would have been used for.
+- **Left with the roles on purpose** (a test lists the words): the Users screen, selling prices, approving, paying, settling, closing or reopening a month, stock adjustments, journals, route loads and deliveries, customer and supplier payments, salaries and commission, and the reports. Add a column for any of them only if the owner asks.
+- **A person needs a role or some access** (not both). The roles box is no longer required; the form says "Choose at least one role, or give some access below."
+- **Only the permissions named in the areas are touched** when the owner saves; any other permission a person holds (for example given on the administration site) is kept. Nobody can change their own access (as with their own roles).
+- The Users list has a column "Extra access"; the activity log keeps "extra access" before and after.
+- Open: the owner may later want named sets of access ("Shop viewer") to reuse for several people; that would be new roles made on a screen. Not built.

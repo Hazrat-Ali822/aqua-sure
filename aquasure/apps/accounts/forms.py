@@ -1,7 +1,8 @@
 """The Users screen: who can sign in, and which roles they hold.
 
 Only the owner reaches these forms (``accounts.add_user`` and ``accounts.change_user``). They never touch
-the staff or superuser flags or single permissions: what a person may do comes from their roles alone.
+the staff or superuser flags. What a person may do comes from their roles, plus the extra access the owner
+ticks for them area by area (see ``access.py``).
 """
 
 from django import forms
@@ -12,8 +13,9 @@ from django.core.exceptions import ValidationError
 
 from apps.core.forms import AccessibleErrorsMixin
 
+from . import access
 from .models import User
-from .roles import ROLE_PERMISSIONS
+from .roles import ACCESS_AREAS, ROLE_PERMISSIONS
 
 
 def role_names(user) -> list[str]:
@@ -30,14 +32,51 @@ class RoleField(forms.ModelMultipleChoiceField):
         super().__init__(
             queryset=Group.objects.filter(name__in=list(ROLE_PERMISSIONS)).order_by("name"),
             label="Roles",
-            help_text="A person can open every page that any of their roles allows.",
-            error_messages={"required": "Choose at least one role."},
+            help_text="A person can open every page that any of their roles allows. "
+            "For one person, add more under Extra access below.",
+            required=False,
             **kwargs,
         )
 
 
 class UserFormMixin(AccessibleErrorsMixin):
-    """What both forms share: the name fields, the roles, and a username that is never a near copy."""
+    """What both forms share: the name fields, the roles, the extra access and a username that is never a
+    near copy."""
+
+    own_account = False
+
+    def add_access_fields(self, levels: dict[str, str]):
+        """One drop-down per area of the Extra access table (levels: area key -> the person's level now)."""
+        for area in ACCESS_AREAS:
+            self.fields[access.field_name(area)] = forms.ChoiceField(
+                label=area.label,
+                choices=access.choices(area),
+                required=False,
+                initial=levels.get(area.key, ""),
+            )
+
+    @property
+    def main_fields(self):
+        """The boxes shown the usual way; the Extra access table is drawn on its own."""
+        return [field for field in self.visible_fields() if not field.name.startswith("access_")]
+
+    @property
+    def access_sections(self):
+        sections: dict[str, list] = {}
+        for area in ACCESS_AREAS:
+            sections.setdefault(area.section, []).append(self[access.field_name(area)])
+        return [{"label": label, "fields": fields} for label, fields in sections.items()]
+
+    def chosen_levels(self) -> dict[str, str]:
+        return {area.key: self.cleaned_data.get(access.field_name(area), "") for area in ACCESS_AREAS}
+
+    def clean(self):
+        cleaned = super().clean()
+        # A person who could open nothing could sign in and see an empty page.
+        nothing_chosen = not cleaned.get("roles") and not any(self.chosen_levels().values())
+        if nothing_chosen and not self.own_account and "roles" not in self.errors:
+            self.add_error("roles", "Choose at least one role, or give some access below.")
+        return cleaned
 
     def clean_username(self):
         username = self.cleaned_data["username"]
@@ -69,6 +108,10 @@ class UserCreateForm(UserFormMixin, forms.ModelForm):
 
     field_order = ["username", "first_name", "last_name", "email", "roles", "password1", "password2"]
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.add_access_fields({})
+
     def clean_password2(self):
         password1 = self.cleaned_data.get("password1")
         password2 = self.cleaned_data.get("password2")
@@ -92,6 +135,7 @@ class UserCreateForm(UserFormMixin, forms.ModelForm):
         if commit:
             user.save()
             user.groups.set(self.cleaned_data["roles"])
+            access.save_levels(user, self.chosen_levels())
         return user
 
 
@@ -117,15 +161,19 @@ class UserUpdateForm(UserFormMixin, forms.ModelForm):
         super().__init__(*args, **kwargs)
         own_roles = self.instance.groups.filter(name__in=list(ROLE_PERMISSIONS))
         self.fields["roles"].initial = list(own_roles.values_list("pk", flat=True))
+        self.add_access_fields(access.levels_of(self.instance))
+        self.own_account = own_account
         if own_account:
-            # Taking your own roles or your own sign-in away would lock the owner out of this screen.
-            for name in ("roles", "is_active"):
+            # Taking your own roles, access or sign-in away would lock the owner out of this screen.
+            for name in ("roles", "is_active", *(access.field_name(area) for area in ACCESS_AREAS)):
                 self.fields[name].disabled = True
 
     def save(self, commit=True):
         user = super().save(commit=commit)
         if commit:
             self.save_roles(user)
+            if not self.own_account:
+                access.save_levels(user, self.chosen_levels())
         return user
 
     def save_roles(self, user):
