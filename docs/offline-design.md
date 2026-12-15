@@ -54,6 +54,8 @@ This is the honest limit of the approach:
   page this user may open, built from `apps/core/menu.py`, the same list that feeds the menu and the
   top-bar tabs. The worker version and the saved-pages key moved to v5 when the menu changed, so
   copies of the old menu pages are saved again.
+- The "Waiting to send" line of the left menu is hidden until this device holds an entry (or the page is open);
+  `pwa.js` shows it from the same count that fills the number beside it.
 - The worker (`apps/offline/serviceworker.js`): pages are network first, with the saved copy when the server
   cannot be reached (or does not answer in 20 seconds and a copy exists). Files under `/static/` are
   saved copy first, refreshed in the background. At most 300 pages are kept.

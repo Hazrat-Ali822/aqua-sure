@@ -650,7 +650,7 @@
     }
   }
 
-  // The number next to "Waiting to send" in the menu.
+  // The number next to "Waiting to send" in the menu; the menu line itself shows only while something waits.
   function showCount() {
     if (!outbox || !userId) {
       return;
@@ -661,6 +661,9 @@
         const refused = entries.filter(function (entry) {
           return entry.status === "refused";
         }).length;
+        document.querySelectorAll("[data-waiting-item]").forEach(function (item) {
+          item.hidden = entries.length === 0;
+        });
         document.querySelectorAll("[data-waiting-count]").forEach(function (badge) {
           badge.hidden = entries.length === 0;
           badge.textContent = String(entries.length);

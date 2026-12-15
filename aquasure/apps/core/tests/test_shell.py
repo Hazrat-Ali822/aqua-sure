@@ -105,6 +105,13 @@ class SidebarSectionTests(TestCase):
             ],
         )
 
+    def test_waiting_to_send_is_out_of_the_way_until_it_is_the_page_or_something_waits(self):
+        sidebar, _ = self.parts(render_shell(self.owner))
+        self.assertIn(f'<li data-waiting-item hidden><a href="{reverse("offline:waiting")}">', sidebar)
+        sidebar, _ = self.parts(render_shell(self.owner, {"nav_key": "waiting"}))
+        self.assertIn(f'<li><a href="{reverse("offline:waiting")}" aria-current="page">', sidebar)
+        self.assertNotIn("data-waiting-item", sidebar)
+
     def test_home_has_no_tabs(self):
         _, top_bar = self.parts(render_shell(self.owner))
         self.assertNotIn("topbar-tabs", top_bar)

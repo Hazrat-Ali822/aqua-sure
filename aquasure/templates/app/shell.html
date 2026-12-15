@@ -28,7 +28,8 @@
     <nav aria-label="Sections" data-menu-pages="{{ menu.pages }}">
       <ul class="app-nav">
         {% for section in menu.sections %}
-        <li><a href="{{ section.url }}"{% if section.current %} aria-current="{{ section.current }}"{% endif %}>{% include "website/_icon.html" with name=section.icon %}{{ section.label }}{% if section.badge == "waiting" %}{# Entries made without internet; app/waiting.html fills the count from this device's own storage. #}<span class="waiting-count" data-waiting-count hidden></span>{% endif %}</a></li>
+        {# Waiting to send is out of the way until something is waiting on this device (static/js/pwa.js shows it). #}
+        <li{% if section.badge == "waiting" and not section.current %} data-waiting-item hidden{% endif %}><a href="{{ section.url }}"{% if section.current %} aria-current="{{ section.current }}"{% endif %}>{% include "website/_icon.html" with name=section.icon %}{{ section.label }}{% if section.badge == "waiting" %}{# Entries made without internet; app/waiting.html fills the count from this device's own storage. #}<span class="waiting-count" data-waiting-count hidden></span>{% endif %}</a></li>
         {% endfor %}
       </ul>
     </nav>

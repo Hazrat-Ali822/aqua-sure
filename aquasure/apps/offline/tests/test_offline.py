@@ -184,6 +184,10 @@ class FreshDataTests(TestCase):
         lock = (STATIC_JS.parent / "lock.js").read_text(encoding="utf-8")
         self.assertIn('querySelectorAll("[data-device-lock]")', lock)
 
+    def test_waiting_to_send_shows_in_the_menu_only_while_something_waits(self):
+        page = STATIC_JS.read_text(encoding="utf-8")
+        self.assertIn('querySelectorAll("[data-waiting-item]")', page)
+
     def test_every_menu_page_is_saved_from_the_list_the_menu_carries(self):
         """The sidebar shows only sections, so the pages to save come from the menu's list, not its links."""
         page = STATIC_JS.read_text(encoding="utf-8")
