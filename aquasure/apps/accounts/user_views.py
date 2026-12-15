@@ -23,13 +23,13 @@ from . import roles
 from .forms import OwnerSetPasswordForm, UserCreateForm, UserUpdateForm, role_names
 from .models import User
 
-SYSTEM_ADMINISTRATOR = "System administrator (every page)"
+SETUP_ACCOUNT = "Full access (setup account)"
 # People on these roles are found on route loads by their employee record, so they need one.
 ROUTE_ROLES = {roles.SALESMAN, roles.DRIVER}
 
 
 def roles_text(user) -> str:
-    return SYSTEM_ADMINISTRATOR if user.is_superuser else ", ".join(role_names(user)) or "None yet"
+    return SETUP_ACCOUNT if user.is_superuser else ", ".join(role_names(user)) or "None yet"
 
 
 def employee_name(user) -> str:
@@ -85,7 +85,7 @@ class UserListView(RecordListView):
         return User.objects.prefetch_related("groups")
 
     def row_link(self, obj, can_change):
-        # The system administrator account is not changed from here.
+        # The setup account (a superuser) is not changed from here.
         return ("", "") if obj.is_superuser else super().row_link(obj, can_change)
 
 
@@ -133,7 +133,7 @@ class AccountPageMixin:
     def refusal(self) -> tuple[str, str] | None:
         if self.account.is_superuser:
             return (
-                f"“{self.account}” is the system administrator account and cannot be changed here.",
+                f"“{self.account}” is the setup account and cannot be changed here.",
                 reverse("accounts:user_list"),
             )
         return None

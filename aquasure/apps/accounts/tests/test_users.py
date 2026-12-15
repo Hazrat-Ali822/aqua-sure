@@ -114,7 +114,7 @@ class UserListTests(UsersTestCase):
         self.assertContains(response, "salesman")
         self.assertContains(response, "Salman Khan")
         self.assertContains(response, roles.OWNER_ADMIN)
-        self.assertContains(response, "System administrator (every page)")
+        self.assertContains(response, "Full access (setup account)")
         self.assertContains(response, "Never")  # nobody has signed in yet
 
     def test_a_person_who_cannot_sign_in_is_listed_under_the_other_filter(self):
