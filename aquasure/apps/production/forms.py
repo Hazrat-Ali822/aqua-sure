@@ -137,9 +137,11 @@ class CompleteBatchForm(AccessibleErrorsMixin, forms.Form):
         min_value=Decimal("1"),
         **BOTTLES,
     )
-    accepted_qty = forms.DecimalField(label="Good bottles (go to stock)", min_value=Decimal("0"), **BOTTLES)
+    accepted_qty = forms.DecimalField(
+        label="Good bottles (go to inventory)", min_value=Decimal("0"), **BOTTLES
+    )
     rejected_qty = forms.DecimalField(
-        label="Bad bottles (kept out of stock)", min_value=Decimal("0"), **BOTTLES
+        label="Bad bottles (kept out of inventory)", min_value=Decimal("0"), **BOTTLES
     )
     shortfall_reason = forms.ChoiceField(
         label="Why fewer?",

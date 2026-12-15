@@ -118,8 +118,8 @@ Daily forms use these labels. Model names, list columns and admin keep their old
 | Plan bottles to make | Production date | Date |
 | Plan bottles to make | Planned output (units) | Bottles to make |
 | Mark bottles made | Actual output | Bottles made (help: All bottles filled, good and bad.) |
-| Mark bottles made | Accepted (enters stock) | Good bottles (go to stock) |
-| Mark bottles made | Rejected (kept out of stock) | Bad bottles (kept out of stock) |
+| Mark bottles made | Accepted (enters stock) | Good bottles (go to inventory) |
+| Mark bottles made | Rejected (kept out of stock) | Bad bottles (kept out of inventory) |
 | Mark bottles made | `<parameter>` remarks | `<parameter>` notes |
 | Mark bottles made (error) | Accepted plus rejected output must equal the actual output. | Good bottles plus bad bottles must equal bottles made. |
 | New sale | Sell from | Sell from godown |
@@ -149,7 +149,7 @@ Labels that were already plain stay as they are (for example "Paid by", "Receive
 | --- | --- | --- |
 | Bottles made (detail) | Warehouse / Planned output / Actual output / Accepted / Rejected / Cost per accepted unit | Godown / Should make / Made / Good / Bad / Cost per good bottle |
 | Bottles made (materials) | Planned / Actual / Unit cost | Should use / Used / Cost each |
-| Bottles made (messages) | Batch PB-... planned. / Batch PB-... completed and posted to stock. | Plan PB-... saved. / Bottles saved and added to stock (PB-...). |
+| Bottles made (messages) | Batch PB-... planned. / Batch PB-... completed and posted to stock. | Plan PB-... saved. / Bottles saved and added to inventory (PB-...). |
 | Stock received | Post goods receipt / Goods receipt GRN-... posted. | Save stock received / Stock received and added to the godown (GRN-...). |
 | Sales (detail) | Invoice SI-... posted. / Invoice date / Goods left from / Cost of goods | Sale saved (SI-...). / Sale date / Sold from godown / Cost of these bottles |
 | Profit and production | "this month" always | "this month" for the current month, otherwise the month's name ("Money in November 2026") |

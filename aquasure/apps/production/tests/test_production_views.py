@@ -197,7 +197,7 @@ class ProductionScreenTests(TestCase):
             },
             follow=True,
         )
-        self.assertContains(done, f"Bottles saved and added to stock ({batch.batch_number}).")
+        self.assertContains(done, f"Bottles saved and added to inventory ({batch.batch_number}).")
         self.assertNotContains(done, "completed and posted")
         for text in ("Made", "Good", "Bad", "Cost per good bottle", "Material cost", "Used", "Cost each"):
             self.assertContains(done, text)

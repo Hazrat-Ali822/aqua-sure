@@ -497,7 +497,7 @@ class CompleteBatchView(LoginRequiredMixin, PermissionRequiredMixin, TemplateVie
         except ProductionError as exc:
             form.add_error(None, str(exc))
             return self.render_form(form, status=400)
-        messages.success(request, f"Bottles saved and added to stock ({batch.batch_number}).")
+        messages.success(request, f"Bottles saved and added to inventory ({batch.batch_number}).")
         return HttpResponseRedirect(reverse("production:batch_detail", args=[batch.pk]))
 
 

@@ -114,8 +114,8 @@ class ProductionFormLabelTests(PlainLabelTestCase):
         self.assertContainsAll(
             response,
             "Bottles made",
-            "Good bottles (go to stock)",
-            "Bad bottles (kept out of stock)",
+            "Good bottles (go to inventory)",
+            "Bad bottles (kept out of inventory)",
             "All bottles filled, good and bad.",
             "pH notes",
         )
