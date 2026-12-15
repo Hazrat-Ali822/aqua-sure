@@ -1,0 +1,12 @@
+{# What belongs to this device, kept with the person's profile: when the saved pages were last refreshed (with "Refresh now") and the PIN lock. #}
+{# static/js/pwa.js and static/js/lock.js fill in the text and keep every copy of it up to date: the profile menu at the top right #}
+{# and the account group in the phone menu each hold one. #}
+<div class="saved-state" data-saved-state hidden>
+  <span data-saved-text></span>
+  <button type="button" class="saved-refresh" data-refresh-now>Refresh now</button>
+</div>
+<div class="saved-state device-lock" data-device-lock hidden>
+  <span data-device-lock-text></span>
+  <button type="button" class="saved-refresh" data-device-lock-set data-closes-menu>Set a PIN</button>
+  <button type="button" class="saved-refresh" data-device-lock-now data-closes-menu hidden>Lock now</button>
+</div>

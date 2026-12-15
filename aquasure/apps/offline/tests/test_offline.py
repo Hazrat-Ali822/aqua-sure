@@ -166,13 +166,23 @@ class InstallLinksTests(TestCase):
 class FreshDataTests(TestCase):
     """The line in the menu that says when the saved pages were refreshed, and what counts as a refresh."""
 
-    def test_the_menu_has_the_saved_state_line_and_the_button(self):
+    def test_the_profile_menu_has_the_saved_state_line_and_the_button(self):
         sync_roles()
         self.client.force_login(make_user("owner", OWNER_ADMIN))
         html = self.client.get(reverse("dashboard:home")).content.decode()
         self.assertIn("data-saved-state", html)
         self.assertIn("data-refresh-now", html)
         self.assertIn("Refresh now", html)
+
+    def test_saving_pages_is_quiet_and_every_copy_of_the_line_is_filled_in(self):
+        """The menu line says when it last finished; no progress message is put in front of the page."""
+        page = STATIC_JS.read_text(encoding="utf-8")
+        self.assertNotIn('showStatus("Saving pages', page)
+        # The profile menu and the phone menu each hold a copy of the line and of the button.
+        self.assertIn('querySelectorAll("[data-saved-state]")', page)
+        self.assertIn('querySelectorAll("[data-refresh-now]")', page)
+        lock = (STATIC_JS.parent / "lock.js").read_text(encoding="utf-8")
+        self.assertIn('querySelectorAll("[data-device-lock]")', lock)
 
     def test_the_worker_marks_what_it_answers_from_saved_copies_and_the_page_script_reads_it(self):
         """If the two disagree, a refresh with the server down would look like a success."""

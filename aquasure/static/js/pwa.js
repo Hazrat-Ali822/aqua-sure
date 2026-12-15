@@ -90,30 +90,27 @@
     showSavedState();
   }
 
-  // The line in the menu: when the menu pages were last refreshed, and the "Refresh now" button.
+  // The line in the profile menu (and in the phone menu): when the menu pages were last refreshed, and the
+  // "Refresh now" button. Saving itself is quiet; this line is where somebody who wants to know looks.
   function showSavedState() {
-    const box = document.querySelector("[data-saved-state]");
-    if (!box) {
-      return;
-    }
     const last = Number(window.localStorage.getItem(SAVED_KEY) || 0);
-    const text = box.querySelector("[data-saved-text]");
-    const button = box.querySelector("[data-refresh-now]");
-    if (!last) {
-      box.hidden = true; // no completed refresh yet: nothing true to say
-      return;
-    }
     const when = new Date(last).toLocaleString("en-GB", {
       day: "numeric",
       month: "short",
       hour: "2-digit",
       minute: "2-digit",
     });
-    box.hidden = false;
-    text.textContent = refreshing
-      ? "Refreshing the saved pages…"
-      : (navigator.onLine && !isBehind() ? "Saved pages updated " : "Showing the pages saved ") + when;
-    button.disabled = refreshing || !navigator.onLine;
+    document.querySelectorAll("[data-saved-state]").forEach(function (box) {
+      if (!last) {
+        box.hidden = true; // no completed refresh yet: nothing true to say
+        return;
+      }
+      box.hidden = false;
+      box.querySelector("[data-saved-text]").textContent = refreshing
+        ? "Refreshing the saved pages…"
+        : (navigator.onLine && !isBehind() ? "Saved pages updated " : "Showing the pages saved ") + when;
+      box.querySelector("[data-refresh-now]").disabled = refreshing || !navigator.onLine;
+    });
   }
 
   // One refresh at a time, even with several tabs or windows open.
@@ -200,7 +197,6 @@
       showSavedState();
       try {
         pages = pages.concat(await formPages(pages));
-        let done = 0;
         let failed = 0;
         for (const href of pages) {
           if (!navigator.onLine) {
@@ -212,15 +208,16 @@
             return false;
           }
           failed += answer === "failed" ? 1 : 0;
-          done += 1;
-          showStatus("Saving pages for offline use… " + done + " of " + pages.length);
         }
         window.localStorage.setItem(SAVED_KEY, String(Date.now()));
         window.localStorage.removeItem(BEHIND_KEY);
-        showStatus(
-          failed ? "Ready to work offline. " + failed + " of the pages could not be refreshed." : "Ready to work offline.",
-          failed ? 8 : 5
-        );
+        // Saving goes on in the background without a word on the page; the profile menu says when it last
+        // finished. Only a first save on this device, and a save that missed pages, are said out loud.
+        if (failed) {
+          showStatus("Ready to work offline. " + failed + " of the pages could not be refreshed.", 8);
+        } else if (!last) {
+          showStatus("Ready to work offline.", 5);
+        }
         return true;
       } catch (error) {
         markBehind();
@@ -729,8 +726,7 @@
           refreshAll(false);
         }
       }, RETURN_CHECK_MS);
-      const refreshButton = document.querySelector("[data-refresh-now]");
-      if (refreshButton) {
+      document.querySelectorAll("[data-refresh-now]").forEach(function (refreshButton) {
         refreshButton.addEventListener("click", async function () {
           if (refreshing) {
             return;
@@ -740,7 +736,7 @@
             showStatus("The pages could not be refreshed just now. Try again in a moment.", 6);
           }
         });
-      }
+      });
     })
     .catch(function () {
       /* No service worker (private window, blocked): the ERP works online as before. */

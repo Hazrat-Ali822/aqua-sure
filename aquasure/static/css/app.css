@@ -371,6 +371,76 @@ body.app {
   color: var(--ocean);
 }
 
+/* The profile: the name opens a small menu with what is saved on this device, the PIN, Change password
+   and Sign out. It is a <details>, so it opens without JavaScript; app.js closes it on a click elsewhere. */
+.account-menu {
+  position: relative;
+}
+
+.account-menu > summary {
+  cursor: pointer;
+  border-radius: 10px;
+  list-style: none;
+}
+
+.account-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.account-menu > summary:hover,
+.account-menu[open] > summary {
+  background: var(--white);
+}
+
+.account-menu > summary svg:last-child {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.15s ease;
+}
+
+.account-menu[open] > summary svg:last-child {
+  transform: rotate(180deg);
+}
+
+.account-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  display: grid;
+  gap: 2px;
+  width: min(320px, 86vw);
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+}
+
+.account-panel form {
+  margin: 0;
+}
+
+.account-panel .account-link {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+.account-panel .account-link:hover {
+  background: var(--ice);
+}
+
+/* The two lines about this device sit above the links, each set off from what follows. */
+.account-panel .saved-state,
+.app-menu-account .saved-state {
+  margin: 0;
+  padding: 8px 12px;
+}
+
+.account-panel .saved-state:not([hidden]) {
+  border-bottom: 1px solid var(--line);
+}
+
 .app-main {
   min-width: 0;
   padding: clamp(20px, 3vw, 40px);

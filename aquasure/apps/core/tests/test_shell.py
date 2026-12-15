@@ -172,6 +172,25 @@ class AccountBarTests(TestCase):
         self.assertIn(f'<form method="post" action="{reverse("accounts:logout")}">', top_bar)
         self.assertIn("csrfmiddlewaretoken", top_bar)
 
+    def test_what_is_saved_on_this_device_and_the_pin_live_in_the_profile(self):
+        """Refresh now and the PIN are in the profile menu and the phone menu's account group, not loose."""
+        page = render_shell(self.user)
+        sidebar = page.split('<aside class="app-sidebar"', 1)[1].split("</aside>", 1)[0]
+        nav, phone_account = sidebar.split('<div class="app-menu-account"', 1)
+        before_main, main = page.split('<main class="app-main"', 1)
+        top_bar = before_main.split('<header class="app-topbar">', 1)[1].split("</header>", 1)[0]
+        markers = ("data-saved-state", "data-refresh-now", "data-device-lock-set", "data-device-lock-now")
+        for marker in markers:
+            with self.subTest(marker=marker):
+                self.assertNotIn(marker, nav)
+                self.assertNotIn(marker, main)
+                self.assertIn(marker, phone_account)
+                self.assertIn(marker, top_bar)
+        # In the top bar they are in the menu the name opens, above Change password and Sign out.
+        panel = top_bar.split('<details class="account-menu">', 1)[1]
+        self.assertLess(panel.index("data-refresh-now"), panel.index("Change password"))
+        self.assertLess(panel.index("data-device-lock-set"), panel.index("Sign out"))
+
     def test_account_bar_comes_before_the_page_content(self):
         page = render_shell(self.user, add_messages=[(messages.success, "Saved.")])
         # The bar is outside <main>, so "skip to content" lands on the page content, not on it.

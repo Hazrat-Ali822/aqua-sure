@@ -400,39 +400,36 @@
     apply();
   }
 
-  // ---- The line in the menu ------------------------------------------------------------------
+  // ---- The line in the profile menu ----------------------------------------------------------
+  // The profile menu at the top right and the account group in the phone menu each hold a copy.
   function renderMenu() {
-    const box = document.querySelector("[data-device-lock]");
-    if (!box) {
-      return;
-    }
-    if (!canHash) {
-      box.hidden = true;
-      return;
-    }
     const hasPin = Boolean(pinRecord());
     const minutes = idleMs / 60000;
-    box.hidden = false;
-    box.querySelector("[data-device-lock-text]").textContent = hasPin
-      ? idleMs
-        ? "Locks after " + minutes + (minutes === 1 ? " minute" : " minutes") + " without use."
-        : "A PIN is set."
-      : "No PIN is set on this device.";
-    box.querySelector("[data-device-lock-set]").textContent = hasPin ? "Change PIN" : "Set a PIN";
-    box.querySelector("[data-device-lock-now]").hidden = !hasPin;
+    document.querySelectorAll("[data-device-lock]").forEach(function (box) {
+      if (!canHash) {
+        box.hidden = true;
+        return;
+      }
+      box.hidden = false;
+      box.querySelector("[data-device-lock-text]").textContent = hasPin
+        ? idleMs
+          ? "Locks after " + minutes + (minutes === 1 ? " minute" : " minutes") + " without use."
+          : "A PIN is set."
+        : "No PIN is set on this device.";
+      box.querySelector("[data-device-lock-set]").textContent = hasPin ? "Change PIN" : "Set a PIN";
+      box.querySelector("[data-device-lock-now]").hidden = !hasPin;
+    });
   }
 
   function wireMenu() {
-    const box = document.querySelector("[data-device-lock]");
-    if (!box) {
-      return;
-    }
-    box.querySelector("[data-device-lock-set]").addEventListener("click", function () {
-      setPanel(false);
-    });
-    box.querySelector("[data-device-lock-now]").addEventListener("click", function () {
-      write(LOCK_KEY, "locked");
-      apply();
+    document.querySelectorAll("[data-device-lock]").forEach(function (box) {
+      box.querySelector("[data-device-lock-set]").addEventListener("click", function () {
+        setPanel(false);
+      });
+      box.querySelector("[data-device-lock-now]").addEventListener("click", function () {
+        write(LOCK_KEY, "locked");
+        apply();
+      });
     });
   }
 

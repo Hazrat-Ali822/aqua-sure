@@ -65,6 +65,45 @@
   });
 })();
 
+// The profile menu at the top right (a <details>, so it opens without this script): it closes on a click
+// anywhere else, on Escape, and after a button that opens something of its own (the PIN panel).
+(function () {
+  "use strict";
+
+  const menus = document.querySelectorAll("details.account-menu");
+  if (!menus.length) {
+    return;
+  }
+
+  menus.forEach(function (menu) {
+    menu.addEventListener("click", function (event) {
+      if (event.target instanceof Element && event.target.closest("[data-closes-menu]")) {
+        menu.open = false;
+      }
+    });
+  });
+
+  document.addEventListener("click", function (event) {
+    menus.forEach(function (menu) {
+      if (menu.open && !menu.contains(event.target)) {
+        menu.open = false;
+      }
+    });
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key !== "Escape") {
+      return;
+    }
+    menus.forEach(function (menu) {
+      if (menu.open) {
+        menu.open = false;
+        menu.querySelector("summary").focus();
+      }
+    });
+  });
+})();
+
 // Filters apply on their own: a dropdown as soon as an option is chosen, a search or date box
 // shortly after the typing stops. Without this script the button stays, so the filters still work.
 (function () {

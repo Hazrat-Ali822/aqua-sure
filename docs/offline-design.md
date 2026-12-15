@@ -38,7 +38,7 @@ This is the honest limit of the approach:
 | 1. Install and saved pages | Install on desktop and phone. Menu pages saved after sign-in; visited pages saved. Offline banner with the save time, "No connection" page for pages never saved, status line, a form sent without a connection is refused without losing what was typed. Sign-out deletes the saved pages. | Built |
 | 2. Waiting to send | An entry made offline is kept on the device, shown in a "Waiting to send" list, and sent by itself when the internet is back (or by a "Send now" button). The server refuses a repeat of the same entry. A "Needs attention" list holds entries the server refused, with the server's reason, so the user can resend or delete. | Built for new entries only (see below) |
 | 3a. Deliveries on the road | A salesman records spot and pre-booked deliveries with no connection. They are sent by themselves and the server checks each one against the load and the stock when it arrives. The pages of the loads a salesman is out with are saved ahead of time (see below). | Built |
-| 3b. Fresh data and edits | Saved pages refresh in the background, and at once when the connection comes back. "Last updated" time and a "Refresh now" button in the menu. Edits to an existing record can be made offline; the server refuses one if the record changed meanwhile. Actions on a record (approve, cancel, pay, receive stock) stay online-only until the owner and the accountant decide. | Built for edits and refresh |
+| 3b. Fresh data and edits | Saved pages refresh in the background, and at once when the connection comes back. "Last updated" time and a "Refresh now" button in the profile menu (the name at the top right; at the foot of the phone menu). Edits to an existing record can be made offline; the server refuses one if the record changed meanwhile. Actions on a record (approve, cancel, pay, receive stock) stay online-only until the owner and the accountant decide. | Built for edits and refresh |
 | 4. Lock and wipe | Idle lock with a PIN on the device, and wipe of saved pages when the device has not reached the server for a set number of days (7 by default). Unsent entries are kept. | Built |
 | 5. Wrappers | Windows `.exe` and Play Store package, if the owner wants them. | Optional |
 
@@ -235,7 +235,9 @@ back online waited out that time. Now:
   does not fire when only the server was down). It asks the small "who is signed in" question first, and only
   starts a refresh when that is answered, so a server that is still down costs one tiny request a minute.
 - A refresh runs under a browser lock, so several open tabs do not repeat it.
-- The menu shows "Saved pages updated 11 Dec, 15:44" (or "Showing the pages saved …" while behind) and a
+- Saving is quiet: no progress message is put on the page (only a first save on a device, "Ready to work offline.",
+  a save that missed pages, and a salesman's "Your load and delivery pages are saved" are said out loud). The profile menu (the name at the top right, and the account group
+  at the foot of the phone menu) shows "Saved pages updated 11 Dec, 15:44" (or "Showing the pages saved …" while behind) and a
   "Refresh now" button. The time is the end of the last refresh that finished; nothing is shown before the first.
   "Refresh now" also refreshes the pages of the loads, and tells the user when the server could not be reached.
 
@@ -257,7 +259,7 @@ data kept on the device; neither changes what the server allows.
 
 **Idle lock with a PIN** (`static/js/lock.js`, a script in the page's head that runs before the page is drawn).
 
-- Any person can set a PIN (4 to 8 digits) from the menu: "Set a PIN". The app then locks itself after 5 minutes
+- Any person can set a PIN (4 to 8 digits) from the profile menu: "Set a PIN". The app then locks itself after 5 minutes
   without use (a tap, a key press, a mouse move or a scroll counts as use) and when the person taps "Lock now". A locked app
   shows only a "Locked" panel; the page behind it is hidden, cannot be reached with the keyboard or a screen
   reader, and is left as it was, so a half-typed form is still there after unlocking. A page that is opened
