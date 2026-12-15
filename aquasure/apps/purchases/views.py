@@ -57,6 +57,7 @@ class PurchaseViewMixin:
     url_namespace = "purchases"
     url_prefix = "purchase"
     nav_key = "purchase_orders"
+    add_links = {"supplier": ("suppliers:supplier_create", "Add a new supplier")}
 
 
 class PurchaseListView(PurchaseViewMixin, RecordListView):

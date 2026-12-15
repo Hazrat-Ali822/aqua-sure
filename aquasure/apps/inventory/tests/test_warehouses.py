@@ -55,6 +55,13 @@ class WarehouseViewTests(TestCase):
             code="V-TAKEN", name="Taken", warehouse_type=WarehouseType.VEHICLE, vehicle=cls.taken
         )
 
+    def test_the_address_box_offers_the_godown_addresses_already_saved(self):
+        Warehouse.objects.create(code="MAIN-X", name="Yard", address="Plot 4, Industrial Area")
+        self.client.force_login(make_user("owner", roles.OWNER_ADMIN))
+        response = self.client.get(reverse("inventory:warehouse_create"))
+        self.assertEqual(response.context["suggestions"], {"godown-addresses": ["Plot 4, Industrial Area"]})
+        self.assertContains(response, 'list="godown-addresses"')
+
     def test_vehicle_choices_exclude_vehicles_with_a_location(self):
         self.client.force_login(make_user("owner", roles.OWNER_ADMIN))
         form = self.client.get(reverse("inventory:warehouse_create")).context["form"]

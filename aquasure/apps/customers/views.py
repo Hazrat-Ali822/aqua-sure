@@ -24,6 +24,7 @@ class CustomerViewMixin:
     formset_class = AddressFormSet
     formset_title = "Delivery addresses"
     formset_item_name = "address"
+    add_links = {"assigned_salesman": ("employees:employee_create", "Add a new employee")}
 
     def suggestions(self):
         addresses = CustomerAddress.objects.all()

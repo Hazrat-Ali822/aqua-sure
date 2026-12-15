@@ -20,7 +20,8 @@ from apps.core.crud import (
 from apps.core.documents import Action, DocumentActionView, DocumentDetailView, Section, link
 from apps.core.formats import show_date, show_datetime
 from apps.core.printing import PrintDocumentView, PrintTable
-from apps.customers.models import Customer
+from apps.core.suggestions import most_used
+from apps.customers.models import Customer, CustomerAddress
 from apps.payments.services import PaymentInput
 
 from .forms import CounterSaleForm, OrderItemFormSet, ReturnForm, SaleLineFormSet, SalesOrderForm
@@ -65,6 +66,15 @@ class OrderViewMixin:
     url_namespace = "sales"
     url_prefix = "order"
     nav_key = "sales_orders"
+    add_links = {"customer": ("customers:customer_create", "Add a new customer")}
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["can_add_address"] = self.request.user.has_perm("customers.add_customeraddress")
+        return kwargs
+
+    def suggestions(self):
+        return {**super().suggestions(), "address-lines": most_used(CustomerAddress.objects.all(), "address")}
 
 
 class OrderListView(OrderViewMixin, RecordListView):

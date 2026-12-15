@@ -8,6 +8,7 @@ from apps.core.crud import (
     RecordListView,
     RecordUpdateView,
 )
+from apps.core.suggestions import most_used
 
 from .forms import WarehouseForm
 from .models import Warehouse, WarehouseType
@@ -20,6 +21,9 @@ class WarehouseViewMixin:
     url_prefix = "warehouse"
     nav_key = "warehouses"
     record_name = "godown"
+
+    def suggestions(self):
+        return {**super().suggestions(), "godown-addresses": most_used(Warehouse.objects.all(), "address")}
 
 
 class WarehouseListView(WarehouseViewMixin, RecordListView):

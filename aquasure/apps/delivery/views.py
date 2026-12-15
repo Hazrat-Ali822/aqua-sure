@@ -26,6 +26,7 @@ class VehicleViewMixin:
     url_namespace = "delivery"
     url_prefix = "vehicle"
     nav_key = "vehicles"
+    add_links = {"owner_employee": ("employees:employee_create", "Add a new employee")}
 
 
 class VehicleListView(VehicleViewMixin, RecordListView):

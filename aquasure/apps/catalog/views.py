@@ -243,6 +243,7 @@ class PriceViewMixin(CatalogViewMixin):
     form_class = ProductPriceForm
     url_prefix = "price"
     nav_key = "prices"
+    add_links = {"customer": ("customers:customer_create", "Add a new customer")}
 
 
 class PriceListView(PriceViewMixin, RecordListView):

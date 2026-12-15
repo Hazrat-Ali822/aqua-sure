@@ -1,5 +1,5 @@
 from apps.catalog.forms import require_whole_if_counted
-from apps.core.forms import MasterDataForm
+from apps.core.forms import MasterDataForm, NewChoice, NewChoiceMixin
 
 from .models import RawMaterial, RawMaterialCategory
 
@@ -10,7 +10,9 @@ class MaterialCategoryForm(MasterDataForm):
         fields = ["name", "active"]
 
 
-class RawMaterialForm(MasterDataForm):
+class RawMaterialForm(NewChoiceMixin, MasterDataForm):
+    new_choices = (NewChoice("category", RawMaterialCategory, "category"),)
+
     class Meta:
         model = RawMaterial
         fields = ["material_code", "name", "category", "unit", "minimum_stock", "active"]

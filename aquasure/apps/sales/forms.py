@@ -11,6 +11,7 @@ from apps.core.crud import money, quantity
 from apps.core.documents import Table, table_row
 from apps.core.forms import AccessibleErrorsMixin, MasterDataForm
 from apps.core.numbers import is_whole
+from apps.core.suggestions import suggest_from
 from apps.customers.models import Customer, CustomerAddress
 from apps.employees.models import WORKING_STATUSES
 from apps.inventory.models import Warehouse, WarehouseType
@@ -46,14 +47,34 @@ class AddressChoiceField(forms.ModelChoiceField):
 
 
 class SalesOrderForm(MasterDataForm):
+    # Choose one of the customer's saved addresses, or type a new one (it is saved for the customer).
+    new_delivery_address = forms.CharField(
+        label="Or type a new delivery address",
+        max_length=255,
+        required=False,
+        help_text="For an address that is not in the list. It is saved for this customer.",
+    )
+    field_order = [
+        "customer",
+        "channel",
+        "salesman",
+        "order_date",
+        "delivery_address",
+        "new_delivery_address",
+    ]
+
     class Meta:
         model = SalesOrder
         fields = ["customer", "channel", "salesman", "order_date", "delivery_address", "notes"]
         field_classes = {"delivery_address": AddressChoiceField}
         widgets = {"notes": forms.Textarea(attrs={"rows": 2})}
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, can_add_address=True, **kwargs):
         super().__init__(*args, **kwargs)
+        self.created_choices = {}
+        suggest_from(self.fields["new_delivery_address"], "address-lines")
+        if not can_add_address:
+            del self.fields["new_delivery_address"]
         self.limit_to_active("customer")
         self.limit_choices("salesman", Q(employment_status__in=WORKING_STATUSES))
         self.fields["delivery_address"].queryset = CustomerAddress.objects.select_related("customer").filter(
@@ -61,6 +82,31 @@ class SalesOrderForm(MasterDataForm):
         )
         if not self.instance.pk:
             self.initial.setdefault("order_date", timezone.localdate())
+
+    def clean(self):
+        cleaned = super().clean()
+        typed = " ".join((cleaned.get("new_delivery_address") or "").split())
+        if "new_delivery_address" in self.fields:
+            cleaned["new_delivery_address"] = typed
+        customer = cleaned.get("customer")
+        if typed and cleaned.get("delivery_address"):
+            self.add_error(
+                "new_delivery_address", "Choose an address from the list or type a new one, not both."
+            )
+        elif typed and customer is not None:
+            same = customer.addresses.filter(address__iexact=typed).first()
+            if same is not None:
+                cleaned["delivery_address"] = same
+        return cleaned
+
+    def save(self, commit=True):
+        typed = self.cleaned_data.get("new_delivery_address", "")
+        customer = self.cleaned_data.get("customer")
+        if commit and typed and customer is not None and not self.cleaned_data.get("delivery_address"):
+            made = CustomerAddress.objects.create(customer=customer, label="Delivery", address=typed)
+            self.instance.delivery_address = made
+            self.created_choices["delivery_address"] = made
+        return super().save(commit=commit)
 
 
 class SalesOrderItemForm(MasterDataForm):

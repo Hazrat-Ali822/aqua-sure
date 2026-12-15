@@ -6,7 +6,7 @@ from django.db.models import Q
 from django.forms import BaseInlineFormSet, inlineformset_factory
 from django.utils import timezone
 
-from apps.core.forms import MasterDataForm
+from apps.core.forms import MasterDataForm, NewChoice, NewChoiceMixin
 
 from .models import (
     ContainerType,
@@ -67,7 +67,9 @@ class ProductCategoryForm(MasterDataForm):
             self.fields["parent"].queryset = self.fields["parent"].queryset.exclude(pk=self.instance.pk)
 
 
-class ProductForm(MasterDataForm):
+class ProductForm(NewChoiceMixin, MasterDataForm):
+    new_choices = (NewChoice("category", ProductCategory, "category"),)
+
     class Meta:
         model = Product
         fields = ["product_code", "name", "category", "description", "active"]

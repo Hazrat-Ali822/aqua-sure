@@ -13,6 +13,7 @@ class MaterialViewMixin(MaterialsViewMixin):
     model = RawMaterial
     form_class = RawMaterialForm
     url_prefix = "material"
+    add_links = {"unit": ("catalog:unit_create", "Add a new unit")}
 
 
 class MaterialListView(MaterialViewMixin, RecordListView):

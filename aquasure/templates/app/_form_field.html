@@ -26,6 +26,7 @@
   {{ field }}
   <div class="field-note">
     {% if field.help_text %}<p class="field-help">{{ field.help_text }}</p>{% endif %}
+    {% if field.field.add_link %}<p class="field-help"><a href="{{ field.field.add_link.1 }}">{{ field.field.add_link.0 }}</a></p>{% endif %}
     {% if field.errors %}<p class="field-error" id="{{ field.auto_id }}-error">{{ field.errors|join:" " }}</p>{% endif %}
   </div>
 </div>

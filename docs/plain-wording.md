@@ -184,6 +184,9 @@ Rules for every screen:
 - Dates read **8 Dec 2026**, and times **8 Dec 2026, 14:14** (`apps/core/formats.py`, and `DATE_FORMAT` in settings). Date boxes in forms keep the browser's own format; CSV files keep 2026-12-08.
 - Dropdowns start with "Choose a …" ("Choose a customer"), never with dashes.
 - Empty lists say "No … yet." with the page's own name ("No customer orders yet.").
+- A dropdown whose record may be missing offers a way to add it, never a dead end:
+  - for a simple list (a category) a box follows it: "Or type a new category". Choose one or type one, not both. A name that already exists is used, not added twice.
+  - for a bigger record (a customer, a supplier, a unit, an employee) a link under it says "Add a new customer" and so on, and brings the person back with the new one chosen. It shows only to someone who may add that record.
 - A box that offers what is already saved (the address, area and city of a customer, the address of a supplier) says under it: "Type it, or start typing to pick one already saved." Anything new can still be typed.
 
 | Where | Old | New |

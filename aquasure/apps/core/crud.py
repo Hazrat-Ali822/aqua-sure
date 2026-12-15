@@ -8,6 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
@@ -16,6 +17,7 @@ from django.db import IntegrityError, models, transaction
 from django.db.models import Q
 from django.http import HttpResponseRedirect
 from django.urls import NoReverseMatch, reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.generic import CreateView, ListView, UpdateView
 
 from apps.audit.models import AuditEvent
@@ -278,6 +280,10 @@ class RecordFormMixin(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMix
     audit_action = ""
     # The plain name shown in headings and messages ("godown"); defaults to the model's name.
     record_name = ""
+    # A dropdown whose record may be missing: field name -> (URL name of the page that adds one, link text).
+    # The link shows only to someone who may add that kind of record, and brings the person back here
+    # with the new record chosen.
+    add_links: dict[str, tuple[str, str]] = {}
 
     def get_permission_required(self):
         return (self.permission_name(self.permission_action),)
@@ -291,6 +297,35 @@ class RecordFormMixin(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMix
         instance = self.object if self.object is not None else self.model()
         data = self.request.POST if self.request.method == "POST" else None
         return self.formset_class(data=data, instance=instance, prefix="items")
+
+    def get_initial(self):
+        """Choose the record an "add" link has just made, for example ?customer=5 (create and edit pages)."""
+        initial = super().get_initial()
+        for name in self.add_links:
+            if name in self.request.GET:
+                initial[name] = self.request.GET[name]
+        return initial
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        new_choices = getattr(self.get_form_class(), "new_choices", ())
+        if new_choices:
+            user = self.request.user
+            kwargs["can_add_new"] = {nc.field for nc in new_choices if user.has_perm(nc.permission)}
+        return kwargs
+
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        for name, (url_name, text) in self.add_links.items():
+            field = form.fields.get(name)
+            if field is None or field.disabled:
+                continue
+            opts = field.queryset.model._meta
+            if not self.request.user.has_perm(f"{opts.app_label}.add_{opts.model_name}"):
+                continue
+            back = urlencode({"next": f"{self.request.path}?{name}="})
+            field.add_link = (text, f"{reverse(url_name)}?{back}")
+        return form
 
     def suggestions(self) -> dict[str, list[str]]:
         """Suggestion lists for text boxes (id -> values), printed once on the page; see core.suggestions."""
@@ -390,6 +425,14 @@ class RecordFormMixin(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMix
                         "removed": len(formset.deleted_objects),
                     }
                 self.after_save(formset)
+                for made in getattr(form, "created_choices", {}).values():
+                    record_event(
+                        AuditEvent.Action.RECORD_CREATED,
+                        actor=self.request.user,
+                        request=self.request,
+                        obj=made,
+                        details={"added_from": f"the {self.plain_name()} form"},
+                    )
                 if not creating:
                     after = snapshot(self.object, form.fields)
                     details["changes"] = {
@@ -414,12 +457,24 @@ class RecordFormMixin(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMix
         verb = "added" if creating else "updated"
         label = self.plain_name().capitalize()
         messages.success(self.request, f"{label} “{self.object}” {verb}.")
+        for made in getattr(form, "created_choices", {}).values():
+            messages.info(self.request, f"New {made._meta.verbose_name} “{made}” added.")
         return HttpResponseRedirect(self.get_success_url())
 
 
 class RecordCreateView(RecordFormMixin, CreateView):
     permission_action = "add"
     audit_action = AuditEvent.Action.RECORD_CREATED
+
+    def get_success_url(self) -> str:
+        """After adding a record from another form's "add" link, go back to that form with it chosen."""
+        back = self.request.GET.get("next", "")
+        safe = url_has_allowed_host_and_scheme(
+            back, allowed_hosts={self.request.get_host()}, require_https=self.request.is_secure()
+        )
+        if back and safe and self.object is not None:
+            return f"{back}{self.object.pk}"
+        return super().get_success_url()
 
     def heading(self) -> str:
         return f"New {self.plain_name()}"
