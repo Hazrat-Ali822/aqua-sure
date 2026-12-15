@@ -34,6 +34,7 @@ New screens must reuse these words, so the same thing is never called by two dif
 | (top level) | Reports | Reports |
 | Setup | Master data | Setup |
 | Setup | Warehouses | Godowns |
+| Setup | (new) | Users |
 | For accountant | Journal entries | Journal entries |
 | For accountant | Chart of accounts | Chart of accounts |
 | For accountant | Periods | Month closing |
@@ -44,7 +45,16 @@ New screens must reuse these words, so the same thing is never called by two dif
 | For accountant | Audit log | Activity log |
 | (top level) | Website enquiries | Website messages |
 
-The menu shows only these section names; the pages of the open section are tabs along the top of the page. Users are added and given their roles on the Django admin site (its own address, not linked from the menu).
+The menu shows only these section names; the pages of the open section are tabs along the top of the page. People who sign in are added under Setup > Users (the Django admin site is not linked from the menu).
+
+## Users
+
+| Word | Meaning |
+| --- | --- |
+| Role | What a person is allowed to open and do (Salesman, Accountant, ...). A person can have more than one. |
+| Can sign in | Turn it off when somebody leaves. Their records stay; they just cannot sign in. People are never deleted. |
+| Set a new password | The owner types a new password for somebody else; that person is signed out everywhere. You change your own with Change password in your profile menu. |
+| Full access (setup account) | The account made when the system was set up. It is shown in the list but changed only by the person who set up the system. Not the same as the role Owner / System Admin. |
 
 ## Page and button names
 

@@ -11,7 +11,7 @@ AT numbers refer to SRS section 10.
 
 ## 0. Preparation (owner)
 
-1. Create one account per role in **Users and settings**, each with a strong password:
+1. Create one account per role in **Setup > Users**, each with a strong password:
    - Owner
    - Storekeeper
    - Production Supervisor
