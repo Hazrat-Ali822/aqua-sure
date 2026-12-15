@@ -23,140 +23,13 @@
       </span>
       <button class="app-menu-close" type="button" aria-label="Close menu">{% include "website/_icon.html" with name="close" %}</button>
     </div>
-    <nav aria-label="Modules">
+    {# One list (apps/core/menu.py) feeds this menu, the tabs in the top bar, and the pages saved for offline use. #}
+    {% app_menu as menu %}
+    <nav aria-label="Sections" data-menu-pages="{{ menu.pages }}">
       <ul class="app-nav">
-        <li><a href="{% url 'dashboard:home' %}"{% if ns == "dashboard" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="grid" %}Home</a></li>
-        {# Entries made without internet; app/waiting.html fills the count from this device's own storage. #}
-        <li><a href="{% url 'offline:waiting' %}"{% if nav_key == "waiting" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="clock" %}Waiting to send<span class="waiting-count" data-waiting-count hidden></span></a></li>
-        {% if perms.purchases.view_purchaseorder or perms.purchases.view_purchasereceipt or perms.payments.view_supplierpayment %}
-        <li>
-          <details class="app-nav-group"{% if nav_key|one_of:"purchase_orders receipts supplier_payments" %} open{% endif %}>
-            <summary class="app-nav-label">Buying{% include "website/_icon.html" with name="chevron-down" %}</summary>
-            <ul class="app-nav">
-              {% if perms.purchases.view_purchaseorder %}<li><a href="{% url 'purchases:purchase_list' %}"{% if nav_key == "purchase_orders" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="clipboard" %}Orders to suppliers</a></li>{% endif %}
-              {% if perms.purchases.view_purchasereceipt %}<li><a href="{% url 'purchases:receipt_list' %}"{% if nav_key == "receipts" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="inbox" %}Stock received</a></li>{% endif %}
-              {% if perms.payments.view_supplierpayment %}<li><a href="{% url 'payments:supplier_payment_list' %}"{% if nav_key == "supplier_payments" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="check-circle" %}Payments to suppliers</a></li>{% endif %}
-            </ul>
-          </details>
-        </li>
-        {% endif %}
-        {% if perms.production.view_productionbatch or perms.production.view_recipe or perms.production.view_qualityparameter %}
-        <li>
-          <details class="app-nav-group"{% if nav_key|one_of:"batches recipes quality" %} open{% endif %}>
-            <summary class="app-nav-label">Making{% include "website/_icon.html" with name="chevron-down" %}</summary>
-            <ul class="app-nav">
-              {% if perms.production.view_productionbatch %}<li><a href="{% url 'production:batch_list' %}"{% if nav_key == "batches" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="sparkle" %}Bottles made</a></li>{% endif %}
-              {% if perms.production.view_recipe %}<li><a href="{% url 'production:recipe_list' %}"{% if nav_key == "recipes" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="list" %}Recipes</a></li>{% endif %}
-              {% if perms.production.view_qualityparameter %}<li><a href="{% url 'production:parameter_list' %}"{% if nav_key == "quality" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="shield" %}Quality checks</a></li>{% endif %}
-            </ul>
-          </details>
-        </li>
-        {% endif %}
-        {% if perms.inventory.view_stockbalance or perms.inventory.view_stockmovement %}
-        <li>
-          <details class="app-nav-group"{% if nav_key|one_of:"stock movements" %} open{% endif %}>
-            <summary class="app-nav-label">Stock{% include "website/_icon.html" with name="chevron-down" %}</summary>
-            <ul class="app-nav">
-              {% if perms.inventory.view_stockbalance %}<li><a href="{% url 'inventory:balance_list' %}"{% if nav_key == "stock" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="layers" %}Stock in godown</a></li>{% endif %}
-              {% if perms.inventory.view_stockmovement %}<li><a href="{% url 'inventory:movement_list' %}"{% if nav_key == "movements" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="exchange" %}Stock in and out</a></li>{% endif %}
-            </ul>
-          </details>
-        </li>
-        {% endif %}
-        {% if perms.sales.view_salesorder or perms.sales.view_salesinvoice or perms.sales.view_salesreturn or perms.payments.view_customerpayment or perms.containers.view_customercontainerbalance %}
-        <li>
-          <details class="app-nav-group"{% if nav_key|one_of:"sales_orders invoices returns payments accounts containers" %} open{% endif %}>
-            <summary class="app-nav-label">Selling{% include "website/_icon.html" with name="chevron-down" %}</summary>
-            <ul class="app-nav">
-              {% if perms.sales.view_salesorder %}<li><a href="{% url 'sales:order_list' %}"{% if nav_key == "sales_orders" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="clipboard" %}Customer orders</a></li>{% endif %}
-              {% if perms.sales.view_salesinvoice %}<li><a href="{% url 'sales:invoice_list' %}"{% if nav_key == "invoices" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="list" %}Sales</a></li>{% endif %}
-              {% if perms.sales.view_salesreturn %}<li><a href="{% url 'sales:return_list' %}"{% if nav_key == "returns" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="exchange" %}Returns</a></li>{% endif %}
-              {% if perms.payments.view_customerpayment %}<li><a href="{% url 'payments:payment_list' %}"{% if nav_key == "payments" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="check-circle" %}Money received</a></li>
-              <li><a href="{% url 'payments:account_list' %}"{% if nav_key == "accounts" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="users" %}Customer balances</a></li>{% endif %}
-              {% if perms.containers.view_customercontainerbalance %}<li><a href="{% url 'containers:holding_list' %}"{% if nav_key == "containers" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="layers" %}Bottles with customers</a></li>{% endif %}
-            </ul>
-          </details>
-        </li>
-        {% endif %}
-        {% if perms.route_sales.view_salesmanload or perms.route_sales.view_delivery or perms.route_sales.view_employeeshortage %}
-        <li>
-          <details class="app-nav-group"{% if nav_key|one_of:"loads drops shortages" %} open{% endif %}>
-            <summary class="app-nav-label">Delivery{% include "website/_icon.html" with name="chevron-down" %}</summary>
-            <ul class="app-nav">
-              {% if perms.route_sales.view_salesmanload %}<li><a href="{% url 'route_sales:load_list' %}"{% if nav_key == "loads" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="truck" %}Salesman loads</a></li>{% endif %}
-              {% if perms.route_sales.view_delivery %}<li><a href="{% url 'route_sales:drop_list' %}"{% if nav_key == "drops" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="pin" %}Deliveries</a></li>{% endif %}
-              {% if perms.route_sales.view_employeeshortage %}<li><a href="{% url 'route_sales:shortage_list' %}"{% if nav_key == "shortages" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="shield" %}Salesman shortages</a></li>{% endif %}
-            </ul>
-          </details>
-        </li>
-        {% endif %}
-        {% if perms.expenses.view_expense or perms.payroll.view_payrollperiod or perms.payroll.view_salarystructureline or perms.payroll.view_salaryadvance or perms.commission.view_commissioncalculation %}
-        <li>
-          <details class="app-nav-group"{% if nav_key|one_of:"expenses payroll salary advances commission" %} open{% endif %}>
-            <summary class="app-nav-label">Expenses and salary{% include "website/_icon.html" with name="chevron-down" %}</summary>
-            <ul class="app-nav">
-              {% if perms.expenses.view_expense %}<li><a href="{% url 'expenses:expense_list' %}"{% if nav_key == "expenses" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="tag" %}Expenses</a></li>{% endif %}
-              {% if perms.payroll.view_payrollperiod %}<li><a href="{% url 'payroll:period_list' %}"{% if nav_key == "payroll" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="calendar" %}Salaries</a></li>{% endif %}
-              {% if perms.payroll.view_salarystructureline %}<li><a href="{% url 'payroll:structure_list' %}"{% if nav_key == "salary" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="users" %}Salary setup</a></li>{% endif %}
-              {% if perms.payroll.view_salaryadvance %}<li><a href="{% url 'payroll:advance_list' %}"{% if nav_key == "advances" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="clock" %}Advances</a></li>{% endif %}
-              {% if perms.commission.view_commissioncalculation %}<li><a href="{% url 'commission:calculation_list' %}"{% if nav_key == "commission" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="award" %}Commission</a></li>{% endif %}
-            </ul>
-          </details>
-        </li>
-        {% endif %}
-        {% if perms.accounting.view_financial_reports %}
-        <li><a href="{% url 'reports:profit_production' %}"{% if nav_key == "profit_production" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="award" %}Profit and production</a></li>
-        {% endif %}
-        {% if perms.reports %}
-        <li><a href="{% url 'reports:index' %}"{% if nav_key == "reports" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="clipboard" %}Reports</a></li>
-        {% endif %}
-        {% if perms.catalog.view_product or perms.catalog.view_productprice or perms.materials.view_rawmaterial or perms.customers.view_customer or perms.suppliers.view_supplier or perms.employees.view_employee or perms.delivery.view_vehicle or perms.inventory.view_warehouse %}
-        <li>
-          <details class="app-nav-group"{% if nav_key|one_of:"products prices materials customers suppliers employees vehicles warehouses" %} open{% endif %}>
-            <summary class="app-nav-label">Setup{% include "website/_icon.html" with name="chevron-down" %}</summary>
-            <ul class="app-nav">
-              {% if perms.catalog.view_product %}<li><a href="{% url 'catalog:product_list' %}"{% if nav_key == "products" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="layers" %}Products</a></li>{% endif %}
-              {% if perms.catalog.view_productprice %}<li><a href="{% url 'catalog:price_list' %}"{% if nav_key == "prices" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="tag" %}Prices</a></li>{% endif %}
-              {% if perms.materials.view_rawmaterial %}<li><a href="{% url 'materials:material_list' %}"{% if nav_key == "materials" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="flask" %}Raw materials</a></li>{% endif %}
-              {% if perms.customers.view_customer %}<li><a href="{% url 'customers:customer_list' %}"{% if nav_key == "customers" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="users" %}Customers</a></li>{% endif %}
-              {% if perms.suppliers.view_supplier %}<li><a href="{% url 'suppliers:supplier_list' %}"{% if nav_key == "suppliers" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="store" %}Suppliers</a></li>{% endif %}
-              {% if perms.employees.view_employee %}<li><a href="{% url 'employees:employee_list' %}"{% if nav_key == "employees" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="user" %}Employees</a></li>{% endif %}
-              {% if perms.delivery.view_vehicle %}<li><a href="{% url 'delivery:vehicle_list' %}"{% if nav_key == "vehicles" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="truck" %}Vehicles</a></li>{% endif %}
-              {% if perms.inventory.view_warehouse %}<li><a href="{% url 'inventory:warehouse_list' %}"{% if nav_key == "warehouses" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="building" %}Godowns</a></li>{% endif %}
-            </ul>
-          </details>
-        </li>
-        {% endif %}
-        {% if perms.accounting.view_journalentry or perms.accounting.view_account or perms.accounting.view_accountingperiod or perms.accounting.view_financial_reports or perms.audit.view_auditevent %}
-        <li>
-          <details class="app-nav-group"{% if nav_key|one_of:"journals chart_of_accounts periods trial_balance profit_loss balance_sheet reconciliation" or ns == "audit" %} open{% endif %}>
-            <summary class="app-nav-label">For accountant{% include "website/_icon.html" with name="chevron-down" %}</summary>
-            <ul class="app-nav">
-              {% if perms.accounting.view_journalentry %}<li><a href="{% url 'accounting:journal_list' %}"{% if nav_key == "journals" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="list" %}Journal entries</a></li>{% endif %}
-              {% if perms.accounting.view_account %}<li><a href="{% url 'accounting:account_list' %}"{% if nav_key == "chart_of_accounts" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="layers" %}Chart of accounts</a></li>{% endif %}
-              {% if perms.accounting.view_accountingperiod %}<li><a href="{% url 'accounting:period_list' %}"{% if nav_key == "periods" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="calendar" %}Month closing</a></li>{% endif %}
-              {% if perms.accounting.view_financial_reports %}
-              <li><a href="{% url 'accounting:trial_balance' %}"{% if nav_key == "trial_balance" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="check" %}Trial balance</a></li>
-              <li><a href="{% url 'accounting:profit_loss' %}"{% if nav_key == "profit_loss" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="award" %}Profit and loss</a></li>
-              <li><a href="{% url 'accounting:balance_sheet' %}"{% if nav_key == "balance_sheet" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="building" %}Balance sheet</a></li>
-              <li><a href="{% url 'accounting:reconciliation' %}"{% if nav_key == "reconciliation" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="shield" %}Ledger check</a></li>
-              {% endif %}
-              {% if perms.audit.view_auditevent %}<li><a href="{% url 'audit:event_list' %}"{% if ns == "audit" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="list" %}Activity log</a></li>{% endif %}
-            </ul>
-          </details>
-        </li>
-        {% endif %}
-        {% if perms.website.view_enquiry or user.is_staff %}
-        <li>
-          <details class="app-nav-group"{% if ns == "website_staff" %} open{% endif %}>
-            <summary class="app-nav-label">Other{% include "website/_icon.html" with name="chevron-down" %}</summary>
-            <ul class="app-nav">
-              {% if perms.website.view_enquiry %}<li><a href="{% url 'website_staff:enquiry_list' %}"{% if ns == "website_staff" %} aria-current="page"{% endif %}>{% include "website/_icon.html" with name="inbox" %}Website messages</a></li>{% endif %}
-              {% if user.is_staff %}<li><a href="{% url 'admin:index' %}">{% include "website/_icon.html" with name="user" %}Users and settings</a></li>{% endif %}
-            </ul>
-          </details>
-        </li>
-        {% endif %}
+        {% for section in menu.sections %}
+        <li><a href="{{ section.url }}"{% if section.current %} aria-current="{{ section.current }}"{% endif %}>{% include "website/_icon.html" with name=section.icon %}{{ section.label }}{% if section.badge == "waiting" %}{# Entries made without internet; app/waiting.html fills the count from this device's own storage. #}<span class="waiting-count" data-waiting-count hidden></span>{% endif %}</a></li>
+        {% endfor %}
       </ul>
     </nav>
     {# On phones the profile lives in the menu instead of taking two lines at the top of every page. #}
@@ -174,6 +47,31 @@
   <div class="app-menu-backdrop" hidden></div>
   <div class="app-content">
     <header class="app-topbar">
+      <div class="topbar-row">
+        {# The pages of the section open in the menu, so a page is one click away without opening a long menu. #}
+        {% if menu.tabs %}
+        <nav class="topbar-tabs" aria-label="{{ menu.tabs_label }} pages">
+          <span class="topbar-section">{{ menu.tabs_label }}</span>
+          <ul>
+            {% for tab in menu.tabs %}<li><a href="{{ tab.url }}"{% if tab.current %} aria-current="page"{% endif %}>{{ tab.label }}</a></li>{% endfor %}
+          </ul>
+        </nav>
+        {% endif %}
+        {# The profile: the name opens a small menu with what is saved on this device, the PIN, Change password and Sign out. #}
+        <div class="app-account" role="group" aria-label="Your account">
+          <details class="account-menu">
+            <summary class="app-account-name" title="{{ user.get_username }}">{% include "website/_icon.html" with name="user" %}<span>{{ user.get_full_name|default:user.get_username }}</span>{% include "website/_icon.html" with name="chevron-down" %}</summary>
+            <div class="account-panel">
+              {% include "app/_account_tools.html" %}
+              <a class="account-link" href="{% url 'accounts:password_change' %}">{% include "website/_icon.html" with name="key" %}Change password</a>
+              <form method="post" action="{% url 'accounts:logout' %}">
+                {% csrf_token %}
+                <button class="account-link" type="submit">{% include "website/_icon.html" with name="logout" %}Sign out</button>
+              </form>
+            </div>
+          </details>
+        </div>
+      </div>
       {% block topbar_links %}
       {% if back_link or related_links %}
       <nav class="topbar-links" aria-label="Related pages">
@@ -182,20 +80,6 @@
       </nav>
       {% endif %}
       {% endblock %}
-      {# The profile: the name opens a small menu with what is saved on this device, the PIN, Change password and Sign out. #}
-      <div class="app-account" role="group" aria-label="Your account">
-        <details class="account-menu">
-          <summary class="app-account-name" title="{{ user.get_username }}">{% include "website/_icon.html" with name="user" %}<span>{{ user.get_full_name|default:user.get_username }}</span>{% include "website/_icon.html" with name="chevron-down" %}</summary>
-          <div class="account-panel">
-            {% include "app/_account_tools.html" %}
-            <a class="account-link" href="{% url 'accounts:password_change' %}">{% include "website/_icon.html" with name="key" %}Change password</a>
-            <form method="post" action="{% url 'accounts:logout' %}">
-              {% csrf_token %}
-              <button class="account-link" type="submit">{% include "website/_icon.html" with name="logout" %}Sign out</button>
-            </form>
-          </div>
-        </details>
-      </div>
     </header>
     <main class="app-main" id="main" tabindex="-1">
       {% if messages %}

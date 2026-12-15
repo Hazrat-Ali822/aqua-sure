@@ -14,7 +14,7 @@
 
 importScripts("/app/outbox.js"); // the queue of entries kept on the device (defines AquaOutbox)
 
-const VERSION = "v4"; // v4: every page loads the device lock script, so pages saved by v3 are saved again
+const VERSION = "v5"; // v5: the menu has sections and top-bar tabs, so pages saved by v4 are saved again
 const STATIC_CACHE = "aquasure-static-" + VERSION;
 const PAGE_CACHE = "aquasure-pages-" + VERSION;
 

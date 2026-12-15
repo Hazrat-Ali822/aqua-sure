@@ -1,4 +1,4 @@
-"""Template helpers for the page layouts: the ERP sidebar, and links to stylesheets and scripts."""
+"""Template helpers for the page layouts: the ERP menu, and links to stylesheets and scripts."""
 
 import os
 
@@ -7,17 +7,20 @@ from django.conf import settings
 from django.contrib.staticfiles import finders
 from django.templatetags.static import static
 
+from apps.core.menu import build_menu
+
 register = template.Library()
 
 
-@register.filter
-def one_of(value, choices: str) -> bool:
-    """True when value exactly matches one of the space-separated choices.
+@register.simple_tag(takes_context=True)
+def app_menu(context):
+    """The sidebar sections, the open section's tabs and the pages to save offline, for this user and page.
 
-    The sidebar uses it to open the group holding the current page:
-    ``nav_key|one_of:"loads drops shortages"``. An empty value never matches.
+    The page's view says where it belongs with ``nav_key`` (or, without one, by its URL namespace).
     """
-    return bool(value) and str(value) in choices.split()
+    request = context["request"]
+    namespace = request.resolver_match.namespace if request.resolver_match else ""
+    return build_menu(request.user, context.get("nav_key", ""), namespace)
 
 
 @register.simple_tag

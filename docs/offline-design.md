@@ -49,7 +49,11 @@ This is the honest limit of the approach:
   session and none holds business data. The worker is served from `/app/`, so its scope is the ERP only; the
   public website is never touched.
 - `static/js/pwa.js` registers the worker, saves the menu pages once after sign-in (and again after 6
-  hours), shows the status line, and keeps a form that cannot be sent on screen.
+  hours), shows the status line, and keeps a form that cannot be sent on screen. The left menu shows
+  only sections, so the pages to save come from `data-menu-pages` on the menu: one list of every
+  page this user may open, built from `apps/core/menu.py`, the same list that feeds the menu and the
+  top-bar tabs. The worker version and the saved-pages key moved to v5 when the menu changed, so
+  copies of the old menu pages are saved again.
 - The worker (`apps/offline/serviceworker.js`): pages are network first, with the saved copy when the server
   cannot be reached (or does not answer in 6 seconds and a copy exists). Files under `/static/` are
   saved copy first, refreshed in the background. At most 300 pages are kept.

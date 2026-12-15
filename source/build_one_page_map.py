@@ -121,7 +121,7 @@ def header():
     inner = [Paragraph("AQUA SURE: kaam kahan se hota hai", TITLE),
              Spacer(1, 3),
              Paragraph(mark("Ek page ka naqsha: kaun sa kaam, kaun sa menu, kaun sa button. "
-                            "Left menu ka naam hamesha pehle likha hai."), SUB)]
+                            "Left menu ka naam pehle, phir upar ke tab ka naam."), SUB)]
     t = Table([[inner]], colWidths=[WIDTH])
     t.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, -1), NAVY),
@@ -136,7 +136,7 @@ def header():
 def steps():
     labels = [
         "Left menu me group chunein (jaise Selling)",
-        "Uski list kholein (jaise Sales)",
+        "Upar tab chunein (jaise Sales)",
         "Upar ka [[New ...]] button (ya record kholein aur uska button)",
         "Form bharein (* wale zaroori)",
         "[[Save]] dabayein aur thora ruken (test site par 5 se 15 second)",
@@ -161,7 +161,7 @@ def steps():
 
 def main_table():
     widths = [WIDTH * COL_JOB, WIDTH * COL_PATH, WIDTH * COL_DO]
-    data = [[Paragraph("Kaam", HEAD), Paragraph("Kahan se (left menu)", HEAD), Paragraph("Phir kya dabayein", HEAD)]]
+    data = [[Paragraph("Kaam", HEAD), Paragraph("Kahan se (left menu > tab)", HEAD), Paragraph("Phir kya dabayein", HEAD)]]
     style = [
         ("BACKGROUND", (0, 0), (-1, 0), NAVY),
         ("BOX", (0, 0), (-1, -1), 0.5, RULE),
@@ -261,7 +261,7 @@ def build():
         Spacer(1, 4),
         main_table(),
         Spacer(1, 4),
-        section_label("Left menu ek nazar me"),
+        section_label("Left menu aur tabs"),
         Spacer(1, 3),
         menu_table(),
         Spacer(1, 4),

@@ -22,7 +22,7 @@
   const logoutPath = "/app/logout/";
   const outbox = window.AquaOutbox;
 
-  const SAVED_KEY = "aquasure.pagesSavedAt.v4";
+  const SAVED_KEY = "aquasure.pagesSavedAt.v5";
   // Saved pages are refreshed at most this often, so the sign-in does not trigger a download each time.
   const REFRESH_AFTER_MS = 60 * 60 * 1000;
   // Set when the device was offline or the server could not be reached. The next time the server answers, the
@@ -138,12 +138,13 @@
   }
 
   // ---- Saving pages for offline use -------------------------------------------------------
+  // The sidebar shows only the sections; the server lists every page the user may open on the menu itself.
   function menuPages() {
     const hrefs = new Set([window.location.pathname]);
-    document.querySelectorAll(".app-sidebar a[href^='" + scope + "']").forEach(function (link) {
-      const url = new URL(link.href);
-      if (url.origin === window.location.origin && url.pathname !== logoutPath && url.pathname !== loginPath) {
-        hrefs.add(url.pathname + url.search);
+    const menu = document.querySelector("[data-menu-pages]");
+    (menu ? menu.getAttribute("data-menu-pages").split(" ") : []).forEach(function (path) {
+      if (path.indexOf(scope) === 0 && path !== logoutPath && path !== loginPath) {
+        hrefs.add(path);
       }
     });
     return Array.from(hrefs);

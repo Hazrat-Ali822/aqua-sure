@@ -184,6 +184,14 @@ class FreshDataTests(TestCase):
         lock = (STATIC_JS.parent / "lock.js").read_text(encoding="utf-8")
         self.assertIn('querySelectorAll("[data-device-lock]")', lock)
 
+    def test_every_menu_page_is_saved_from_the_list_the_menu_carries(self):
+        """The sidebar shows only sections, so the pages to save come from the menu's list, not its links."""
+        page = STATIC_JS.read_text(encoding="utf-8")
+        self.assertIn('"[data-menu-pages]"', page)
+        self.assertNotIn(".app-sidebar a[href", page)
+        self.assertIn("aquasure.pagesSavedAt.v5", page)
+        self.assertIn('const VERSION = "v5"', SERVICE_WORKER_FILE.read_text(encoding="utf-8"))
+
     def test_the_worker_marks_what_it_answers_from_saved_copies_and_the_page_script_reads_it(self):
         """If the two disagree, a refresh with the server down would look like a success."""
         worker = SERVICE_WORKER_FILE.read_text(encoding="utf-8")

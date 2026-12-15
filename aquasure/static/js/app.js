@@ -345,20 +345,39 @@
   });
 })();
 
-// Sidebar groups: when one is opened near the bottom, scroll so its links come into view.
+// Top bar tabs: a long row scrolls sideways. Bring the open page's tab into view, fade the edge where more
+// tabs are hidden, and let the mouse wheel move the row while the pointer is over it.
 (function () {
   "use strict";
 
-  document.querySelectorAll("details.app-nav-group").forEach(function (group) {
-    group.addEventListener("toggle", function () {
-      if (!group.open) {
-        return;
+  const tabs = document.querySelector(".topbar-tabs ul");
+  if (!tabs) {
+    return;
+  }
+  const open = tabs.querySelector("a[aria-current='page']");
+  if (open) {
+    // Only the row moves; the page never shifts up or down.
+    tabs.scrollLeft = open.offsetLeft - (tabs.clientWidth - open.offsetWidth) / 2;
+  }
+
+  function showHiddenTabs() {
+    tabs.classList.toggle("has-more-left", tabs.scrollLeft > 1);
+    tabs.classList.toggle("has-more-right", tabs.scrollLeft + tabs.clientWidth < tabs.scrollWidth - 1);
+  }
+
+  tabs.addEventListener("scroll", showHiddenTabs, { passive: true });
+  window.addEventListener("resize", showHiddenTabs);
+  tabs.addEventListener(
+    "wheel",
+    function (event) {
+      // Take the wheel only while the row can still move that way, so the page scrolls again at either end.
+      const next = Math.min(tabs.scrollWidth - tabs.clientWidth, Math.max(0, tabs.scrollLeft + event.deltaY));
+      if (Math.abs(event.deltaY) > Math.abs(event.deltaX) && next !== tabs.scrollLeft) {
+        tabs.scrollLeft = next;
+        event.preventDefault();
       }
-      // Wait a frame so the links have their final height.
-      window.requestAnimationFrame(function () {
-        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        group.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
-      });
-    });
-  });
+    },
+    { passive: false }
+  );
+  showHiddenTabs();
 })();

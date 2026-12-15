@@ -216,47 +216,6 @@ body.app {
   list-style: none;
 }
 
-/* Group heading; the group's links fold open below it. */
-.app-nav-label {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 36px;
-  margin-top: 4px;
-  padding: 6px 12px;
-  border-radius: 6px;
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: var(--ocean);
-  cursor: pointer;
-  list-style: none;
-}
-
-.app-nav-label::-webkit-details-marker {
-  display: none;
-}
-
-.app-nav-label:hover {
-  background: var(--ice);
-  color: var(--ocean);
-}
-
-.app-nav-label svg {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  transition: transform 0.15s ease;
-}
-
-.app-nav-group[open] > .app-nav-label svg {
-  transform: rotate(180deg);
-}
-
-.app-nav-group > .app-nav {
-  margin-top: 4px;
-}
-
 .app-nav a {
   display: flex;
   align-items: center;
@@ -280,12 +239,12 @@ body.app {
   color: var(--ocean);
 }
 
-.app-nav a[aria-current="page"] {
+.app-nav a[aria-current] {
   background: var(--ice);
   color: var(--ocean);
 }
 
-.app-nav a[aria-current="page"] svg {
+.app-nav a[aria-current] svg {
   color: var(--aqua-700);
 }
 
@@ -305,17 +264,100 @@ body.app {
   min-width: 0;
 }
 
-.app-topbar {
+.app-topbar .topbar-row {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-  padding: clamp(12px, 1.5vw, 20px) clamp(20px, 3vw, 40px) 0;
+  align-items: stretch;
+  gap: 16px;
+  min-height: 52px;
+  padding: 0 clamp(20px, 3vw, 40px);
+  border-bottom: 1px solid var(--line);
+  background: var(--white);
 }
 
-/* The page's links sit on the left; the account links stay on the right. */
+/* The profile stays on the right of the bar, whole; the tabs are the part that scrolls. */
 .app-topbar .app-account {
+  flex: none;
+  align-items: center;
   margin-left: auto;
+}
+
+/* The pages of the section open in the menu: the section's name, then one tab for each page. The
+   open page is marked by a line under it. A long row of tabs scrolls sideways; the name stays put. */
+.topbar-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 20px;
+  min-width: 0;
+}
+
+.topbar-tabs ul {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.topbar-tabs ul::-webkit-scrollbar {
+  display: none;
+}
+
+/* app.js marks the side where tabs are hidden; that edge fades out. */
+.topbar-tabs ul.has-more-right {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+}
+
+.topbar-tabs ul.has-more-left {
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent);
+}
+
+.topbar-tabs ul.has-more-left.has-more-right {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+}
+
+.topbar-section {
+  display: flex;
+  align-items: center;
+  font-family: var(--font-heading);
+  font-size: 0.9375rem;
+  font-weight: 800;
+  color: var(--ocean);
+  white-space: nowrap;
+}
+
+.topbar-tabs a {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 10px;
+  border-bottom: 2px solid transparent;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--slate-muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.topbar-tabs a:hover {
+  color: var(--ocean);
+}
+
+/* The row scrolls, so a ring drawn outside the tab would be cut off. */
+.topbar-tabs a:focus-visible {
+  outline-offset: -2px;
+}
+
+.topbar-tabs a[aria-current="page"] {
+  border-bottom-color: var(--aqua);
+  font-weight: 600;
+  color: var(--aqua-700);
 }
 
 .app-topbar + .app-main {
@@ -1197,8 +1239,7 @@ body.app {
   font-variant-numeric: tabular-nums;
 }
 
-/* Sidebar: a white sheet with a hairline edge. The groups open into an indented list, and the
-   rule beside it shows which links belong to which heading. */
+/* Sidebar: a white sheet with a hairline edge; one flat list of sections. */
 .app-sidebar {
   background: var(--white);
 }
@@ -1223,13 +1264,13 @@ body.app {
   height: 18px;
 }
 
-.app-nav a[aria-current="page"] {
+.app-nav a[aria-current] {
   background: var(--ice);
   color: var(--ocean);
   font-weight: 600;
 }
 
-.app-nav a[aria-current="page"]::before {
+.app-nav a[aria-current]::before {
   content: "";
   position: absolute;
   top: 6px;
@@ -1238,12 +1279,6 @@ body.app {
   width: 3px;
   border-radius: 2px;
   background: var(--aqua);
-}
-
-.app-nav-group > .app-nav {
-  margin: 2px 0 8px 14px;
-  padding-left: 4px;
-  border-left: 1px solid var(--rule);
 }
 
 /* Page header: the title on the page itself, over a hairline. The main button stays on the right. */
@@ -1511,12 +1546,13 @@ body.app {
   margin-bottom: 12px;
 }
 
-/* Extra page links, shown in the top bar beside the account links. */
+/* The way back and the pages related to this one, in a row under the bar. */
 .topbar-links {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 8px;
+  padding: 12px clamp(20px, 3vw, 40px) 0;
 }
 
 /* Item rows on forms: compact, side by side. */
@@ -1592,13 +1628,26 @@ body.app {
     background: var(--white);
   }
 
-  /* On phones the account links are in the menu; the bar stays only when the page has its own links. */
-  .app-topbar:not(:has(.topbar-links)) {
+  /* On phones the account links are in the menu; the bar stays only to show the tabs or the page's own
+     links. The tabs scroll sideways under the menu button. */
+  .app-topbar:not(:has(.topbar-tabs, .topbar-links)) {
     display: none;
+  }
+
+  .app-topbar .topbar-row:not(:has(.topbar-tabs)) {
+    display: none;
+  }
+
+  .app-topbar .topbar-row {
+    padding: 0 12px;
   }
 
   .app-topbar .app-account {
     display: none;
+  }
+
+  .topbar-links {
+    padding: 8px 16px 0;
   }
 
   .app-main {

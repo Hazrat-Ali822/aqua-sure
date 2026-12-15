@@ -8,6 +8,7 @@ from django.urls import reverse
 
 from apps.accounts import roles
 from apps.accounts.models import User
+from apps.core.menu import SECTIONS, build_menu, can_open
 
 # Every page the sidebar linked to before it was regrouped (admin:index is staff-only and excluded).
 OLD_SIDEBAR_URL_NAMES = (
@@ -67,14 +68,11 @@ class SidebarTests(TestCase):
 
     def test_owner_menu_uses_plain_names(self):
         self.login_with_role(roles.OWNER_ADMIN)
-        response = self.client.get(reverse("dashboard:home"))
-        nav = response.content.decode().split('<ul class="app-nav">', 1)[1].split("</nav>", 1)[0]
-        labels = {
-            re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", inner)).strip()
-            for inner in re.findall(
-                r"<(?:a|summary)(?=[\s>])[^>]*>(.*?)</(?:a|summary)>", nav, flags=re.DOTALL
-            )
-        }
+        labels = set()
+        for section in build_menu(User.objects.get(username="person"))["sections"]:
+            labels.add(section["label"])
+        for section in SECTIONS:
+            labels.update(page.label for page in section.pages)
         for text in (
             "Stock received",
             "Bottles made",
@@ -95,10 +93,16 @@ class SidebarTests(TestCase):
             self.assertNotIn(text, labels)
 
     def test_every_old_link_still_present_for_owner(self):
+        """Each page the sidebar once linked to is a section link or a tab of the section that holds it."""
         self.login_with_role(roles.OWNER_ADMIN)
-        response = self.client.get(reverse("dashboard:home"))
+        menu = build_menu(User.objects.get(username="person"))
+        listed = set(menu["pages"].split())
         for name in OLD_SIDEBAR_URL_NAMES:
-            self.assertContains(response, f'href="{reverse(name)}"', msg_prefix=name)
+            self.assertIn(reverse(name), listed, msg=name)
+        # The sidebar itself links to every section.
+        home = self.client.get(reverse("dashboard:home"))
+        for section in menu["sections"]:
+            self.assertContains(home, f'<a href="{section["url"]}"', msg_prefix=section["label"])
 
     def test_salesman_menu_has_no_accountant_group(self):
         self.login_with_role(roles.SALESMAN)
@@ -106,20 +110,32 @@ class SidebarTests(TestCase):
         self.assertNotContains(response, "For accountant")
 
     def test_menu_label_matches_page_title(self):
+        """Each menu page opens with its own name as the heading and is the one open tab of its section."""
         self.login_with_role(roles.OWNER_ADMIN)
-        home = self.client.get(reverse("dashboard:home")).content.decode()
-        nav = home.split('<ul class="app-nav">', 1)[1].split("</nav>", 1)[0]
-        links = re.findall(r'<a href="([^"]+)"[^>]*>(.*?)</a>', nav, flags=re.DOTALL)
-        self.assertGreater(len(links), 30)
-        for url, inner in links:
-            label = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", inner)).strip()
-            if label == "Users and settings":
-                continue
-            response = self.client.get(url, follow=True)
-            self.assertEqual(response.status_code, 200, msg=url)
-            heading = re.search(r"<h1[^>]*>(.*?)</h1>", response.content.decode(), flags=re.DOTALL)
-            self.assertIsNotNone(heading, msg=url)
-            self.assertIn(label, re.sub(r"<[^>]+>", "", heading.group(1)), msg=f"{label} ({url})")
+        user = User.objects.get(username="person")
+        pages = []
+        for section in SECTIONS:
+            allowed = [page for page in section.pages if can_open(user, page.permission)]
+            pages += [
+                (page.label, reverse(page.url_name), section.label if len(allowed) > 1 else "")
+                for page in allowed
+                if page.url_name != "admin:index"
+            ]
+        self.assertGreater(len(pages), 30)
+        for label, url, section_label in pages:
+            with self.subTest(label=label):
+                response = self.client.get(url, follow=True)
+                self.assertEqual(response.status_code, 200, msg=url)
+                content = response.content.decode()
+                heading = re.search(r"<h1[^>]*>(.*?)</h1>", content, flags=re.DOTALL)
+                self.assertIsNotNone(heading, msg=url)
+                self.assertIn(label, re.sub(r"<[^>]+>", "", heading.group(1)), msg=f"{label} ({url})")
+                top_bar = content.split('<header class="app-topbar">', 1)[1].split("</header>", 1)[0]
+                # A section with one page for this user has no tabs.
+                if section_label:
+                    self.assertIn(f'aria-label="{section_label} pages"', top_bar, msg=url)
+                    self.assertEqual(top_bar.count('aria-current="page"'), 1, msg=url)
+                    self.assertIn(f'<a href="{url}" aria-current="page">{label}</a>', top_bar, msg=url)
 
     def test_add_buttons_use_plain_names(self):
         self.login_with_role(roles.OWNER_ADMIN)

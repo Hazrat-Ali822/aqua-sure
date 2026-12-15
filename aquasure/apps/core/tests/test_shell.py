@@ -1,9 +1,7 @@
-"""The ERP shell: the phone menu, folding sidebar groups, and flash messages in the style of their level."""
+"""The ERP shell: the phone menu, the sidebar sections with their top-bar tabs, and flash messages."""
 
 import re
-from pathlib import Path
 
-from django.conf import settings
 from django.contrib import messages
 from django.contrib.messages.storage.fallback import FallbackStorage
 from django.contrib.sessions.backends.db import SessionStore
@@ -13,9 +11,6 @@ from django.test import RequestFactory, TestCase
 from django.urls import resolve, reverse
 
 from apps.accounts.models import User
-from apps.core.templatetags.navigation import one_of
-
-SHELL_SOURCE = Path(settings.BASE_DIR, "templates", "app", "shell.html").read_text(encoding="utf-8")
 
 
 def render_shell(user, context=None, add_messages=()):
@@ -27,17 +22,6 @@ def render_shell(user, context=None, add_messages=()):
     for add, text in add_messages:
         add(request, text)
     return render_to_string("app/shell.html", context, request=request)
-
-
-def sidebar_groups(page):
-    """Each sidebar group as (heading, is_open, holds_the_current_page)."""
-    groups = []
-    for chunk in page.split('<details class="app-nav-group"')[1:]:
-        chunk = chunk.split("</details>", 1)[0]
-        opening_tag, rest = chunk.split(">", 1)
-        heading = re.search(r'<summary class="app-nav-label">([^<]+)', rest).group(1)
-        groups.append((heading, "open" in opening_tag, 'aria-current="page"' in rest))
-    return groups
 
 
 class PhoneMenuTests(TestCase):
@@ -83,44 +67,88 @@ class PhoneMenuTests(TestCase):
         self.assertIn('".app-sidebar-head"', behind)
 
 
-class SidebarGroupTests(TestCase):
+class SidebarSectionTests(TestCase):
+    """The sidebar is a flat list of sections; the open section's pages are tabs in the top bar."""
+
     def setUp(self):
         self.owner = User.objects.create_superuser("owner", password="a-long-test-password-1")
 
-    def test_groups_start_closed_and_open_on_click_without_javascript(self):
-        groups = sidebar_groups(render_shell(self.owner))
+    @staticmethod
+    def parts(page):
+        sidebar = page.split('<aside class="app-sidebar"', 1)[1].split("</aside>", 1)[0]
+        top_bar = page.split('<header class="app-topbar">', 1)[1].split("</header>", 1)[0]
+        return sidebar, top_bar
+
+    def test_sidebar_lists_the_sections_with_no_folding_groups(self):
+        sidebar, _ = self.parts(render_shell(self.owner))
+        self.assertNotIn("<details", sidebar.split('<div class="app-menu-account"', 1)[0])
+        self.assertNotIn("app-nav-group", sidebar)
+        nav = sidebar.split('<ul class="app-nav">', 1)[1].split("</ul>", 1)[0]
+        labels = [line.strip() for line in re.sub(r"<[^>]+>", "\n", nav).splitlines() if line.strip()]
         self.assertEqual(
-            [heading for heading, _, _ in groups],
+            labels,
             [
+                "Home",
+                "Waiting to send",
                 "Buying",
                 "Making",
                 "Stock",
                 "Selling",
                 "Delivery",
                 "Expenses and salary",
+                "Profit and production",
+                "Reports",
                 "Setup",
                 "For accountant",
                 "Other",
             ],
         )
-        # <details> opens on click natively, so no script is needed.
-        self.assertEqual([heading for heading, is_open, _ in groups if is_open], [])
 
-    def test_the_group_holding_the_current_page_starts_open(self):
-        nav_keys = sorted(set(re.findall(r'nav_key == "(\w+)"', SHELL_SOURCE)))
-        self.assertIn("loads", nav_keys)
-        for nav_key in nav_keys:
-            with self.subTest(nav_key=nav_key):
-                groups = sidebar_groups(render_shell(self.owner, {"nav_key": nav_key}))
-                # Only the group holding the current page is open; top-level pages open none.
-                for heading, is_open, holds_current in groups:
-                    self.assertEqual(is_open, holds_current, heading)
+    def test_home_has_no_tabs(self):
+        _, top_bar = self.parts(render_shell(self.owner))
+        self.assertNotIn("topbar-tabs", top_bar)
 
-    def test_one_of_matches_whole_keys_only(self):
-        self.assertTrue(one_of("accounts", "payments accounts containers"))
-        self.assertFalse(one_of("accounts", "chart_of_accounts periods"))
-        self.assertFalse(one_of("", "loads drops"))
-        self.assertFalse(one_of(None, "loads drops"))
+    def test_the_open_section_shows_its_pages_as_tabs(self):
+        sidebar, top_bar = self.parts(render_shell(self.owner, {"nav_key": "invoices"}))
+        # The section's link opens its first page; the mark says which section the page is in.
+        self.assertIn(f'<a href="{reverse("sales:order_list")}" aria-current="true">', sidebar)
+        self.assertIn('<nav class="topbar-tabs" aria-label="Selling pages">', top_bar)
+        self.assertEqual(top_bar.count('aria-current="page"'), 1)
+        self.assertIn(f'<a href="{reverse("sales:invoice_list")}" aria-current="page">Sales</a>', top_bar)
+        self.assertIn(f'<a href="{reverse("payments:payment_list")}">Money received</a>', top_bar)
+
+    def test_a_page_with_no_section_of_its_own_has_no_tabs(self):
+        _, top_bar = self.parts(render_shell(self.owner, {"nav_key": ""}))
+        self.assertNotIn("topbar-tabs", top_bar)
+
+    def test_the_menu_lists_every_page_for_saving_offline(self):
+        sidebar, _ = self.parts(render_shell(self.owner))
+        listed = re.search(r'data-menu-pages="([^"]*)"', sidebar).group(1).split()
+        for name in (
+            "sales:invoice_list",
+            "payments:payment_list",
+            "accounting:trial_balance",
+            "audit:event_list",
+        ):
+            self.assertIn(reverse(name), listed)
+
+    def test_a_long_row_of_tabs_scrolls_and_the_script_and_style_agree_on_the_hint(self):
+        with open(finders.find("js/app.js"), encoding="utf-8") as script:
+            source = script.read()
+        with open(finders.find("css/app.css"), encoding="utf-8") as styles:
+            css = styles.read()
+        for name in ("has-more-left", "has-more-right"):
+            self.assertIn(f'"{name}"', source)
+            self.assertIn(f".topbar-tabs ul.{name}", css)
+        self.assertIn("overflow-x: auto", css.split(".topbar-tabs ul {", 1)[1].split("}", 1)[0])
+
+    def test_tabs_come_before_the_account_and_the_back_link_sits_under_them(self):
+        page = render_shell(
+            self.owner, {"nav_key": "invoices", "back_link": {"url": "/app/", "label": "Home"}}
+        )
+        _, top_bar = self.parts(page)
+        self.assertLess(top_bar.index("topbar-tabs"), top_bar.index('class="app-account"'))
+        self.assertLess(top_bar.index('class="app-account"'), top_bar.index("topbar-back"))
 
 
 class FlashMessageTests(TestCase):
