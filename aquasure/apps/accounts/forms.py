@@ -146,3 +146,4 @@ class OwnerSetPasswordForm(AccessibleErrorsMixin, SetPasswordForm):
             "At least 10 characters, not a common word. Tell the person to change it after signing in."
         )
         self.fields["new_password2"].label = "Type the new password again"
+        self.fields["new_password2"].help_text = ""
