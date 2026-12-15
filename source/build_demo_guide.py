@@ -539,8 +539,8 @@ page(
         ["Screen ka naam", "Kya likhein"],
         [
             ["Bottles made", "Kitni bottle bhari gayi (achhi + kharab). Page par likha hai: All bottles filled, good and bad."],
-            ["Good bottles (go to stock)", "Achhi bottle. Sirf yeh stock me jati hain."],
-            ["Bad bottles (kept out of stock)", "Kharab bottle. Stock me nahi jati."],
+            ["Good bottles (go to inventory)", "Achhi bottle. Khali chhodein to saari bani hui bottle achhi ginti hai. Save karte hi yeh khud Inventory me aa jati hain; haath se add nahi karni."],
+            ["Bad bottles (kept out of inventory)", "Kharab bottle. Khali chhodein to koi kharab nahi. Inventory me nahi jati."],
             ["Why fewer?", "Sirf tab jab plan se kam bani ho."],
             ["Materials actually used", "Har maal ka Used. Screen Should use khud bhar deti hai; farq ho to badlein."],
             ["Mark bottles made", "Sab check karke yeh button dabayein."],
@@ -932,7 +932,7 @@ S.append(table(
         ["Delivery > Salesman loads, Deliveries, Salesman shortages", "Salesman ko gaari me bottle dena, route par "
             "deliveries, shaam ko hisaab aur kami (shortage)."],
         ["Making > Quality checks", "Pani ki jaanch ki hadein, jo Mark bottles made me bhari jati hain."],
-        ["Stock > Adjust stock", "Stock ki ginti me farq theek karna."],
+        ["Stock > Adjust stock", "Maal ki ginti me farq theek karna. Bottle yahan se add nahi hoti; Inventory me sirf toot-phoot ya gum bottle kam (Remove bottles) ho sakti hai."],
         ["Expenses and salary > Salaries, Salary setup, Advances, Commission", "Tankhwah, advance aur commission."],
         ["For accountant", "Journal entries, Chart of accounts, Month closing, Trial balance, Profit and loss, "
             "Balance sheet, Ledger check, Activity log."],

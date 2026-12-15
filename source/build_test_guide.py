@@ -249,8 +249,8 @@ d.h2("C4. Mark bottles made: press Mark bottles made")
 d.p("Only 470 bottles were filled because a machine stopped; 5 of them leaked.")
 d.table(FIELD, [
     ["Bottles made", "470"],
-    ["Good bottles (go to stock)", "465"],
-    ["Bad bottles (kept out of stock)", "5"],
+    ["Good bottles (go to inventory)", "465"],
+    ["Bad bottles (kept out of inventory)", "5"],
     ["Why fewer?", "Machine breakdown"],
     ["Note", "Filling machine stopped for 30 minutes"],
     ["Preform 19 L used", "475"],
@@ -259,7 +259,7 @@ d.table(FIELD, [
 d.p("Try first without choosing Why fewer?: the page says \"Choose why fewer bottles were made.\" and saves "
     "nothing. Then choose the reason and press Mark bottles made.")
 d.table(CHECK, [
-    ["Message", "Bottles saved and added to stock (PB-000001)."],
+    ["Message", "Bottles saved and added to inventory (PB-000001)."],
     ["Batch page", "Should make 480, Made 470, Why fewer? Machine breakdown, Good 465, Bad 5"],
     ["Material cost", "PKR 47,981.00 (475 x 95 + 476 x 6)"],
     ["Cost per good bottle", "PKR 103.18 (47,981 / 465)"],
