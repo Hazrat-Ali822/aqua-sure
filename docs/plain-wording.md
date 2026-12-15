@@ -42,10 +42,9 @@ New screens must reuse these words, so the same thing is never called by two dif
 | For accountant | Balance sheet | Balance sheet |
 | For accountant | Reconciliation | Ledger check |
 | For accountant | Audit log | Activity log |
-| Other | Website enquiries | Website messages |
-| Other | Users and settings | Users and settings |
+| (top level) | Website enquiries | Website messages |
 
-"For accountant" and "Other" are collapsed unless the current page is inside them.
+The menu shows only these section names; the pages of the open section are tabs along the top of the page. Users are added and given their roles on the Django admin site (its own address, not linked from the menu).
 
 ## Page and button names
 

@@ -14,8 +14,7 @@ from django.urls import reverse
 class Page:
     label: str
     url_name: str
-    # "app.codename"; a bare app name means any permission of that app; "staff" means a staff user;
-    # empty means every signed-in user.
+    # "app.codename"; a bare app name means any permission of that app; empty means every signed-in user.
     permission: str = ""
     # The nav_key its views set, or (for pages whose views set none) the URL namespace they live in.
     key: str = ""
@@ -204,8 +203,8 @@ SECTIONS = (
         ),
     ),
     Section(
-        "Other",
-        "more",
+        "Website messages",
+        "mail",
         (
             Page(
                 "Website messages",
@@ -213,7 +212,6 @@ SECTIONS = (
                 "website.view_enquiry",
                 namespace="website_staff",
             ),
-            Page("Users and settings", "admin:index", "staff"),
         ),
     ),
 )
@@ -222,8 +220,6 @@ SECTIONS = (
 def can_open(user, permission: str) -> bool:
     if not permission:
         return True
-    if permission == "staff":
-        return user.is_staff
     if "." not in permission:
         return user.has_module_perms(permission)
     return user.has_perm(permission)

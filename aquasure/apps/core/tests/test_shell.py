@@ -101,7 +101,7 @@ class SidebarSectionTests(TestCase):
                 "Reports",
                 "Setup",
                 "For accountant",
-                "Other",
+                "Website messages",
             ],
         )
 

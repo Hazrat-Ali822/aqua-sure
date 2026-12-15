@@ -10,7 +10,7 @@ from apps.accounts import roles
 from apps.accounts.models import User
 from apps.core.menu import SECTIONS, build_menu, can_open
 
-# Every page the sidebar linked to before it was regrouped (admin:index is staff-only and excluded).
+# Every page the sidebar linked to before it was regrouped (the Django admin link is no longer in the menu).
 OLD_SIDEBAR_URL_NAMES = (
     "dashboard:home",
     "website_staff:enquiry_list",
@@ -121,7 +121,6 @@ class SidebarTests(TestCase):
             pages += [
                 (page.label, reverse(page.url_name), section.label if len(allowed) > 1 else "")
                 for page in allowed
-                if page.url_name != "admin:index"
             ]
         self.assertGreater(len(pages), 30)
         for label, url, section_label in pages:

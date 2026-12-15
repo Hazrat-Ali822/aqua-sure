@@ -1,5 +1,6 @@
 """What the menu shows each user: its sections, the page it is on, and the pages to save for offline use."""
 
+from django.conf import settings
 from django.contrib.auth.models import Permission
 from django.test import TestCase
 from django.urls import reverse
@@ -78,7 +79,8 @@ class MenuTests(TestCase):
         menu = build_menu(self.owner, namespace="audit")
         self.assertEqual([tab["label"] for tab in menu["tabs"] if tab["current"]], ["Activity log"])
         menu = build_menu(self.owner, namespace="website_staff")
-        self.assertEqual([tab["label"] for tab in menu["tabs"] if tab["current"]], ["Website messages"])
+        self.assertEqual(section(menu, "Website messages")["current"], "page")
+        self.assertEqual(menu["tabs"], [])
         menu = build_menu(self.owner, namespace="dashboard")
         self.assertEqual(section(menu, "Home")["current"], "page")
         self.assertEqual(menu["tabs"], [])
@@ -106,6 +108,9 @@ class MenuTests(TestCase):
         self.assertNotIn(reverse("sales:order_list"), pages)
         self.assertNotIn(reverse("accounting:trial_balance"), pages)
 
-    def test_users_and_settings_are_for_staff_only(self):
-        self.assertIn(reverse("admin:index"), build_menu(self.owner)["pages"].split())
-        self.assertNotIn(reverse("admin:index"), build_menu(self.clerk("view_customer"))["pages"].split())
+    def test_the_menu_never_sends_anyone_to_the_django_admin(self):
+        """The admin site is for whoever sets the system up; it has its own look and its own address."""
+        admin_address = "/" + settings.ADMIN_URL.lstrip("/")
+        self.assertNotIn(admin_address, build_menu(self.owner)["pages"])
+        self.client.force_login(self.owner)
+        self.assertNotContains(self.client.get(reverse("dashboard:home")), f'href="{admin_address}')
