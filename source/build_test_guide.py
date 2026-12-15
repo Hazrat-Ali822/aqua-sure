@@ -308,7 +308,6 @@ d.h2("E2. The bill: Expenses and salary > Expenses > New expense")
 d.table(FIELD, [
     ["Type of expense", "Electricity bill"],
     ["What it was for", "Plant electricity for November"],
-    ["Paid to", "Electricity company"],
     ["Amount (PKR)", "12000"],
     ["How it was paid", "Paid now"],
     ["Paid from (cash or bank)", "1100 Cash in hand"],

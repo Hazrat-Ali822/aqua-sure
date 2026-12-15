@@ -707,12 +707,11 @@ page(
         (1, "Type of expense *", "Kharche ki qism: Electricity bill, Fuel and tolls, ..."),
         (2, "Date *", "Kharche ki tareekh."),
         (3, "What it was for *", "Kis cheez ka kharcha. Jaise: November electricity bill for the plant."),
-        (4, "Paid to", "Kis ko diya (jaise fuel station). Zaroori nahi."),
-        (5, "Amount (PKR) *", "Kitna. Likhein: 18500"),
-        (6, "How it was paid *", "Paid now = abhi diya. Paid later = baad me dena hai."),
-        (7, "Paid from (cash or bank)", "Sirf Paid now par: cash ya bank. (Salesman load sirf route ke cash ke kharche par.)"),
-        (8, "Bill or receipt number", "Bill ka number (agar hai)."),
-        (9, "Save", "Dabayein."),
+        (4, "Amount (PKR) *", "Kitna. Likhein: 18500"),
+        (5, "How it was paid *", "Paid now = abhi diya. Paid later = baad me dena hai."),
+        (6, "Paid from (cash or bank)", "Sirf Paid now par nazar aata hai: cash ya bank. (Salesman load sirf route ke cash ke kharche par.)"),
+        (7, "Bill or receipt number", "Bill ka number (agar hai)."),
+        (8, "Save", "Dabayein."),
     ]),
     warn([
         "Page ke upar likha hai: \"The expense posts nothing until it is approved. Approved expenses cannot be "
