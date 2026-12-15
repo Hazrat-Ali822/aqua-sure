@@ -10,6 +10,8 @@ from django.views.generic import TemplateView
 
 from apps.accounting.models import JournalEntry
 from apps.accounting.services import source_key
+from apps.audit.models import AuditEvent
+from apps.audit.services import record_event
 from apps.core.crud import (
     ACTIVE_FILTER,
     Column,
@@ -49,9 +51,12 @@ class CategoryViewMixin:
     url_namespace = "expenses"
     url_prefix = "category"
     nav_key = "expenses"
+    title = "Types of expense"
+    record_name = "type of expense"
 
 
 class CategoryListView(CategoryViewMixin, RecordListView):
+    add_label = "New type of expense"
     back_link = ("Expenses", "expenses:expense_list", "expenses.view_expense")
     columns = (
         Column("Code", "code"),
@@ -92,15 +97,40 @@ class ExpenseViewMixin:
     nav_key = "expenses"
     success_to_detail = True
 
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["can_add_type"] = self.request.user.has_perm("expenses.add_expensecategory")
+        return kwargs
+
+    def save_all(self, form, formset):
+        self.expense_form = form
+        return super().save_all(form, formset)
+
+    def after_save(self, formset):
+        made = getattr(self.expense_form, "created_category", None)
+        if made is not None:
+            record_event(
+                AuditEvent.Action.RECORD_CREATED,
+                actor=self.request.user,
+                request=self.request,
+                obj=made,
+                details={"added_from": "the expense form", "expense_account": str(made.expense_account)},
+            )
+            messages.info(
+                self.request,
+                f"New type of expense “{made}” added, counted under {made.expense_account}. "
+                "The accountant can change that under Types of expense.",
+            )
+
 
 class ExpenseListView(ExpenseViewMixin, RecordListView):
     row_opens_detail = True
     add_label = "New expense"
-    related_links = (("Categories", "expenses:category_list", "expenses.view_expensecategory"),)
+    related_links = (("Types of expense", "expenses:category_list", "expenses.view_expensecategory"),)
     columns = (
         Column("Expense", "expense_number"),
         Column("Date", "expense_date"),
-        Column("Category", "category.name"),
+        Column("Type of expense", "category.name"),
         Column("Description", "description"),
         Column("Amount", "amount", money),
         Column("Payment", payment_text),
@@ -164,7 +194,7 @@ class ExpenseDetailView(DocumentDetailView):
     def document_fields(self):
         expense = self.object
         fields = [
-            ("Category", f"{expense.category} ({expense.category.expense_account})"),
+            ("Type of expense", f"{expense.category} ({expense.category.expense_account})"),
             ("Date", date_text(expense.expense_date)),
             ("Description", expense.description),
             ("Payee", expense.payee),

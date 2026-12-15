@@ -127,6 +127,8 @@ Daily forms use these labels. Model names, list columns and admin keep their old
 | Money received | Apply to `<invoice>` | Put towards bill `<invoice>` |
 | Money received (table) | Apply to open invoices / Invoice / Apply (PKR) | Put towards open bills / Bill / Put towards (PKR) |
 | New expense | Category | Type of expense |
+| New expense | (new box) | Or type a new type of expense |
+| Expenses | Categories | Types of expense (New type of expense) |
 | New expense | Expense date | Date |
 | New expense | Description | What it was for |
 | New expense | Payee | Paid to |

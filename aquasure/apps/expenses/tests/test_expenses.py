@@ -12,8 +12,10 @@ from apps.accounting.models import Account, JournalEntry
 from apps.accounting.reconciliation import run_checks
 from apps.accounting.services import account_for, balance, source_key
 from apps.accounts.roles import ACCOUNTANT, AUDITOR, SALESMAN
+from apps.audit.models import AuditEvent
 from apps.core.tests import factories
 from apps.core.tests.helpers import make_user, sync_roles
+from apps.expenses.forms import ExpenseForm
 from apps.expenses.models import Expense, ExpenseCategory, ExpenseStatus, PaymentMode
 from apps.expenses.services import (
     ExpenseError,
@@ -329,3 +331,131 @@ class ExpenseViewTests(ExpenseFixtures, TestCase):
         self.assertEqual(response.status_code, 302)
         expense.refresh_from_db()
         self.assertEqual((expense.status, expense.amount), (ExpenseStatus.APPROVED, D("1500")))
+
+
+class NewExpenseTypeTests(ExpenseFixtures, TestCase):
+    """A kind of expense that is not in the list can be typed on the expense form."""
+
+    def setUp(self):
+        self.client.force_login(self.accountant)
+
+    def post(self, **changes):
+        data = {
+            "category": "",
+            "new_category": "",
+            "expense_date": TODAY.isoformat(),
+            "description": "Bank charges for the month",
+            "payee": "The bank",
+            "amount": "850",
+            "payment_mode": PaymentMode.PAID,
+            "paid_from": account_for("cash_in_hand").pk,
+            "load": "",
+            "receipt_reference": "",
+            **changes,
+        }
+        return self.client.post(reverse("expenses:expense_create"), data)
+
+    def test_the_form_offers_the_list_and_a_box_for_a_new_type(self):
+        response = self.client.get(reverse("expenses:expense_create"))
+        self.assertContains(response, "Or type a new type of expense")
+        self.assertContains(response, "counted under Other expenses")
+
+    def test_the_list_pages_call_them_types_of_expense(self):
+        listing = self.client.get(reverse("expenses:expense_list"))
+        self.assertContains(listing, "Types of expense")
+        self.assertNotContains(listing, "Categories")
+        types = self.client.get(reverse("expenses:category_list"))
+        self.assertContains(types, "Types of expense")
+        self.assertContains(types, "New type of expense")
+        self.assertNotContains(types, "New expense category")
+        form = self.client.get(reverse("expenses:category_create"))
+        self.assertContains(form, "New type of expense")
+
+    def test_a_typed_type_is_added_and_used_for_the_expense(self):
+        response = self.post(new_category="  Bank   charges ")
+        expense = Expense.objects.get()
+        self.assertRedirects(response, reverse("expenses:expense_detail", args=[expense.pk]))
+        made = ExpenseCategory.objects.get(name="Bank charges")
+        self.assertEqual(expense.category, made)
+        self.assertEqual(made.code, "EXT-000001")
+        self.assertEqual(made.expense_account.code, "6900")
+        self.assertTrue(made.active)
+        self.assertFalse(made.allowed_on_route)
+        event = AuditEvent.objects.get(action=AuditEvent.Action.RECORD_CREATED, object_id=str(made.pk))
+        self.assertEqual(event.details["added_from"], "the expense form")
+        # Approving it counts the money under Other expenses.
+        approve_expense(expense, user=self.accountant)
+        self.assertEqual(entry_lines(expense), {("6900", "Dr"): D("850"), ("1100", "Cr"): D("850")})
+        assert_reconciled(self)
+
+    def test_the_new_type_is_offered_the_next_time(self):
+        self.post(new_category="Bank charges")
+        response = self.client.get(reverse("expenses:expense_create"))
+        self.assertContains(response, "Bank charges")
+
+    def test_a_name_already_in_the_list_is_reused_not_added_again(self):
+        before = ExpenseCategory.objects.count()
+        self.post(new_category="rent")
+        self.assertEqual(ExpenseCategory.objects.count(), before)
+        self.assertEqual(Expense.objects.get().category, self.rent)
+
+    def test_the_list_choice_still_works_without_typing(self):
+        self.post(category=self.rent.pk)
+        self.assertEqual(Expense.objects.get().category, self.rent)
+
+    def test_one_or_the_other_but_not_both_and_not_neither(self):
+        both = self.post(category=self.rent.pk, new_category="Bank charges")
+        self.assertContains(both, "not both", status_code=400)
+        neither = self.post()
+        self.assertContains(neither, "Choose a type of expense, or type a new one.", status_code=400)
+        self.assertFalse(Expense.objects.exists())
+        self.assertFalse(ExpenseCategory.objects.filter(name="Bank charges").exists())
+
+    def test_a_switched_off_type_is_not_brought_back_by_typing_it(self):
+        self.rent.active = False
+        self.rent.save()
+        response = self.post(new_category="Rent")
+        self.assertContains(response, "switched off", status_code=400)
+        self.assertFalse(Expense.objects.exists())
+
+    def test_a_new_type_cannot_be_paid_from_route_cash(self):
+        response = self.post(new_category="Bank charges", payment_mode=PaymentMode.ROUTE_CASH)
+        self.assertContains(response, "until the accountant allows it", status_code=400)
+        self.assertFalse(ExpenseCategory.objects.filter(name="Bank charges").exists())
+
+    def test_nothing_is_added_when_the_rest_of_the_form_is_wrong(self):
+        response = self.post(new_category="Bank charges", amount="")
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(ExpenseCategory.objects.filter(name="Bank charges").exists())
+
+    def test_without_the_other_expenses_account_a_type_cannot_be_typed(self):
+        Account.objects.filter(code="6900").update(active=False)
+        response = self.post(new_category="Bank charges")
+        self.assertContains(response, "cannot be added yet", status_code=400)
+        self.assertFalse(Expense.objects.exists())
+
+    def test_a_person_who_may_not_add_types_only_gets_the_list(self):
+        form = ExpenseForm(can_add_type=False)
+        self.assertNotIn("new_category", form.fields)
+        self.assertTrue(form.fields["category"].required)
+
+    def test_editing_a_draft_can_move_it_to_a_new_type(self):
+        expense = self.expense()
+        response = self.client.post(
+            reverse("expenses:expense_update", args=[expense.pk]),
+            {
+                "category": "",
+                "new_category": "Generator service",
+                "expense_date": TODAY.isoformat(),
+                "description": "Diesel",
+                "payee": "",
+                "amount": "1500",
+                "payment_mode": PaymentMode.PAID,
+                "paid_from": account_for("cash_in_hand").pk,
+                "load": "",
+                "receipt_reference": "",
+            },
+        )
+        self.assertRedirects(response, reverse("expenses:expense_detail", args=[expense.pk]))
+        expense.refresh_from_db()
+        self.assertEqual(expense.category.name, "Generator service")

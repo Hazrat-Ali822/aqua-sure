@@ -260,6 +260,8 @@ def snapshot(instance: models.Model, field_names) -> dict[str, str]:
             value = getattr(instance, name)
         except ObjectDoesNotExist:
             value = None
+        except AttributeError:
+            continue  # a form box that is not a field of the record, for example one that adds a new choice
         values[name] = "" if value is None else str(value)
     return values
 

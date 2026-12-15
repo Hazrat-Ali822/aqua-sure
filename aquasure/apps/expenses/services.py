@@ -7,6 +7,7 @@ from django.db import transaction
 from django.db.models import Sum
 from django.utils import timezone
 
+from apps.accounting.models import Account
 from apps.accounting.posting import post_expense, post_expense_payment
 from apps.accounting.services import AccountingError
 from apps.audit.models import AuditEvent
@@ -16,15 +17,37 @@ from apps.core.numbers import ZERO, round_money
 from apps.payments.models import CustomerPayment, PaymentMethod
 from apps.route_sales.models import LoadStatus, SalesmanLoad
 
-from .models import Expense, ExpenseStatus, PaymentMode
+from .models import Expense, ExpenseCategory, ExpenseStatus, PaymentMode
 
 EXPENSE_PREFIX = "EXP"
+# A type of expense typed on the expense form gets a number like this for its code.
+EXPENSE_TYPE_PREFIX = "EXT"
+# ... and is counted under this account ("Other expenses") until the accountant moves it.
+OTHER_EXPENSES_CODE = "6900"
 # A salesman spends route cash while the load is out or before its cash is settled.
 ROUTE_EXPENSE_LOAD_STATUSES = (LoadStatus.ON_ROUTE, LoadStatus.CHECKED_IN)
 
 
 class ExpenseError(Exception):
     """An expense action that breaks a business rule; nothing is saved."""
+
+
+def other_expenses_account() -> Account | None:
+    return Account.objects.filter(code=OTHER_EXPENSES_CODE, active=True).first()
+
+
+def add_expense_type(name: str) -> ExpenseCategory:
+    """A new type of expense typed on the expense form, counted under Other expenses.
+
+    The accountant can move it to another account under Types of expense before the expense is
+    approved. Call inside the transaction that saves the expense.
+    """
+    account = other_expenses_account()
+    if account is None:
+        raise ExpenseError("There is no Other expenses account to count a new type of expense under.")
+    return ExpenseCategory.objects.create(
+        code=next_document_number(EXPENSE_TYPE_PREFIX), name=name, expense_account=account
+    )
 
 
 def assign_expense_number(expense: Expense) -> None:
