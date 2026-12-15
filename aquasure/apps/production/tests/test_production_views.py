@@ -294,11 +294,43 @@ class ProductionScreenTests(TestCase):
         self.assertEqual(batch.status, BatchStatus.PLANNED)
         self.assertFalse(StockBalance.objects.filter(product_variant=self.bottle).exists())
 
+    def test_a_bad_entry_in_good_or_bad_is_reported_not_a_server_error(self):
+        batch = self.plan_for_completion()
+        for field, value in (
+            ("rejected_qty", "-1"),
+            ("rejected_qty", "2.5"),
+            ("rejected_qty", "abc"),
+            ("accepted_qty", "-1"),
+            ("accepted_qty", "2.5"),
+        ):
+            with self.subTest(field=field, value=value):
+                response = self.complete(batch, actual_qty="200", **{field: value})
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(field, response.context["form"].errors)
+                batch.refresh_from_db()
+                self.assertEqual(batch.status, BatchStatus.PLANNED)
+
+    def test_good_bottles_alone_leave_the_rest_as_bad(self):
+        batch = self.plan_for_completion()
+        self.complete(batch, actual_qty="200", accepted_qty="195")
+        batch.refresh_from_db()
+        self.assertEqual((batch.accepted_qty, batch.rejected_qty), (D("195"), D("5")))
+        self.assertEqual(StockBalance.objects.get(product_variant=self.bottle).quantity_on_hand, D("195"))
+
+    def test_more_good_bottles_than_bottles_made_is_refused(self):
+        batch = self.plan_for_completion()
+        response = self.complete(batch, actual_qty="200", accepted_qty="201")
+        self.assertContains(response, "Good bottles cannot be more than bottles made.", status_code=400)
+        batch.refresh_from_db()
+        self.assertEqual(batch.status, BatchStatus.PLANNED)
+
     def test_the_complete_page_says_the_bottles_go_to_inventory_by_themselves(self):
         batch = self.plan_for_completion()
         page = self.client.get(reverse("production:batch_complete", args=[batch.pk]))
         self.assertContains(page, "puts the good bottles into Bottle inventory by itself")
-        self.assertContains(page, "Leave empty if all the bottles made are good.")
+        self.assertContains(
+            page, "Leave empty if all the bottles made are good, or if you filled in the bad ones."
+        )
 
     def test_batch_without_recipe_shows_error(self):
         self.client.force_login(self.supervisor)
