@@ -34,13 +34,13 @@ ORANGE = colors.HexColor("#E4572E")
 SAND = colors.HexColor("#FFF6E0")
 SAND_LINE = colors.HexColor("#E0A526")
 
-CELL = ParagraphStyle("cell", parent=BODY, fontSize=8.2, leading=10.6, spaceAfter=0)
+CELL = ParagraphStyle("cell", parent=BODY, fontSize=7.9, leading=9.8, spaceAfter=0)
 PATH = ParagraphStyle("path", parent=CELL, fontName="Arial-Bold", textColor=NAVY)
 NUMBER = ParagraphStyle("number", parent=CELL, fontName="Arial-Bold", textColor=colors.white, alignment=1)
 GROUP = ParagraphStyle("group", parent=CELL, fontName="Arial-Bold", fontSize=8.8, textColor=colors.white)
 HEAD = ParagraphStyle("head", parent=CELL, fontName="Arial-Bold", textColor=colors.white, fontSize=8)
 STEP = ParagraphStyle("step", parent=CELL, fontSize=8, leading=10, alignment=1)
-SMALL = ParagraphStyle("small", parent=CELL, fontSize=7.4, leading=9.4)
+SMALL = ParagraphStyle("small", parent=CELL, fontSize=7.3, leading=9)
 SMALL_B = ParagraphStyle("smallb", parent=SMALL, fontName="Arial-Bold", textColor=NAVY)
 TITLE = ParagraphStyle("title", fontName="Arial-Bold", fontSize=19, leading=23, textColor=colors.white)
 SUB = ParagraphStyle("sub", fontName="Arial", fontSize=9, leading=12, textColor=colors.HexColor("#CFE9F2"))
@@ -59,7 +59,7 @@ def P(text, style=CELL):
 GROUPS = [
     ("MAAL KHARIDNA", [
         ("Supplier ko order dena", "Buying > Orders to suppliers",
-         "[[New order to supplier]], bharein, [[Save]]. Phir order kholein, [[Approve]]."),
+         "[[New order to supplier]], bharein, [[Save]]. Phir order kholein: [[Approve]], supplier ke liye [[Print order]]."),
         ("Maal aa gaya: stock me lena", "Buying > Orders to suppliers > (order kholein)",
          "[[Receive stock]], Good quantity likhein, [[Save stock received]]."),
         ("Supplier ko paisa dena", "Buying > Payments to suppliers",
@@ -67,9 +67,9 @@ GROUPS = [
     ]),
     ("BOTTLE BANANA", [
         ("Bottle banane ka plan", "Making > Bottles made",
-         "[[Plan bottles to make]], Bottles to make likhein, [[Save]]."),
+         "[[Plan bottles to make]]: upar [[What you can make now]] dekhein, phir Bottles to make likhein, [[Save]]."),
         ("Bottle ban gayi: likhna", "Making > Bottles made > (batch kholein)",
-         "[[Mark bottles made]], Bottles made, Good bottles, Bad bottles likhein, phir form ke neeche [[Mark bottles made]]."),
+         "[[Mark bottles made]], Bottles made, Good, Bad bottles likhein (poore number), neeche [[Mark bottles made]]. Material stock se nikalta hai, good bottle stock me aati hai."),
     ]),
     ("BECHNA AUR PAISA LENA", [
         ("Bottle bechna (sale)", "Selling > Sales",
@@ -92,9 +92,13 @@ GROUPS = [
         ("Profit kitna hua", "Profit and production", "Profit aur bottle ka hisaab."),
         ("Hisaab theek hai ya nahi", "For accountant > Ledger check", "\"All accounts reconcile\" likha ho to theek."),
     ]),
-    ("PEHLI BAR NAYA RECORD", [
+    ("NAYA RECORD (kabhi kabhi)", [
         ("Naya customer ya supplier", "Setup > Customers  |  Setup > Suppliers",
-         "[[New customer]] ya [[New supplier]]. Products, Prices, Employees roz nahi chhede jate."),
+         "[[New customer]] ya [[New supplier]], [[Save]]."),
+        ("Nayi bottle size (jaise 1 L)", "Setup > Products > (product) > Edit",
+         "[[Sizes and packaging]] me nayi row, [[Save]]. Phir Setup > Prices > [[New product price]] (Retail, Wholesale, Distributor)."),
+        ("Nayi size ka material aur recipe", "Setup > Raw materials  |  Making > Recipes",
+         "[[New raw material]] (bottle, cap, label); maal order karke stock me lein. Phir [[New recipe]] (100 bottle ka material), [[Save]], [[Approve]]. Approved recipe ke bina plan nahi banta."),
     ]),
 ]
 
@@ -123,8 +127,8 @@ def header():
         ("BACKGROUND", (0, 0), (-1, -1), NAVY),
         ("LEFTPADDING", (0, 0), (-1, -1), 12),
         ("RIGHTPADDING", (0, 0), (-1, -1), 12),
-        ("TOPPADDING", (0, 0), (-1, -1), 9),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 9),
+        ("TOPPADDING", (0, 0), (-1, -1), 7),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
     ]))
     return t
 
@@ -163,8 +167,8 @@ def main_table():
         ("BOX", (0, 0), (-1, -1), 0.5, RULE),
         ("INNERGRID", (0, 0), (-1, -1), 0.4, RULE),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ("TOPPADDING", (0, 0), (-1, -1), 2),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 2.4),
+        ("TOPPADDING", (0, 0), (-1, -1), 1.2),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 1.5),
         ("LEFTPADDING", (0, 0), (-1, -1), 5),
         ("RIGHTPADDING", (0, 0), (-1, -1), 4),
     ]
@@ -205,18 +209,15 @@ def menu_table():
 
 def tips():
     lines = [
-        mark("[[Shortcut:]] Home ke Quick actions: Plan bottles to make, New sale, Money received, New expense seedha "
-             "form kholte hain; Receive stock Orders to suppliers kholta hai (phir order kholein); Salesman loads "
-             "uski list kholta hai. Phone par left menu upar [[Menu]] button se khulta hai."),
-        mark("[[Print aur PDF:]] Approve ke baad [[Print order]] (supplier ke liye); sale, receipt, return aur supplier payment "
-             "par bhi Print button hai. [[Print or save as PDF]] se PDF ban kar WhatsApp ya email se jata hai."),
-        mark("[[Net na ho:]] nayi entry (jaise New sale, New expense) [[Waiting to send]] me ruki rehti hai aur net aane "
-             "par khud chali jati hai. Server mana kare to wajah ke saath [[Needs attention]] me dikhti hai. Approve, Pay, "
-             "Receive stock, Mark bottles made ke liye net zaroori hai."),
-        mark("[[Ghalti ho to]] purani entry mat mitayein: usi page par jo button ho (Return goods, Cancel, Edit) woh dabayein, "
-             "ya accountant se poochein."),
-        mark("[[Number ka matlab:]] PO order to supplier, GRN maal aaya, SP supplier ko paisa, PB bottle batch, "
-             "SI sale, RCT paisa mila, SR return, EXP kharcha."),
+        mark("[[Shortcut:]] Home ke Quick actions (Plan bottles to make, New sale, Money received, New expense) seedha form "
+             "kholte hain. Phone par left menu upar [[Menu]] button se khulta hai."),
+        mark("[[Print aur PDF:]] Approved order, sale, receipt, return aur supplier payment par Print button hai; "
+             "[[Print or save as PDF]] se PDF ban kar WhatsApp ya email se jata hai."),
+        mark("[[Net na ho:]] nayi entry [[Waiting to send]] me ruki rehti hai aur net aane par khud chali jati hai; server mana "
+             "kare to [[Needs attention]] me wajah ke saath. Approve, Pay, Receive stock, Mark bottles made ke liye net zaroori hai."),
+        mark("[[Bottle poore number me:]] bottle ya pack ki ginti hamesha poora number hai (2.5 nahi); kg jaise material me decimal chalta hai. "
+             "[[Ghalti ho to]] purani entry mat mitayein: usi page ka button (Return goods, Cancel, Edit) dabayein, ya accountant se poochein."),
+        mark("[[Number ka matlab:]] PO order, GRN maal aaya, SP supplier ko paisa, PB bottle batch, SI sale, RCT paisa mila, SR return, EXP kharcha."),
     ]
     data = [[Paragraph(line, SMALL)] for line in lines]
     t = Table(data, colWidths=[WIDTH])
@@ -255,15 +256,15 @@ def build():
     doc.addPageTemplates([PageTemplate(id="one", frames=[frame], onPage=footer)])
     story = [
         header(),
-        Spacer(1, 5),
+        Spacer(1, 4),
         steps(),
-        Spacer(1, 5),
+        Spacer(1, 4),
         main_table(),
-        Spacer(1, 5),
+        Spacer(1, 4),
         section_label("Left menu ek nazar me"),
         Spacer(1, 3),
         menu_table(),
-        Spacer(1, 5),
+        Spacer(1, 4),
         tips(),
     ]
     doc.build(story)
