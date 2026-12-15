@@ -222,15 +222,13 @@ body.app {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 40px;
-  margin-top: 6px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  font-size: 0.75rem;
+  min-height: 36px;
+  margin-top: 4px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 0.875rem;
   font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--slate-muted);
+  color: var(--ocean);
   cursor: pointer;
   list-style: none;
 }
@@ -703,8 +701,8 @@ body.app {
 .dash-warning {
   display: inline-block;
   margin-top: 2px;
-  padding: 1px 10px;
-  border-radius: 999px;
+  padding: 1px 8px;
+  border-radius: 4px;
   background: var(--danger-bg);
   font-size: 0.8125rem;
   font-weight: 600;
@@ -741,8 +739,8 @@ body.app {
 
 .chip {
   display: inline-flex;
-  padding: 4px 12px;
-  border-radius: 999px;
+  padding: 3px 10px;
+  border-radius: 4px;
   background: var(--ice);
   font-size: 0.8125rem;
   font-weight: 600;
@@ -781,9 +779,7 @@ body.app {
 .data-table th {
   background: #f7fbfd;
   font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 600;
   color: var(--slate-muted);
   white-space: nowrap;
 }
@@ -890,7 +886,7 @@ body.app {
   align-items: center;
   gap: 10px;
   align-self: end;
-  min-height: 48px;
+  min-height: 40px;
 }
 
 .field-checkbox input {
@@ -952,7 +948,7 @@ body.app {
   /* The tick box sits in the middle row, level with the boxes beside it. */
   .app-main .form-grid > .field-checkbox .field-check {
     grid-row: 2;
-    min-height: 48px;
+    min-height: 40px;
   }
 
   /* The space below the field; also the room for its hint or error. */
@@ -1019,8 +1015,8 @@ body.app {
 .status {
   display: inline-flex;
   margin-left: 8px;
-  padding: 3px 12px;
-  border-radius: 999px;
+  padding: 2px 8px;
+  border-radius: 4px;
   font-family: var(--font-body);
   font-size: 0.8125rem;
   font-weight: 700;
@@ -1183,125 +1179,115 @@ body.app {
   display: none !important;
 }
 
-/* ---------- Water theme ----------
-   Light, fresh water: ice-white surfaces, aqua gradients and soft waves. Dark blue (Deep Ocean)
-   stays on the website hero and footer only. */
+/* ---------- Look ----------
+   Calm and flat, like a good ledger: white sheets on a pale cool ground, one hairline for every
+   edge, no gradients, waves or glow. Colour is kept for what can be pressed or needs a look: Aqua
+   for actions and the page you are on, red and amber for warnings. Deep Ocean is used for headings
+   and figures here, and stays on the website hero and footer. Digits are the same width everywhere,
+   so figures in a column line up. Radius is a scale, not one value: sheets 8, controls 6, tags 4. */
 
 body.app {
-  background:
-    radial-gradient(1200px 420px at 100% -10%, rgba(84, 200, 232, 0.18), transparent 70%),
-    radial-gradient(900px 380px at -10% 110%, rgba(7, 150, 199, 0.08), transparent 70%),
-    #f3fafd;
-  background-attachment: fixed;
+  --radius: 8px;
+  --radius-sm: 6px;
+  --radius-lg: 12px;
+  --shadow-card: 0 1px 2px rgba(6, 59, 92, 0.08);
+  --shadow-lift: 0 12px 32px -12px rgba(6, 59, 92, 0.3);
+  --rule: #e4edf1;
+  background: #f5f9fb;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Sidebar: white, with a soft wave at the foot. */
+/* Sidebar: a white sheet with a hairline edge. The groups open into an indented list, and the
+   rule beside it shows which links belong to which heading. */
 .app-sidebar {
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 120' preserveAspectRatio='none'%3E%3Cpath d='M0 40c32-18 64-18 96 0s64 18 96 0 48-14 64-6v86H0z' fill='%23eaf8fc'/%3E%3Cpath d='M0 70c32-16 64-16 96 0s64 16 96 0 48-12 64-4v54H0z' fill='%23d6eff7'/%3E%3C/svg%3E")
-      bottom / 100% 120px no-repeat,
-    var(--white);
+  background: var(--white);
+}
+
+.app-nav {
+  gap: 2px;
 }
 
 .app-nav a {
   position: relative;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.app-nav a svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
 }
 
 .app-nav a[aria-current="page"] {
-  background: linear-gradient(90deg, rgba(84, 200, 232, 0.28), rgba(234, 248, 252, 0.6));
+  background: var(--ice);
   color: var(--ocean);
+  font-weight: 600;
 }
 
 .app-nav a[aria-current="page"]::before {
   content: "";
   position: absolute;
-  top: 8px;
-  bottom: 8px;
+  top: 6px;
+  bottom: 6px;
   left: 0;
   width: 3px;
-  border-radius: 3px;
+  border-radius: 2px;
   background: var(--aqua);
 }
 
-/* Page header: a light water ribbon with a wave along its foot. */
+.app-nav-group > .app-nav {
+  margin: 2px 0 8px 14px;
+  padding-left: 4px;
+  border-left: 1px solid var(--rule);
+}
+
+/* Page header: the title on the page itself, over a hairline. The main button stays on the right. */
 .page-header {
-  position: relative;
-  overflow: hidden;
-  padding: 22px 26px 30px;
-  border: 1px solid rgba(7, 150, 199, 0.14);
-  border-radius: var(--radius);
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 40' preserveAspectRatio='none'%3E%3Cpath d='M0 22c66-14 133-14 200 0s133 14 200 0 133-14 200 0 133 14 200 0v18H0z' fill='%2354c8e8' fill-opacity='.16'/%3E%3Cpath d='M0 30c66-10 133-10 200 0s133 10 200 0 133-10 200 0 133 10 200 0v10H0z' fill='%230796c7' fill-opacity='.12'/%3E%3C/svg%3E")
-      bottom / 100% 26px no-repeat,
-    linear-gradient(120deg, var(--white) 0%, var(--ice) 100%);
-  box-shadow: 0 10px 30px -24px rgba(6, 59, 92, 0.45);
+  padding: 0 0 16px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--line);
 }
 
 .page-header h1 {
+  font-weight: 800;
+  letter-spacing: -0.01em;
   color: var(--ocean);
 }
 
-/* Home welcome banner. */
+.page-header p {
+  max-width: 62ch;
+}
+
+/* Home greeting: the date is plain muted text, and the picture is not needed. */
 .welcome {
   align-items: center;
 }
 
 .welcome-date {
-  margin: 0 0 4px;
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--aqua-700);
+  margin: 0 0 2px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--slate-muted);
 }
 
 .page-header.welcome p:not(.welcome-date) {
-  margin-top: 6px;
+  margin-top: 4px;
 }
 
 .welcome-art {
-  display: grid;
-  place-items: center;
-  width: 76px;
-  height: 76px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, var(--white), var(--cyan) 75%);
-  color: var(--aqua-700);
-  box-shadow: inset 0 -6px 14px rgba(7, 150, 199, 0.25), 0 10px 24px -12px rgba(7, 150, 199, 0.6);
+  display: none;
 }
 
-.welcome-art svg {
-  width: 36px;
-  height: 36px;
-}
-
-/* Cards and panels: white water-glass cards with an aqua line on top. */
+/* Sheets: a white page with a hairline edge. No shadow, no lift on hover. */
 .panel,
 .dash-card {
-  border-color: rgba(7, 150, 199, 0.14);
-  box-shadow: 0 1px 2px rgba(6, 59, 92, 0.04), 0 14px 30px -22px rgba(6, 59, 92, 0.35);
-}
-
-.dash-card {
-  position: relative;
-  overflow: hidden;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-
-.dash-card::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--aqua), var(--cyan));
-}
-
-.dash-card:hover {
-  box-shadow: var(--shadow-lift);
-  transform: translateY(-2px);
+  border-color: var(--line);
+  box-shadow: none;
 }
 
 .dash-card h3 a {
@@ -1314,43 +1300,47 @@ body.app {
 }
 
 .dash-figure {
-  background: linear-gradient(90deg, var(--ocean), var(--aqua-700));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.dash-figure.figure-loss {
-  background: none;
-  color: var(--danger);
-}
-
-.dash-section > h2,
-.detail-section h2,
-.subforms h2 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   color: var(--ocean);
 }
 
-.dash-section > h2::before,
-.detail-section h2::before,
-.subforms h2::before {
-  content: "";
-  width: 10px;
-  height: 14px;
-  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
-  background: linear-gradient(180deg, var(--cyan), var(--aqua));
+.dash-figure.figure-loss {
+  color: var(--danger);
 }
 
-/* Buttons: an aqua gradient for the main action. */
-.app .btn-primary {
-  background: linear-gradient(135deg, var(--aqua-700), #0789b6);
+/* Section headings are plain: the space and the sheet under them already group the content. */
+.dash-section > h2,
+.detail-section h2,
+.subforms h2 {
+  color: var(--ocean);
 }
 
+/* Buttons: flat, one height for every screen. Aqua fill for the one main action, outline for the rest. */
+.app .btn {
+  min-height: 40px;
+  padding: 8px 16px;
+  border-width: 1px;
+  border-radius: 6px;
+  font-size: 0.9375rem;
+  box-shadow: none;
+}
+
+.app .btn:hover {
+  transform: none;
+}
+
+/* The main button goes a shade darker on hover, in Aqua; Deep Ocean is not used as a fill here. */
 .app .btn-primary:hover {
-  background: linear-gradient(135deg, #056a8e, var(--aqua-700));
+  background: #056a8e;
+  color: var(--white);
+}
+
+.app .btn-sm {
+  min-height: 34px;
+  padding: 5px 12px;
+  font-size: 0.875rem;
 }
 
 .app .btn svg {
@@ -1358,15 +1348,104 @@ body.app {
   height: 18px;
 }
 
-/* Tables: ice header, row hover, the whole row opens the record. */
+/* Quick actions: ordinary buttons with an icon, in one row. */
+.quick-actions {
+  gap: 8px;
+}
+
+.quick-action {
+  min-height: 40px;
+  padding: 8px 14px 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--white);
+  box-shadow: none;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--aqua-700);
+  transform: none;
+}
+
+.quick-action:hover {
+  border-color: var(--aqua);
+  background: var(--ice);
+  color: var(--aqua-700);
+  box-shadow: none;
+  transform: none;
+}
+
+.quick-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 0;
+  background: none;
+  color: var(--aqua-700);
+}
+
+.quick-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Form boxes: 40 px tall, a firm 1 px edge, a plain focus ring. */
+.app .field label {
+  margin-bottom: 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.app .field input,
+.app .field select,
+.app .field textarea {
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid #c8d9e1;
+  font-size: 0.9375rem;
+}
+
+.app .field textarea {
+  min-height: 96px;
+}
+
+.app .field input:focus,
+.app .field select:focus,
+.app .field textarea:focus {
+  border-color: var(--aqua-700);
+  box-shadow: 0 0 0 3px rgba(7, 150, 199, 0.18);
+}
+
+/* Messages: the left edge says what kind it is, so colour is not the only signal. */
+.app .alert {
+  padding: 12px 16px;
+  border-left: 3px solid currentColor;
+  border-radius: 6px;
+  font-size: 0.9375rem;
+}
+
+/* Tables: header in plain words on a pale band, hairlines between rows, digits lined up.
+   The whole row opens the record. */
 .table-wrap {
-  border-color: rgba(7, 150, 199, 0.14);
-  box-shadow: 0 14px 30px -26px rgba(6, 59, 92, 0.4);
+  border-color: var(--line);
+  box-shadow: none;
+}
+
+.data-table {
+  font-size: 0.875rem;
+}
+
+.data-table th,
+.data-table td {
+  padding: 10px 14px;
+}
+
+.data-table td {
+  border-bottom-color: var(--rule);
 }
 
 .data-table th {
-  background: linear-gradient(180deg, #f2fafd, #e9f6fb);
-  color: #3d6273;
+  background: #f3f8fa;
+  border-bottom-color: var(--line);
+  color: var(--slate-muted);
 }
 
 .data-table tbody tr {
@@ -1374,7 +1453,7 @@ body.app {
 }
 
 .data-table tbody tr:hover td {
-  background: rgba(234, 248, 252, 0.7);
+  background: #f3f9fc;
 }
 
 .row-link {
@@ -1385,23 +1464,31 @@ body.app {
   font-weight: 600;
 }
 
-/* "Nothing here yet": a water drop instead of an empty table. */
+/* "Nothing here yet": a quiet icon and a sentence. */
 .empty-state svg {
   display: block;
-  width: 44px;
-  height: 44px;
-  margin: 0 auto 10px;
-  padding: 10px;
-  border-radius: 50%;
-  background: var(--ice);
-  color: var(--aqua);
+  width: 32px;
+  height: 32px;
+  margin: 0 auto 8px;
+  color: var(--slate-muted);
 }
 
 .empty-state p {
   margin: 0;
 }
 
-/* Status chips get a small dot. */
+/* Tags: small, square-cornered, with a dot for status. */
+.status,
+.chip,
+.dash-warning {
+  border-radius: 4px;
+}
+
+.status {
+  padding: 2px 8px;
+  font-weight: 600;
+}
+
 .status::before {
   content: "";
   align-self: center;
@@ -1415,9 +1502,9 @@ body.app {
 /* Filters sit in a light panel. */
 .list-filters {
   padding: 14px 16px;
-  border: 1px solid rgba(7, 150, 199, 0.12);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: rgba(255, 255, 255, 0.75);
+  background: var(--white);
 }
 
 .filter-toggle {
@@ -1435,7 +1522,7 @@ body.app {
 /* Item rows on forms: compact, side by side. */
 .subform {
   padding: 12px 16px 16px;
-  background: linear-gradient(180deg, #fbfeff, #f4fbfd);
+  background: #fbfdfe;
 }
 
 /* The first box (product or material) gets the most room, so long names are not cut short. */
