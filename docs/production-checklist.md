@@ -42,7 +42,7 @@ Mark each item with the date and the initials of the person who checked it.
 - [ ] The owner's superuser account exists, with a strong password. Every other person has their own account with only their role.
 - [ ] No test accounts or test data are copied from PythonAnywhere.
 - [ ] Opening balances are entered:
-  - **Stock (materials):** stock adjustments with the reason "Opening stock". Bottles cannot be added by hand; how to enter bottles already on hand is an open decision in `findings.md`.
+  - **Stock (materials):** stock adjustments with the reason "Opening stock". Bottles cannot be added by hand, not even as opening stock; the owner decided this (`findings.md`).
   - **Cash, bank and equity:** a manual journal.
   - **Customer and supplier balances:** follow the decision recorded in `findings.md`.
 - [ ] The owner and accountant decisions in `findings.md` are answered: the "assumptions" sections for each sprint, plus the posting-rule map.
