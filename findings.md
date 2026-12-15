@@ -374,3 +374,7 @@ The role needs `CREATEDB` so the test runner can create its test database.
 ## 2026-12-15 — One list for the menu
 
 `aquasure/apps/core/menu.py` is the single source for the ERP menu: the left sections, the top-bar tabs and the list of pages saved for offline use all come from it. To add a page, add a `Page` line there (label, URL name, permission, the `nav_key` its views set); the menu, the tabs and the offline list follow, and `apps.dashboard.tests.test_navigation` fails if the page's heading does not match its label or its `nav_key` is not found. Unsent entries are in IndexedDB, so raising the worker version (v5) clears saved pages but never waiting entries.
+
+## 2026-12-15 — Users are managed in the app, not on the Django admin site
+
+The owner adds people, gives roles, sets passwords and turns sign-in off under Setup > Users; the Django admin site is not linked anywhere. Decisions: roles come only from `roles.py` (several allowed); the superuser account is not editable from this screen, and nobody can change their own roles or sign-in there (so the owner cannot lock themselves out); a password typed here never goes to a device's queue of unsent entries; the activity log never holds a password. Open: if the only owner forgets their password, only the setup account (a superuser, using the admin site or the command line) can reset it; with two owners, one sets the other's.
