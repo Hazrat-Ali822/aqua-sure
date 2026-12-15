@@ -93,6 +93,7 @@ class SidebarSectionTests(TestCase):
                 "Buying",
                 "Making",
                 "Stock",
+                "Inventory",
                 "Selling",
                 "Delivery",
                 "Expenses and salary",

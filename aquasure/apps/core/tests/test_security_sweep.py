@@ -127,6 +127,6 @@ class SecuritySweepTests(TestCase):
             user=self.admin,
         )
         self.client.force_login(self.admin)
-        response = self.client.get(reverse("inventory:balance_list"))
+        response = self.client.get(reverse("inventory:bottle_stock_list"))
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, ">Edit<")

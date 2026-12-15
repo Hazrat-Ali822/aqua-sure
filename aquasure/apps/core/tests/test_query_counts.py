@@ -27,7 +27,8 @@ D = Decimal
 TODAY = timezone.localdate()
 PAGES = (
     ("dashboard:home", {}),
-    ("inventory:balance_list", {}),
+    ("inventory:bottle_stock_list", {}),
+    ("inventory:material_stock_list", {}),
     ("inventory:movement_list", {}),
     ("sales:invoice_list", {}),
     ("payments:payment_list", {}),

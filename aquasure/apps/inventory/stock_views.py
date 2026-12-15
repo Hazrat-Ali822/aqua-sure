@@ -65,34 +65,20 @@ BELOW_MINIMUM = Q(warehouse__warehouse_type=WarehouseType.MAIN) & (
 
 
 class StockBalanceListView(RecordListView):
+    """What the bottle page and the material page share; each says which items it lists."""
+
     model = StockBalance
     url_namespace = "inventory"
-    url_prefix = "balance"
-    nav_key = "stock"
-    title = "Stock in godown"
-    description = "How much of each item is in each godown, and its average cost."
     create_allowed = False
     columns = (
         Column("Item", lambda b: b.item),
-        Column("Type", lambda b: "Product" if b.product_variant_id else "Raw material"),
         Column("Godown", "warehouse.name"),
         Column("On hand", lambda b: f"{quantity(b.quantity_on_hand)} {item_unit(b)}"),
         Column("Average cost", "average_cost", lambda v: f"PKR {v:,.4f}"),
         Column("Value", "value", money),
         Column("Status", stock_status),
     )
-    search_fields = (
-        "product_variant__sku",
-        "product_variant__product__name",
-        "raw_material__name",
-        "raw_material__material_code",
-    )
-    select_related = (
-        "warehouse",
-        "product_variant__product",
-        "product_variant__capacity_unit",
-        "raw_material__unit",
-    )
+    order_by: tuple[str, ...] = ()
 
     @property
     def filters(self):
@@ -105,15 +91,6 @@ class StockBalanceListView(RecordListView):
                 lookups={value: Q(warehouse_id=int(value)) for value, _ in warehouses},
             ),
             ListFilter(
-                name="kind",
-                label="Item type",
-                options=(("", "All items"), ("products", "Products"), ("materials", "Raw materials")),
-                lookups={
-                    "products": Q(product_variant__isnull=False),
-                    "materials": Q(raw_material__isnull=False),
-                },
-            ),
-            ListFilter(
                 name="level",
                 label="Stock level",
                 options=(("", "All"), ("below", "Below minimum"), ("in_stock", "In stock")),
@@ -122,9 +99,7 @@ class StockBalanceListView(RecordListView):
         )
 
     def get_queryset(self):
-        return (
-            super().get_queryset().order_by("warehouse__name", "raw_material__name", "product_variant__sku")
-        )
+        return super().get_queryset().order_by(*self.order_by)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -142,8 +117,36 @@ class StockBalanceListView(RecordListView):
         return context
 
 
+class BottleStockListView(StockBalanceListView):
+    url_prefix = "bottle_stock"
+    nav_key = "bottle_stock"
+    title = "Bottle inventory"
+    description = "How many bottles of each size are in each godown, and their average cost."
+    search_fields = ("product_variant__sku", "product_variant__product__name")
+    select_related = ("warehouse", "product_variant__product", "product_variant__capacity_unit")
+    order_by = ("warehouse__name", "product_variant__sku")
+
+    def base_queryset(self):
+        return super().base_queryset().filter(product_variant__isnull=False)
+
+
+class MaterialStockListView(StockBalanceListView):
+    url_prefix = "material_stock"
+    nav_key = "material_stock"
+    title = "Material stock"
+    description = (
+        "How much of each material (caps, empty bottles, labels) is in each godown, and its average cost."
+    )
+    search_fields = ("raw_material__name", "raw_material__material_code")
+    select_related = ("warehouse", "raw_material__unit")
+    order_by = ("warehouse__name", "raw_material__name")
+
+    def base_queryset(self):
+        return super().base_queryset().filter(raw_material__isnull=False)
+
+
 class StockMovementListView(RecordListView):
-    back_link = ("Stock", "inventory:balance_list", "inventory.view_stockbalance")
+    back_link = ("Material stock", "inventory:material_stock_list", "inventory.view_stockbalance")
     model = StockMovement
     url_namespace = "inventory"
     url_prefix = "movement"
@@ -272,9 +275,9 @@ class AdjustmentCreateView(LoginRequiredMixin, PermissionRequiredMixin, Template
         return {
             "form": form,
             "formset": formset,
-            "nav_key": "stock",
+            "nav_key": "material_stock",
             "heading": "Adjust stock",
-            "list_url": reverse("inventory:balance_list"),
+            "list_url": reverse("inventory:material_stock_list"),
             "verbose_name_plural": "stock on hand",
             "formset_title": "Items",
             "formset_item_name": "item",

@@ -18,7 +18,7 @@ BACK_LINKS = (
     ("commission:plan_list", "commission:calculation_list", "commission.view_commissioncalculation"),
     ("commission:assignment_list", "commission:plan_list", "commission.view_commissionplan"),
     ("containers:transaction_list", "containers:holding_list", "containers.view_customercontainerbalance"),
-    ("inventory:movement_list", "inventory:balance_list", "inventory.view_stockbalance"),
+    ("inventory:movement_list", "inventory:material_stock_list", "inventory.view_stockbalance"),
     ("accounting:posting_rules", "accounting:account_list", "accounting.view_account"),
     ("payments:supplier_balances", "payments:supplier_payment_list", "payments.view_supplierpayment"),
 )

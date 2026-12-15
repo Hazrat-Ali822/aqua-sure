@@ -82,7 +82,8 @@ class MasterDataAccessTests(TestCase):
             "production:batch_list",
             "production:recipe_list",
             "production:parameter_list",
-            "inventory:balance_list",
+            "inventory:bottle_stock_list",
+            "inventory:material_stock_list",
             "inventory:movement_list",
         )
         creates = (

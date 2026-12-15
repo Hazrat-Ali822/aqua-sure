@@ -42,10 +42,10 @@ class StockListStatusTests(TestCase):
     def setUp(self):
         self.client.force_login(self.owner)
 
-    def statuses(self, query=""):
-        response = self.client.get(reverse("inventory:balance_list") + query)
+    def statuses(self, url_name="inventory:bottle_stock_list", query=""):
+        response = self.client.get(reverse(url_name) + query)
         self.assertEqual(response.status_code, 200)
-        return {(row[0], row[2]): row[-1] for row in (r["cells"] for r in response.context["rows"])}
+        return {(row[0], row[1]): row[-1] for row in (r["cells"] for r in response.context["rows"])}
 
     def test_only_a_main_godown_is_judged_against_the_minimum(self):
         statuses = self.statuses()
@@ -53,8 +53,37 @@ class StockListStatusTests(TestCase):
         self.assertEqual(statuses[(bottle, "Main godown")], "Below minimum")
         self.assertEqual(statuses[(bottle, "Damaged godown")], "—")
         self.assertEqual(statuses[(bottle, self.van.name)], "—")
-        self.assertEqual(statuses[(str(self.cap), "Main godown")], "OK")
+        self.assertEqual(self.statuses("inventory:material_stock_list")[(str(self.cap), "Main godown")], "OK")
 
     def test_the_below_minimum_filter_leaves_out_damaged_and_vehicle_stock(self):
-        statuses = self.statuses("?level=below")
+        statuses = self.statuses(query="?level=below")
         self.assertEqual(list(statuses), [(str(self.bottle), "Main godown")])
+
+    def test_each_page_lists_only_its_own_kind_of_item(self):
+        bottles = {item for item, _godown in self.statuses()}
+        materials = {item for item, _godown in self.statuses("inventory:material_stock_list")}
+        self.assertEqual(bottles, {str(self.bottle)})
+        self.assertEqual(materials, {str(self.cap)})
+
+    def test_the_material_page_shows_the_unit_and_the_bottle_page_does_not_search_materials(self):
+        response = self.client.get(reverse("inventory:material_stock_list"))
+        self.assertContains(response, "<h1")
+        self.assertContains(response, "Material stock")
+        self.assertEqual(
+            [r["cells"][2] for r in response.context["rows"]],
+            [f"500 {self.cap.unit.symbol}"],
+        )
+        found = self.client.get(reverse("inventory:bottle_stock_list") + "?q=cap")
+        self.assertEqual(list(found.context["rows"]), [])
+
+    def test_the_old_stock_address_goes_to_the_bottles_page(self):
+        response = self.client.get("/app/inventory/stock/?level=below")
+        self.assertRedirects(
+            response, reverse("inventory:bottle_stock_list") + "?level=below", fetch_redirect_response=False
+        )
+
+    def test_adjust_stock_stays_on_both_pages(self):
+        for url_name in ("inventory:bottle_stock_list", "inventory:material_stock_list"):
+            with self.subTest(url_name):
+                response = self.client.get(reverse(url_name))
+                self.assertContains(response, reverse("inventory:adjustment_create"))

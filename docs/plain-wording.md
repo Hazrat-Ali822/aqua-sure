@@ -13,7 +13,8 @@ New screens must reuse these words, so the same thing is never called by two dif
 | Making | Batches | Bottles made |
 | Making | Recipes | Recipes |
 | Making | Quality parameters | Quality checks |
-| Stock | Stock on hand | Stock in godown |
+| Stock | Stock on hand / Stock in godown | Material stock (caps, empty bottles, labels) |
+| Inventory | Stock on hand / Stock in godown | Bottle inventory (finished bottles), its own section so it is never mixed up with the material |
 | Stock | Stock movements | Stock in and out |
 | Selling | Sales orders | Customer orders |
 | Selling | Invoices | Sales |

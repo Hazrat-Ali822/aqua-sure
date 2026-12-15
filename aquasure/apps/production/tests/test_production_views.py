@@ -100,7 +100,7 @@ class ProductionScreenTests(TestCase):
     def test_supervisor_cannot_adjust_or_reverse_stock(self):
         self.client.force_login(self.supervisor)
         self.assertEqual(self.client.get(reverse("inventory:adjustment_create")).status_code, 403)
-        self.assertEqual(self.client.get(reverse("inventory:balance_list")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("inventory:bottle_stock_list")).status_code, 200)
 
     def test_plan_and_complete_batch(self):
         self.adjust_in()

@@ -147,7 +147,7 @@
     </li>
     {% endfor %}
   </ul>
-  <p><a href="{% url 'inventory:balance_list' %}">See all stock</a></p>
+  <p><a href="{% url 'inventory:bottle_stock_list' %}">See bottle inventory</a> · <a href="{% url 'inventory:material_stock_list' %}">See material stock</a></p>
   {% else %}
   <p class="dash-empty">Nothing yet</p>
   {% endif %}

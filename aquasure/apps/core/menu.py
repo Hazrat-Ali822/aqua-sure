@@ -72,9 +72,26 @@ SECTIONS = (
         "Stock",
         "layers",
         (
-            Page("Stock in godown", "inventory:balance_list", "inventory.view_stockbalance", "stock"),
+            Page(
+                "Material stock",
+                "inventory:material_stock_list",
+                "inventory.view_stockbalance",
+                "material_stock",
+            ),
             Page("Stock in and out", "inventory:movement_list", "inventory.view_stockmovement", "movements"),
         ),
+    Section(
+        "Inventory",
+        "store",
+        (
+            Page(
+                "Bottle inventory",
+                "inventory:bottle_stock_list",
+                "inventory.view_stockbalance",
+                "bottle_stock",
+            ),
+        ),
+    ),
     ),
     Section(
         "Selling",
