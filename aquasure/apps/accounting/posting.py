@@ -322,7 +322,14 @@ def post_expense(expense, *, user):
     return post_journal(
         entry_date=expense.expense_date,
         description=f"Expense {expense.expense_number}: {expense.description}",
-        lines=[debit(expense.category.expense_account, expense.amount, description=expense.payee), source],
+        lines=[
+            debit(
+                expense.category.expense_account,
+                expense.amount,
+                description=expense.payee or expense.description,
+            ),
+            source,
+        ],
         user=user,
         source=expense,
         source_number=expense.expense_number,
