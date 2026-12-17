@@ -18,6 +18,7 @@ from apps.core.crud import (
 )
 from apps.core.documents import Action, DocumentActionView, DocumentDetailView, Section, link
 from apps.core.formats import show_date, show_datetime
+from apps.core.periods import period_links
 
 from .forms import AccountForm, AsOfForm, DateRangeForm, LedgerForm, ManualJournalForm
 from .models import (
@@ -161,6 +162,9 @@ class ReportView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
         context.update({"nav_key": self.nav_key, "title": self.title, "form": form})
         context["back_link"] = back_link_context(self.request.user, getattr(self, "back_link", None))
         context.update(self.report(form))
+        if isinstance(form, DateRangeForm):
+            context["periods"] = period_links(self.request.GET, form.dates())
+            context["custom"] = form.is_custom()
         return context
 
 

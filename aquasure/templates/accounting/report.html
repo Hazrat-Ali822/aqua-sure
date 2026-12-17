@@ -10,6 +10,8 @@
   </div>
 </div>
 
+{% if periods %}{% include "app/_period_links.html" %}{% endif %}
+
 {% if form %}
 <form method="get" class="filter-bar list-filters" data-auto-submit>
   {% for field in form %}

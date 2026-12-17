@@ -6,6 +6,7 @@ from django.utils import timezone
 
 from apps.core.documents import Table, table_row
 from apps.core.forms import AccessibleErrorsMixin, MasterDataForm
+from apps.core.periods import quick_periods
 
 from .models import Account, PostingAccount
 
@@ -131,6 +132,10 @@ def month_start():
 class DateRangeForm(forms.Form):
     start = forms.DateField(label="From", widget=DATE_INPUT, required=False, initial=month_start)
     end = forms.DateField(label="To", widget=DATE_INPUT, required=False, initial=timezone.localdate)
+
+    def is_custom(self) -> bool:
+        current = self.dates()
+        return not any((start, end) == current for _label, start, end in quick_periods())
 
     def dates(self):
         today = timezone.localdate()
