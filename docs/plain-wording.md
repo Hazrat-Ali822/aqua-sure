@@ -215,4 +215,7 @@ Rules for every screen:
 | A payment to supplier page | (none) | Print payment slip |
 | Users | (none) | Extra access: No extra access / View only / View and add new / View, add and edit (the last is "View and edit" where there is nothing to add) |
 
+| A customer order | Draft, then Confirm order | A new order is saved as Confirmed. It can still be edited until it is on a load. (A person who may add orders but not change them leaves it as Draft, with Confirm order for someone who may.) |
+| A customer order | (Add pre-booked order, found on the load) | Put on a load: a button on the order that asks "Salesman load" (Choose a load) |
+
 Accountant screens under "For accountant" keep their accounting words.
