@@ -8,6 +8,7 @@ from django.urls import reverse
 from django.views.generic import TemplateView
 
 from apps.core.crud import Column, ListFilter, RecordListView
+from apps.core.periods import PeriodForm, period_context
 
 from .forms import AdjustmentForm, ReceiveForm
 from .models import (
@@ -149,14 +150,19 @@ class PendingListView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView)
         context = super().get_context_data(**kwargs)
         query = self.request.GET.get("q", "").strip()[:100].lower()
         everything = self.request.GET.get("show") == "all"
+        start, end = PeriodForm(self.request.GET).dates()
         rows = []
         for row in pending_issues():
             issue = row.issue
+            given = issue.transaction_date
+            if (start and given < start) or (end and given > end):
+                continue
             if not (row.pending or everything):
                 continue
             text = f"{issue.customer.name} {issue.customer.phone} {source_text(issue)}".lower()
             if query in text:
                 rows.append({"row": row, "issue": issue, "source": source_text(issue)})
+        context.update(period_context(self.request.GET))
         context.update(
             {
                 "nav_key": "empties_pending",

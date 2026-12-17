@@ -101,3 +101,11 @@ class ListDateTests(TestCase):
         self.assertNotContains(self.client.get(url, week), "EXP-OLD")
         self.assertContains(self.client.get(url), "EXP-OLD")
         self.assertContains(self.client.get(url, {"start": "nonsense"}), "EXP-OLD")
+
+    def test_the_pages_with_their_own_layout_take_a_range(self):
+        self.client.force_login(self.owner)
+        for name in ("audit:event_list", "website_staff:enquiry_list", "containers:pending_list"):
+            with self.subTest(name):
+                response = self.client.get(reverse(name), {"start": "2026-01-01", "end": "2026-01-31"})
+                self.assertContains(response, "30 days")
+                self.assertContains(response, 'value="2026-01-31"')

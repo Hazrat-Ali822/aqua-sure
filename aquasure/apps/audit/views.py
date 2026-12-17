@@ -6,6 +6,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMix
 from django.utils import timezone
 from django.views.generic import DetailView, ListView
 
+from apps.core.periods import period_context
 from apps.core.tables import Col, Report, Table, csv_response
 
 from .models import AuditEvent
@@ -108,6 +109,7 @@ class AuditEventListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
         context["filter_query"] = params.urlencode()
         params["format"] = "csv"
         context["csv_url"] = f"?{params.urlencode()}"
+        context.update(period_context(self.request.GET))
         return context
 
 

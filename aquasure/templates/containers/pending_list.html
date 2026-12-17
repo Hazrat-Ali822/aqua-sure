@@ -10,6 +10,8 @@
   </div>
 </div>
 
+{% include "app/_period_links.html" %}
+
 <form method="get" class="filter-bar list-filters">
   <div class="field">
     <label for="q">Customer, phone or bill</label>
@@ -22,6 +24,7 @@
       <option value="all"{% if everything %} selected{% endif %}>All, with finished ones</option>
     </select>
   </div>
+  {% include "app/_period_fields.html" %}
   <button class="btn btn-outline btn-sm" type="submit">Show</button>
 </form>
 
@@ -43,7 +46,7 @@
         <td><a href="{% url 'containers:receive' item.issue.pk %}">{% if item.row.pending %}Receive{% else %}Open{% endif %}</a></td>
       </tr>
       {% empty %}
-      <tr><td colspan="8"><div class="empty-state">No bottles are pending.</div></td></tr>
+      <tr><td colspan="8"><div class="empty-state">No bottles are pending{% if periods and not periods.0.current %} for these dates{% endif %}.</div></td></tr>
       {% endfor %}
     </tbody>
   </table>

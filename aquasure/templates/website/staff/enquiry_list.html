@@ -10,6 +10,8 @@
   </div>
 </div>
 
+{% include "app/_period_links.html" %}
+
 <form method="get" class="filter-bar list-filters" data-auto-submit>
   <div class="field">
     <label for="status-filter">Status</label>
@@ -20,6 +22,7 @@
       {% endfor %}
     </select>
   </div>
+  {% include "app/_period_fields.html" %}
   <button class="btn btn-outline btn-sm" type="submit">Filter</button>
 </form>
 
@@ -53,5 +56,5 @@
     </tbody>
   </table>
 </div>
-{% include "app/_pagination.html" with extra="status="|add:selected_status %}
+{% include "app/_pagination.html" with extra=filter_query %}
 {% endblock %}

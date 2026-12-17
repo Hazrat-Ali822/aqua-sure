@@ -7,6 +7,7 @@ from django.views.decorators.http import require_http_methods
 from django.views.generic import ListView, TemplateView
 
 from apps.core.http import client_ip
+from apps.core.periods import PeriodForm, period_context
 from apps.core.ratelimit import hit_rate_limit
 
 from .content import PROCESS_STEPS, PRODUCTS
@@ -84,10 +85,19 @@ class EnquiryListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
     def get_queryset(self):
         queryset = Enquiry.objects.all()
         status = self.selected_status()
+        start, end = PeriodForm(self.request.GET).dates()
+        if start:
+            queryset = queryset.filter(created_at__date__gte=start)
+        if end:
+            queryset = queryset.filter(created_at__date__lte=end)
         return queryset.filter(status=status) if status else queryset
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["statuses"] = Enquiry.Status.choices
         context["selected_status"] = self.selected_status()
+        context.update(period_context(self.request.GET))
+        params = self.request.GET.copy()
+        params.pop("page", None)
+        context["filter_query"] = params.urlencode()
         return context
