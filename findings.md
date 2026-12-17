@@ -383,6 +383,10 @@ The owner adds people, gives roles, sets passwords and turns sign-in off under S
 
 Stock means material (bought, then used up by making); Inventory means ready bottles for sale. The only way bottles enter inventory is saving Mark bottles made; Adjust stock can no longer add a bottle size, only remove (damage, loss, count shortage), and a reversal of such a removal still puts the bottles back. Decided by the owner (2026-12-15, "Block fully"): bottles are never added by hand, not even as opening stock, and a count that finds more bottles than the books cannot be entered either. Bottles already on hand on the first day are not entered; if that ever has to change, the owner decides again. `docs/production-checklist.md` (section 4, opening balances) lists stock adjustments for materials only.
 
+## 2026-12-17 — Bottles can also be added by hand (replaces "Block fully" above)
+
+The owner asked for the section to be called Inventory and for bottles to be added by hand as well as through Make bottles. **Inventory > Add bottles** posts a stock adjustment with its journal, by anyone who may adjust stock. Reasons: filled before the system (opening balance equity) or found by counting (inventory gains); the cost of one bottle is required. It takes no material out of stock, so bottles added this way instead of through Make bottles leave caps and labels overstated; the page says so. A wrong entry is reversed from Stock history. Adjust stock still refuses bottles.
+
 ## 2026-12-15 — Customer type, vehicle type and packaging type are free text (departure from ERD v1.1)
 
 The ERD lists these as fixed enumerations. They are now plain text (up to 60 letters) with a list of usual names offered on the form, because no code branches on them and the owner must be able to name a kind of customer, vehicle or packaging that is not in the list. The values that the books or stock depend on (statuses, payment method and mode, godown type, price type, account types, sales channel, return condition, adjustment and shortfall reasons) stay fixed on purpose. `source/build_erd.py` is not changed; change it when the ERD is next rebuilt.

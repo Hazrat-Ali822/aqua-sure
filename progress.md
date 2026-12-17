@@ -775,3 +775,11 @@ Every control account still reconciled. Measured on SQLite with the test client:
 - Done, one commit each: Make bottles button on the bottle page; a plain line on why the number goes up and down; Remove bottles without a plus; "Inventory" renamed to Ready bottles; From and To hidden until Custom; pending bottles filters apply by themselves.
 - Open: no way to enter bottles filled before the system was in use (offered an owner-only entry).
 - Deploy: `app.js` changed, so collectstatic and Ctrl+F5; no new migration beyond purchases 0003.
+
+
+## 2026-12-17 — Inventory: add bottles by hand
+
+- Request (owner): call the section Inventory, and allow bottles to be added by hand as well as from Making.
+- Done, one commit each: name back to Inventory; **Add bottles** page (two reasons, cost per bottle required, main godown chosen at the start); docs and demo guide.
+- Checked: full suite, ruff, and an add in the browser on a scratch database followed by `check_ledger`.
+- Deploy: no migration, setting or static file change.

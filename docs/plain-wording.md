@@ -257,8 +257,8 @@ The owner found these hard to understand. These names replace the ones in the ta
 
 Buying has three tabs: **Order material** (open orders only), **History** (every order, with "Arrived on") and **Pay supplier**. A new order's main button is **Place order** for someone who may approve (it saves and approves); **Save as draft** beside it. An approved order's row has **Receive**. The receive screen starts with the ordered quantity filled in; its button is **Receive stock**. "Material that arrived" is now only the list behind the Home card. A part-received order has **Close order, the rest will not come**, which asks why; its status is then **Closed**.
 
-## Ready bottles (17 December 2026)
+## Inventory (17 December 2026)
 
-The section "Inventory" and its page "Bottle inventory" are now both **Ready bottles**. The page has **Make bottles** as its main button; **Remove bottles** is a plain button without a plus.
+The section and its page are both **Inventory** (they were called Ready bottles for a short time). The page has **Make bottles** as its main button, then **Add bottles** (for filled bottles not saved under Make bottles) and **Remove bottles**. The reasons for adding read **Filled before we started using the system** and **Counting found more bottles**; the cost field is **Cost of one bottle (PKR)**.
 
 Figures and reports keep **Bottles made** (how many were filled), and buttons such as **Receive stock** and **Mark bottles made** are unchanged.
