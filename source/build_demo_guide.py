@@ -199,8 +199,8 @@ class Flow(Flowable):
         ("Maal aaya", "Buying > Stock received"),
         ("Supplier ko paisa", "Buying > Payments to suppliers"),
         ("Bottle banana", "Making > Bottles made"),
-        ("Bottle bechna", "Selling > Sales"),
-        ("Paisa lena", "Selling > Money received"),
+        ("Bottle bechna", "Selling > Bills and orders > Sales"),
+        ("Paisa lena", "Selling > Customer accounts > Money received"),
         ("Kharcha likhna", "Expenses and salary > Expenses"),
         ("Profit dekhna", "Home aur Profit and production"),
     ]
@@ -571,25 +571,23 @@ page(
 
 # ---------------------------------------------------------------------------------- Step 5
 page(
-    shot("sale_new", 250, "New sale."),
     numbered([
-        (1, "Customer *", "Kis ko becha. Pehle se bane customers me se chunein."),
-        (2, "Sell from godown *", "Main Godown - Plant (MAIN)."),
-        (3, "Sale date *", "Aaj ki date."),
-        (4, "Amount received now (PKR)", "Abhi kitna paisa mila. Kuch nahi mila to khali chhor dein."),
-        (5, "Paid by *", "Cash ya Bank."),
-        (6, "Empties returned: 19 L bottle", "Customer ne khali bottle wapis di to kitni (nahi di to khali)."),
-        (7, "Product (Items)", "Aqua Sure Drinking Water 19 L (AQ-19L)."),
-        (8, "Quantity (Items)", "Kitni bottle."),
+        (1, "Customer *", "Kis ko becha. Walk-in pehle se chuna hota hai."),
+        (2, "Customer name, Phone number", "Sirf jab walk-in 19 L bottle saath le jaye aur khali wapis na de."),
+        (3, "Product, Quantity", "Kya becha aur kitni bottle."),
+        (4, "Empties returned: 19 L bottle", "Customer ne khali bottle wapis di to kitni (nahi di to khali)."),
+        (5, "Payment", "Paid in full, On credit (udhaar), ya Paid a part. Paid a part par amount likhein."),
+        (6, "Paid by *", "Cash ya Bank."),
+        (7, "More", "Godown, sale date, cheque number aur notes. Aam sale me kholne ki zaroorat nahi."),
     ]),
     P("Price khud lag jati hai (customer ki Price list ke hisaab se). Phir [[Save]] dabayein."),
     box("eg", "Asli examples", [
-        "Cash: Khan Family - House 21, 5 x 180 = PKR 900, Amount received now 900, Cash (SI-000007).",
-        "Udhaar: Noor Dental Clinic, 20 x 180 = PKR 3,600, Amount received now khali (SI-000008).",
-        "Distributor: Rizwan Water Distribution, 150 x 130 = PKR 19,500; 10,000 Bank se; 100 khali bottle wapis "
+        "Cash: Khan Family - House 21, 5 x 180 = PKR 900, Paid in full, Cash (SI-000007).",
+        "Udhaar: Noor Dental Clinic, 20 x 180 = PKR 3,600, On credit (SI-000008).",
+        "Distributor: Rizwan Water Distribution, 150 x 130 = PKR 19,500; Paid a part, 10,000 Bank se; 100 khali bottle wapis "
         "(SI-000006).",
     ]),
-    header=step_header("STEP 5", "Bottle bechna (Sale)", "Selling > Sales > New sale"),
+    header=step_header("STEP 5", "Bottle bechna (Sale)", "Selling > Bills and orders > Sales > New sale"),
 )
 page(
     shot("sale_detail", 322, "SI-000006: sale ka page."),
@@ -602,7 +600,7 @@ page(
     ]),
     say([
         "Sale likhte hi stock se bottle kam ho gayi. Jitna paisa mila woh cash ya bank me gaya, baqi customer ke "
-        "naam par udhaar likha gaya. Khali bottle ka hisaab alag rehta hai (Selling > Bottles with customers).",
+        "naam par udhaar likha gaya. Khali bottle ka hisaab alag rehta hai (Empty bottles > Pending bottles).",
     ]),
     warn([
         "Credit limit: Khan Family ka limit 0 hai. 5 bottle (PKR 900) bina paisa liye bechne par screen likhti hai: "
@@ -611,7 +609,7 @@ page(
         "Stock check: stock se zyada bottle likhein to \"Not enough ... available ... needed\" ka message aata hai "
         "aur sale save nahi hoti.",
     ]),
-    header=step_header("STEP 5", "Sale ho gayi: natija", "Selling > Sales > (sale kholein)"),
+    header=step_header("STEP 5", "Sale ho gayi: natija", "Selling > Bills and orders > Sales > (sale kholein)"),
 )
 
 # ---------------------------------------------------------------------------------- Step 6
@@ -622,12 +620,12 @@ page(
         (2, "Continue", "Dabayein. Agle page par us customer ke khule bills nazar aate hain."),
     ]),
     P("Paisa lene ke do raste hain: (1) sale ke page par [[Money received]] button; (2) menu se "
-      "[[Selling > Money received > New money received]], customer chun kar [[Continue]]."),
+      "[[Selling > Customer accounts > Money received > New money received]], customer chun kar [[Continue]]."),
     say([
         "Customer paisa de to hum pehle yeh dekhte hain ke kis customer ne diya, phir uske khule bills samne aa "
         "jate hain.",
     ]),
-    header=step_header("STEP 6", "Paisa wasool karna: customer chunein", "Selling > Money received > New money received"),
+    header=step_header("STEP 6", "Paisa wasool karna: customer chunein", "Selling > Customer accounts > Money received > New money received"),
 )
 page(
     shot("money_form", 300, "Money received: customer ke khule bills ke saath."),
@@ -642,7 +640,7 @@ page(
         "RCT-000008 (13 Dec): Rizwan Water Distribution se PKR 12,000; SI-000004 par 8,000 aur SI-000006 par 4,000.",
     ]),
     P("Page par likha hai: \"Leave a bill empty to skip it. Anything not applied stays as customer credit.\""),
-    header=step_header("STEP 6", "Paisa wasool karna: form", "Selling > Money received > New money received > Continue"),
+    header=step_header("STEP 6", "Paisa wasool karna: form", "Selling > Customer accounts > Money received > New money received > Continue"),
 )
 page(
     shot("receipt_detail", 322, "RCT-000009 jab paisa bills par lag chuka."),
@@ -662,7 +660,7 @@ page(
         "Customer paisa de to yahan likhte hain. Customer ka baqaya usi waqt kam ho jata hai aur paisa cash ya bank "
         "me nazar aata hai.",
     ]),
-    header=step_header("STEP 6", "Paisa lag gaya: natija", "Selling > Money received > (receipt kholein)"),
+    header=step_header("STEP 6", "Paisa lag gaya: natija", "Selling > Customer accounts > Money received > (receipt kholein)"),
 )
 
 # ---------------------------------------------------------------------------------- Step 7
@@ -679,10 +677,10 @@ page(
     ]),
     P("Sale ke page par [[Return goods]] button se yeh form khulta hai. Returns ki list me sirf dekha ja sakta hai "
       "(\"To return goods, open the sale they were sold on\")."),
-    header=step_header("STEP 7", "Bottle wapis (Return)", "Selling > Sales > (sale kholein) > Return goods"),
+    header=step_header("STEP 7", "Bottle wapis (Return)", "Selling > Bills and orders > Sales > (sale kholein) > Return goods"),
 )
 page(
-    shot("returns_list", 330, "Selling > Returns: SR-000001."),
+    shot("returns_list", 330, "Selling > Bills and orders > Returns: SR-000001."),
     P(
         "Wapis aayi bottles ki qeemat customer ke account me [[credit]] ban jati hai. Page par likha hai: "
         "\"Returned goods come back at the cost they left at. The credit is applied to this invoice first, "
@@ -697,7 +695,7 @@ page(
         "Customer ne bottle wapis ki to uska paisa hum ne rakh liya nahi, uske khate me jama likh diya. Agli "
         "khareed par woh kam ho jayega.",
     ]),
-    header=step_header("STEP 7", "Return ke baad kya hota hai", "Selling > Returns"),
+    header=step_header("STEP 7", "Return ke baad kya hota hai", "Selling > Bills and orders > Returns"),
 )
 
 # ---------------------------------------------------------------------------------- Step 8
@@ -761,7 +759,7 @@ page(
     header=step_header("STEP 9", "Check karein: stock", "Stock > Stock in godown"),
 )
 page(
-    shot("balances", 300, "Selling > Customer balances."),
+    shot("balances", 300, "Selling > Customer accounts > Customer balances."),
     numbered([
         (1, "Credit limit", "Kitna udhaar de sakte hain."),
         (2, "Open invoices", "Customer ke baqi bills."),
@@ -774,7 +772,7 @@ page(
     say([
         "Yahan har customer ka hisaab ek nazar me hai: kitna udhaar, kitni limit, kitna paisa jama.",
     ]),
-    header=step_header("STEP 9", "Check karein: customers", "Selling > Customer balances"),
+    header=step_header("STEP 9", "Check karein: customers", "Selling > Customer accounts > Customer balances"),
 )
 page(
     shot("profit", 300, "Profit and production (December 2026)."),
@@ -821,8 +819,8 @@ S.append(table(
         ["4", "Step 3: supplier ko paisa", "Chenab, 5,000, Paid from 1110 Bank.", "Money we owe 21,275 se 16,275."],
         ["5", "Step 4: bottle banana", "Plan 100 bottle. Phir Mark bottles made: Made 100, Good 98, Bad 2.",
             "Main godown me bottle 586 se 684."],
-        ["6", "Step 5: credit limit", "New sale: Khan Family - House 21, 5 bottle, Amount received now khali; "
-            "Save (rukegi). Phir Amount received now 900, Cash.", "Pehle message, phir sale. Bottle 684 se 679."],
+        ["6", "Step 5: credit limit", "New sale: Khan Family - House 21, 5 bottle, Payment On credit; "
+            "Save (rukegi). Phir Paid in full, Cash.", "Pehle message, phir sale. Bottle 684 se 679."],
         ["7", "Step 5: udhaar sale", "Rizwan Water Distribution, 20 bottle, kuch paisa nahi (20 x 130 = 2,600).",
             "Rizwan ka baqaya 5,500 se 8,100. Money to collect 7,520 se 10,120. Bottle 679 se 659."],
         ["8", "Step 6: paisa wasool", "Money received: Rizwan se 3,000 Cash; Put towards open bills me SI-000006 "
@@ -927,7 +925,7 @@ para(
 S.append(table(
     ["Menu", "Kya karta hai"],
     [
-        ["Selling > Customer orders", "Customer ka order pehle likhna, baad me sale banana."],
+        ["Selling > Bills and orders > Customer orders", "Customer ka order pehle likhna, baad me sale banana."],
         ["Delivery > Salesman loads, Deliveries, Salesman shortages", "Salesman ko gaari me bottle dena, route par "
             "deliveries, shaam ko hisaab aur kami (shortage)."],
         ["Making > Quality checks", "Pani ki jaanch ki hadein, jo Mark bottles made me bhari jati hain."],

@@ -34,7 +34,7 @@ ORANGE = colors.HexColor("#E4572E")
 SAND = colors.HexColor("#FFF6E0")
 SAND_LINE = colors.HexColor("#E0A526")
 
-CELL = ParagraphStyle("cell", parent=BODY, fontSize=7.9, leading=9.8, spaceAfter=0)
+CELL = ParagraphStyle("cell", parent=BODY, fontSize=7.8, leading=9.4, spaceAfter=0)
 PATH = ParagraphStyle("path", parent=CELL, fontName="Arial-Bold", textColor=NAVY)
 NUMBER = ParagraphStyle("number", parent=CELL, fontName="Arial-Bold", textColor=colors.white, alignment=1)
 GROUP = ParagraphStyle("group", parent=CELL, fontName="Arial-Bold", fontSize=8.8, textColor=colors.white)
@@ -72,13 +72,13 @@ GROUPS = [
          "[[Mark bottles made]], Bottles made, Good, Bad bottles likhein (poore number), neeche [[Mark bottles made]]. Material stock se nikalta hai, good bottle stock me aati hai."),
     ]),
     ("BECHNA AUR PAISA LENA", [
-        ("Bottle bechna (sale)", "Selling > Sales",
+        ("Bottle bechna (sale)", "Selling > Bills and orders > Sales",
          "[[New sale]], customer, item, quantity, [[Save]]."),
-        ("Customer se paisa lena", "Selling > Money received",
+        ("Customer se paisa lena", "Selling > Customer accounts > Money received",
          "[[New money received]], customer chunein, [[Continue]], amount likhein, Put towards open bills me bill ke saamne rakam likhein, [[Save money received]]."),
-        ("Customer ne bottle wapis ki", "Selling > Sales > (sale kholein)",
-         "[[Return goods]], bottle likhein, [[Save return]]."),
-        ("Customer ka order pehle likhna", "Selling > Customer orders",
+        ("Khali bottle wapis aayi", "Empty bottles > Pending bottles", "[[Receive]], kitni aayi, [[Save]]."),
+        ("Bhari bottle wapis aayi", "Sales > (sale kholein)", "[[Return goods]], [[Save return]]."),
+        ("Customer ka order pehle likhna", "Selling > Bills and orders > Customer orders",
          "[[New customer order]]."),
     ]),
     ("KHARCHA", [
@@ -87,7 +87,7 @@ GROUPS = [
     ]),
     ("DEKHNA (kuch likhna nahi)", [
         ("Stock kitna hai", "Stock > Stock in godown", "Har godown aur item ka stock."),
-        ("Kis customer ka kitna baqaya", "Selling > Customer balances", "Customer par kitna baqaya hai."),
+        ("Kis customer ka kitna baqaya", "Selling > Customer accounts > Customer balances", "Customer par kitna baqaya hai."),
         ("Supplier ko kitna dena hai", "Reports > Money we owe", "Supplier ka baqaya."),
         ("Profit kitna hua", "Profit and production", "Profit aur bottle ka hisaab."),
         ("Hisaab theek hai ya nahi", "For accountant > Ledger check", "\"All accounts reconcile\" likha ho to theek."),
@@ -106,7 +106,8 @@ MENU = [
     ("Buying", "Orders to suppliers, Stock received, Payments to suppliers"),
     ("Making", "Bottles made, Recipes, Quality checks"),
     ("Stock", "Stock in godown, Stock in and out"),
-    ("Selling", "Start selling, Customer orders, Sales, Returns, Money received, Customer balances, Bottles with customers"),
+    ("Selling", "Sell, Bills and orders, Customer accounts"),
+    ("Empty bottles", "Pending, With customers, In and out"),
     ("Delivery", "Salesman loads, Deliveries, Salesman shortages"),
     ("Expenses and salary", "Expenses, Salaries, Salary setup, Advances, Commission"),
     ("Setup", "Products, Prices, Raw materials, Customers, Suppliers, Employees, Vehicles, Godowns"),

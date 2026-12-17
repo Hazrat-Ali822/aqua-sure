@@ -55,8 +55,8 @@ d.table(
         ["Set up", "Setup, Making > Recipes", "Godown, units, products, prices, materials, people, recipe."],
         ["Buy", "Buying > Orders to suppliers", "Order material, approve it, receive the stock."],
         ["Make", "Making > Bottles made", "Plan bottles, then mark how many were really made."],
-        ["Sell", "Selling > Sales", "Sell bottles; take part of the money now."],
-        ["Collect", "Selling > Money received", "Take the rest of the money later."],
+        ["Sell", "Selling > Bills and orders > Sales", "Sell bottles; take part of the money now."],
+        ["Collect", "Selling > Customer accounts > Money received", "Take the rest of the money later."],
         ["Spend", "Expenses and salary > Expenses", "Record a bill, approve it."],
         ["Route", "Delivery > Salesman loads", "Load a vehicle, deliver, check in, settle cash."],
         ["Pay", "Buying > Payments to suppliers", "Pay the supplier."],
@@ -268,11 +268,12 @@ d.table(CHECK, [
 
 # ---------------------------------------------------------------- Sell
 d.h1("6. Part D: Sell and collect money")
-d.h2("D1. Sale: Selling > Sales > New sale")
+d.h2("D1. Sale: Selling > Bills and orders > Sales > New sale")
 d.table(FIELD, [
     ["Customer", "Madina General Store (MADINA)"],
-    ["Sell from godown / Sale date", "Already filled"],
-    ["Amount received now (PKR)", "10000"],
+    ["Sell from godown / Sale date (under More)", "Already filled"],
+    ["Payment", "Paid a part"],
+    ["Amount received (PKR)", "10000"],
     ["Paid by", "Cash"],
     ["Product row 1", "AQUA SURE Water 19 L (AS-19L); Quantity 100"],
 ], W2)
@@ -283,7 +284,7 @@ d.table(CHECK, [
     ["Cost of these bottles", "PKR 10,318.49 (100 bottles at the average cost)"],
 ], W2)
 
-d.h2("D2. Money received later: Selling > Money received > New money received")
+d.h2("D2. Money received later: Selling > Customer accounts > Money received > New money received")
 d.p("The screen is headed Money received. Choose the customer Madina General Store and press Continue. Then fill:")
 d.table(FIELD, [
     ["Amount (PKR)", "5000"],
@@ -292,7 +293,7 @@ d.table(FIELD, [
 ], W2)
 d.table(CHECK, [
     ["Message", "Money received and saved (RCT-000002)."],
-    ["Selling > Customer balances", "Madina General Store balance PKR 3,000.00"],
+    ["Selling > Customer accounts > Customer balances", "Madina General Store balance PKR 3,000.00"],
 ], W2)
 
 # ---------------------------------------------------------------- Expense
