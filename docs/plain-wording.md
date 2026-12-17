@@ -233,3 +233,7 @@ Accountant screens under "For accountant" keep their accounting words.
 ## Empty bottles and the sale screen
 
 Section "Empty bottles": "Pending bottles", "Bottles with customers", "Bottles in and out". Buttons "Receive" and "Receive empties"; columns "Given", "Came back", "Still out". Selling tabs: "Sell", "Bills and orders", "Customer accounts". The sale asks "Payment": "Paid in full", "On credit (udhaar)", "Paid a part"; the rest is under "More".
+
+## Choosing dates
+
+Every report and dated list has the same buttons: **All dates** (lists only), **1 day** (today), **7 days**, **30 days** (both count today), **This month**, **Last month** and **Custom** (the **From** and **To** boxes). "Custom", not "Date range". The Staff cost report goes by salary month, so it offers only This month, Last month and Custom. Trial balance, Balance sheet and the "who owes" reports are as of one day, so they have no range.
