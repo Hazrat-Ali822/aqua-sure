@@ -58,18 +58,18 @@ def P(text, style=CELL):
 # Each group: (heading, [(job, menu path, what to press)]).
 GROUPS = [
     ("MAAL KHARIDNA", [
-        ("Supplier ko order dena", "Buying > Orders to suppliers",
+        ("Supplier ko order dena", "Buying > Order material",
          "[[New order to supplier]], bharein, [[Save]]. Phir order kholein: [[Approve]], supplier ke liye [[Print order]]."),
-        ("Maal aa gaya: stock me lena", "Buying > Orders to suppliers > (order kholein)",
+        ("Maal aa gaya: stock me lena", "Buying > Order material > (order kholein)",
          "[[Receive stock]], Good quantity likhein, [[Save stock received]]."),
-        ("Supplier ko paisa dena", "Buying > Payments to suppliers",
+        ("Supplier ko paisa dena", "Buying > Pay supplier",
          "[[New payment to supplier]], [[Save payment]]."),
     ]),
     ("BOTTLE BANANA", [
-        ("Bottle banane ka plan", "Making > Bottles made",
+        ("Bottle banane ka plan", "Making > Make bottles",
          "[[Plan bottles to make]]: upar [[What you can make now]] dekhein, phir Bottles to make likhein, [[Save]]."),
-        ("Bottle ban gayi: likhna", "Making > Bottles made > (batch kholein)",
-         "[[Mark bottles made]], Bottles made, Good, Bad bottles likhein (poore number), neeche [[Mark bottles made]]. Material stock se nikalta hai, good bottle stock me aati hai."),
+        ("Bottle ban gayi: likhna", "Making > Make bottles > (batch kholein)",
+         "[[Mark bottles made]], Bottles made, Good, Bad bottles likhein (poore number), neeche [[Mark bottles made]]. Material in godown se nikalta hai, good bottle stock me aati hai."),
     ]),
     ("BECHNA AUR PAISA LENA", [
         ("Bottle bechna (sale)", "Selling > Bills and orders > Sales",
@@ -97,15 +97,15 @@ GROUPS = [
          "[[New customer]] ya [[New supplier]], [[Save]]."),
         ("Nayi bottle size (jaise 1 L)", "Setup > Products > (product) > Edit",
          "[[Sizes and packaging]] me nayi row, [[Save]]. Phir Setup > Prices > [[New product price]] (Retail, Wholesale, Distributor)."),
-        ("Nayi size ka material aur recipe", "Setup > Raw materials  |  Making > Recipes",
+        ("Nayi size ka material aur recipe", "Setup > Raw materials  |  Making > What goes in a bottle",
          "[[New raw material]] (bottle, cap, label); maal order karke stock me lein. Phir [[New recipe]] (100 bottle ka material), [[Save]], [[Approve]]. Approved recipe ke bina plan nahi banta."),
     ]),
 ]
 
 MENU = [
-    ("Buying", "Orders to suppliers, Stock received, Payments to suppliers"),
-    ("Making", "Bottles made, Recipes, Quality checks"),
-    ("Stock", "Stock in godown, Stock in and out"),
+    ("Buying", "Order material, Material that arrived, Pay supplier"),
+    ("Making", "Make bottles, What goes in a bottle, Water tests"),
+    ("Stock", "Stock in godown, Stock history"),
     ("Selling", "Sell, Bills and orders, Customer accounts"),
     ("Empty bottles", "Pending, With customers, In and out"),
     ("Delivery", "Salesman loads, Deliveries, Salesman shortages"),

@@ -195,10 +195,10 @@ class Flow(Flowable):
     """The business in eight boxes: what happens, in the order it happens."""
 
     BOXES = [
-        ("Maal kharidna", "Buying > Orders to suppliers"),
-        ("Maal aaya", "Buying > Stock received"),
-        ("Supplier ko paisa", "Buying > Payments to suppliers"),
-        ("Bottle banana", "Making > Bottles made"),
+        ("Maal kharidna", "Buying > Order material"),
+        ("Maal aaya", "Buying > Material that arrived"),
+        ("Supplier ko paisa", "Buying > Pay supplier"),
+        ("Bottle banana", "Making > Make bottles"),
         ("Bottle bechna", "Selling > Bills and orders > Sales"),
         ("Paisa lena", "Selling > Customer accounts > Money received"),
         ("Kharcha likhna", "Expenses and salary > Expenses"),
@@ -380,7 +380,7 @@ S.append(table(
         ["Suppliers", "Setup > Suppliers", "SUP-001 Chenab Packaging Works (15 din ka udhaar), SUP-002 Al-Noor "
             "Minerals and Chemicals (30 din)."],
         ["Godowns", "Setup > Godowns", "Main Godown - Plant (MAIN) aur Damaged and Rejected Stock."],
-        ["Recipe", "Making > Recipes", "AQ19-STD v2: 100 bottle banane ke liye kitna maal lagta hai (approved)."],
+        ["Recipe", "Making > What goes in a bottle", "AQ19-STD v2: 100 bottle banane ke liye kitna maal lagta hai (approved)."],
         ["Customers", "Setup > Customers", "5 customers, neeche screen me."],
     ],
     [0.17, 0.25, 0.58],
@@ -411,7 +411,7 @@ page(
         "[[Discount]] aur [[Tax]] me 0 rehne dein. Doosra maal (seal, label) Item 2 aur Item 3 me isi tarah bharein; "
         "zyada ho to [[Add another item]] dabayein. Phir [[Save]] dabayein."
     ),
-    header=step_header("STEP 1", "Supplier ko order dena", "Buying > Orders to suppliers > New order to supplier"),
+    header=step_header("STEP 1", "Supplier ko order dena", "Buying > Order material > New order to supplier"),
 )
 page(
     shot("po_detail", 322, "Order ka page: Save ke baad yeh khulta hai."),
@@ -431,7 +431,7 @@ page(
     say([
         "Pehle hum supplier ko order dete hain. Abhi na maal aaya, na paisa gaya; sirf order likha gaya hai.",
     ]),
-    header=step_header("STEP 1", "Order Approve karna", "Buying > Orders to suppliers > (order kholein) > Approve"),
+    header=step_header("STEP 1", "Order Approve karna", "Buying > Order material > (order kholein) > Approve"),
 )
 
 # ---------------------------------------------------------------------------------- Step 2
@@ -454,10 +454,10 @@ page(
         "Supplier ko 3,000 caps bhejne the. 2,950 theek nikle, 50 kharab wapis. Sirf 2,950 stock me gaye aur "
         "supplier ko bhi sirf 2,950 ke paise dene hain.",
     ]),
-    header=step_header("STEP 2", "Maal receive karna", "Buying > Orders to suppliers > (order kholein) > Receive stock"),
+    header=step_header("STEP 2", "Maal receive karna", "Buying > Order material > (order kholein) > Receive stock"),
 )
 page(
-    shot("grn_detail", 322, "Stock received (GRN) ka page: receive hone ke baad."),
+    shot("grn_detail", 322, "Material that arrived (GRN) ka page: receive hone ke baad."),
     numbered([
         (1, "Order to supplier", "Yeh maal kis order ka hai (link par click karke order dekh sakte hain)."),
         (2, "Received on", "Kis tareekh ko aaya."),
@@ -470,8 +470,8 @@ page(
     example([
         "GRN-000003 (13 Dec): Chenab ki delivery note DN-7743, 100 labels baqi maal aaya x PKR 3.00 = PKR 300.",
     ]),
-    P("[[Kahan dekhein:]] Buying > Stock received (list), Stock > Stock in godown, Reports > Money we owe."),
-    header=step_header("STEP 2", "Maal aa gaya: natija", "Buying > Stock received > (GRN kholein)"),
+    P("[[Kahan dekhein:]] Buying > Material that arrived (list), Stock > Stock in godown, Reports > Money we owe."),
+    header=step_header("STEP 2", "Maal aa gaya: natija", "Buying > Material that arrived > (GRN kholein)"),
 )
 
 # ---------------------------------------------------------------------------------- Step 3
@@ -493,13 +493,13 @@ page(
         "Maal ka paisa hum baad me bhi de sakte hain. Jab dete hain to yahan likhte hain aur supplier ka udhaar "
         "kam ho jata hai. Zyada de dein to supplier ke paas hamara advance ban jata hai.",
     ]),
-    P("[[Kahan dekhein:]] Buying > Payments to suppliers (list), Reports > Money we owe."),
-    header=step_header("STEP 3", "Supplier ko paisa dena", "Buying > Payments to suppliers > New payment to supplier"),
+    P("[[Kahan dekhein:]] Buying > Pay supplier (list), Reports > Money we owe."),
+    header=step_header("STEP 3", "Supplier ko paisa dena", "Buying > Pay supplier > New payment to supplier"),
 )
 
 # ---------------------------------------------------------------------------------- Step 4
 page(
-    shot("recipes", 300, "Making > Recipes."),
+    shot("recipes", 300, "Making > What goes in a bottle."),
     numbered([
         (1, "New recipe", "Naya recipe banane ke liye (roz ke kaam me zaroorat nahi)."),
         (2, "Status", "Approved recipe badla nahi jata; badlav ke liye naya version (v1, v2) banate hain."),
@@ -509,7 +509,7 @@ page(
         "Recipe ek nuskha hai: 100 bottle banane ke liye kitne caps, seals, labels aur mineral lagte hain. "
         "Bottle ka plan banate waqt system isi nuskhe se maal hisaab karta hai.",
     ]),
-    header=step_header("STEP 4", "Recipe (nuskha): pehle se bana hua", "Making > Recipes"),
+    header=step_header("STEP 4", "Recipe (nuskha): pehle se bana hua", "Making > What goes in a bottle"),
 )
 page(
     shot("batch_new", 282, "Plan bottles to make."),
@@ -531,7 +531,7 @@ page(
     say([
         "Plan likhne se stock me koi farq nahi parta. Maal tab nikalta hai jab hum bottle bani hui likhte hain.",
     ]),
-    header=step_header("STEP 4", "Bottle banane ka plan", "Making > Bottles made > Plan bottles to make"),
+    header=step_header("STEP 4", "Bottle banane ka plan", "Making > Make bottles > Plan bottles to make"),
 )
 page(
     P("Bottle ban jane ke baad batch kholein aur [[Mark bottles made]] dabayein. Is form me yeh naam hote hain:"),
@@ -550,7 +550,7 @@ page(
     say([
         "Bottle banate hi caps, seals aur labels stock se kam ho jate hain aur sirf achhi bottle stock me aati hain.",
     ]),
-    header=step_header("STEP 4", "Bottle bani likhna: Mark bottles made", "Making > Bottles made > (batch kholein) > Mark bottles made"),
+    header=step_header("STEP 4", "Bottle bani likhna: Mark bottles made", "Making > Make bottles > (batch kholein) > Mark bottles made"),
 )
 page(
     shot("batch_detail", 300, "PB-000003 jab Mark bottles made ho chuka."),
@@ -566,7 +566,7 @@ page(
              "5,533.20."]),
     say(["Bottle banate hi caps, seals aur labels stock se kam ho gaye aur taiyar bottle stock me aa gayi. Kharab "
          "bottle stock me nahi gayi."]),
-    header=step_header("STEP 4", "Bottle ban gayi: natija", "Making > Bottles made > (batch kholein)"),
+    header=step_header("STEP 4", "Bottle ban gayi: natija", "Making > Make bottles > (batch kholein)"),
 )
 
 # ---------------------------------------------------------------------------------- Step 5
@@ -794,7 +794,7 @@ page(
         (1, "Result", "All accounts reconcile = sab hisaab aapas me mil rahe hain. Koi farq aaye to accountant ko batayein."),
     ]),
     P("[[Reports]] me yeh hain: Sales and profit, Money to collect, Money we owe, Salesman cash check, Stock in "
-      "vehicles, Bottles made, Stock in and out, Expenses by type, Staff cost. Har report CSV file ki tarah "
+      "vehicles, Bottles made, Stock history, Expenses by type, Staff cost. Har report CSV file ki tarah "
       "spreadsheet me download ho sakti hai."),
     shot("reports", 250, "Reports."),
     header=step_header("STEP 9", "Ledger check aur Reports", "For accountant > Ledger check  |  Reports"),
@@ -889,9 +889,9 @@ S.append(table(
     ["Likha hota hai", "Matlab", "Example"],
     [
         ["PO", "Order to supplier", "PO-000001"],
-        ["GRN", "Stock received (maal aane ki entry)", "GRN-000001"],
+        ["GRN", "Material that arrived (maal aane ki entry)", "GRN-000001"],
         ["SP", "Payment to supplier", "SP-000001"],
-        ["PB", "Bottles made (bottle banane ka batch)", "PB-000001"],
+        ["PB", "Make bottles (bottle banane ka batch)", "PB-000001"],
         ["SI", "Sale (bill)", "SI-000001"],
         ["RCT", "Money received", "RCT-000001"],
         ["SR", "Return (bottle wapis)", "SR-000001"],
@@ -928,7 +928,7 @@ S.append(table(
         ["Selling > Bills and orders > Customer orders", "Customer ka order pehle likhna, baad me sale banana."],
         ["Delivery > Salesman loads, Deliveries, Salesman shortages", "Salesman ko gaari me bottle dena, route par "
             "deliveries, shaam ko hisaab aur kami (shortage)."],
-        ["Making > Quality checks", "Pani ki jaanch ki hadein, jo Mark bottles made me bhari jati hain."],
+        ["Making > Water tests", "Pani ki jaanch ki hadein, jo Mark bottles made me bhari jati hain."],
         ["Stock > Adjust stock", "Maal ki ginti me farq theek karna. Bottle yahan se add nahi hoti; Inventory me sirf toot-phoot ya gum bottle kam (Remove bottles) ho sakti hai."],
         ["Expenses and salary > Salaries, Salary setup, Advances, Commission", "Tankhwah, advance aur commission."],
         ["For accountant", "Journal entries, Chart of accounts, Month closing, Trial balance, Profit and loss, "

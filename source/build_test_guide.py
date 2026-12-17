@@ -52,14 +52,14 @@ d.h2("The business chain")
 d.table(
     ["Step", "Where in the menu", "What happens"],
     [
-        ["Set up", "Setup, Making > Recipes", "Godown, units, products, prices, materials, people, recipe."],
-        ["Buy", "Buying > Orders to suppliers", "Order material, approve it, receive the stock."],
-        ["Make", "Making > Bottles made", "Plan bottles, then mark how many were really made."],
+        ["Set up", "Setup, Making > What goes in a bottle", "Godown, units, products, prices, materials, people, recipe."],
+        ["Buy", "Buying > Order material", "Order material, approve it, receive the stock."],
+        ["Make", "Making > Make bottles", "Plan bottles, then mark how many were really made."],
         ["Sell", "Selling > Bills and orders > Sales", "Sell bottles; take part of the money now."],
         ["Collect", "Selling > Customer accounts > Money received", "Take the rest of the money later."],
         ["Spend", "Expenses and salary > Expenses", "Record a bill, approve it."],
         ["Route", "Delivery > Salesman loads", "Load a vehicle, deliver, check in, settle cash."],
-        ["Pay", "Buying > Payments to suppliers", "Pay the supplier."],
+        ["Pay", "Buying > Pay supplier", "Pay the supplier."],
         ["Check", "Home, Profit and production, Reports", "See stock, money, profit."],
     ],
     [0.12, 0.34, 0.54],
@@ -170,7 +170,7 @@ d.table(["Screen", "Fields"], [
      "Address Main Bazaar, Shop 12, City Lahore"],
 ], [0.3, 0.7])
 
-d.h2("A8. Recipe: Making > Recipes > New recipe, then Approve")
+d.h2("A8. Recipe: Making > What goes in a bottle > New recipe, then Approve")
 d.p("The recipe says how much material 100 bottles need. Wastage is the extra allowed for breakage.")
 d.table(FIELD, [
     ["Product variant", "AQUA SURE Water 19 L (AS-19L)"],
@@ -190,7 +190,7 @@ d.table(CHECK, [
 
 # ---------------------------------------------------------------- Buy
 d.h1("4. Part B: Buy raw material")
-d.h2("B1. Order: Buying > Orders to suppliers > New order to supplier")
+d.h2("B1. Order: Buying > Order material > New order to supplier")
 d.table(FIELD, [
     ["Supplier", "Al-Noor Packaging (NOOR)"],
     ["Deliver to godown", "Main godown (already chosen)"],
@@ -212,14 +212,14 @@ d.table(["Material", "Good quantity", "Rejected quantity"], [
 d.p("Press Save stock received.")
 d.table(CHECK, [
     ["Message", "Stock received and added to the godown (GRN-000001)."],
-    ["Stock received page", "Status Received; Good 490 and 500; Rejected 10; Cost each PKR 95.00 and PKR 6.00"],
+    ["Material that arrived page", "Status Received; Good 490 and 500; Rejected 10; Cost each PKR 95.00 and PKR 6.00"],
     ["Stock > Stock in godown", "Preform 19 L 490, Cap 55 mm 500"],
-    ["Home > Today > Stock received", "1 delivery: Cap 55 mm 500 pc, Preform 19 L 490 pc"],
+    ["Home > Today > Material that arrived", "1 delivery: Cap 55 mm 500 pc, Preform 19 L 490 pc"],
 ], W2)
 
 # ---------------------------------------------------------------- Make
 d.h1("5. Part C: Make bottles")
-d.h2("C1. See what can be made: Making > Bottles made > Plan bottles to make")
+d.h2("C1. See what can be made: Making > Make bottles > Plan bottles to make")
 d.table(CHECK, [
     ["What you can make now", "AQUA SURE Water 19 L: 485 bottles, runs out first: Preform 19 L. "
      "AQUA SURE Water 1.5 L: No recipe yet."],
@@ -421,7 +421,7 @@ d.table(CHECK, [
 
 # ---------------------------------------------------------------- Pay supplier
 d.h1("10. Part H: Pay the supplier")
-d.p("Buying > Payments to suppliers > New payment to supplier. Fill the form and press Save payment.")
+d.p("Buying > Pay supplier > New payment to supplier. Fill the form and press Save payment.")
 d.table(FIELD, [
     ["Supplier", "Al-Noor Packaging (NOOR)"],
     ["Amount (PKR)", "30000"],
