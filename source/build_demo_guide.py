@@ -685,8 +685,8 @@ page(
     shot("returns_list", 330, "Selling > Returns: SR-000001."),
     P(
         "Wapis aayi bottles ki qeemat customer ke account me [[credit]] ban jati hai. Page par likha hai: "
-        "\"Returned goods come back at the cost they left at. The credit is applied to this invoice first; the "
-        "rest stays as customer credit.\""
+        "\"Returned goods come back at the cost they left at. The credit is applied to this invoice first, "
+        "then to the customer's oldest unpaid bills; the rest stays as customer credit.\""
     ),
     example([
         "SR-000001 (9 Dec): Bismillah General Store, sale SI-000001. 1 theek aur 1 kharab bottle wapis, credit "

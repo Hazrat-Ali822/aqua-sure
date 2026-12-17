@@ -329,7 +329,8 @@ class ReturnForm(AccessibleErrorsMixin, forms.Form):
                 rows,
                 empty="Everything on this invoice has already been returned.",
                 hint="Returned goods come back at the cost they left at. The credit is applied to this "
-                "invoice first; the rest stays as customer credit.",
+                "invoice first, "
+                "then to the customer's oldest unpaid bills; the rest stays as customer credit.",
             )
         ]
 

@@ -252,6 +252,14 @@ class SalesReturnTests(SalesTestBase):
         self.assertEqual(sales_return.unapplied_amount, D("100.00"))
         self.assertEqual(customer_balance(self.walk_in), D("-100.00"))
 
+    def test_left_over_credit_pays_the_oldest_unpaid_bill(self):
+        paid = self.sell(self.shop, [(self.bottle, "10")], payment=cash("1000"))
+        owing = self.sell(self.shop, [(self.bottle, "3")])
+        sales_return = self.ret(paid, "1", item=paid.items.get())
+        owing.refresh_from_db()
+        self.assertEqual(owing.balance_due, D("200.00"))
+        self.assertEqual(sales_return.unapplied_amount, D("0"))
+
     def test_damaged_returns_go_to_the_damaged_location(self):
         invoice = self.sell(self.shop, [(self.bottle, "2")])
         with self.assertRaisesMessage(SalesError, "damaged-stock location"):

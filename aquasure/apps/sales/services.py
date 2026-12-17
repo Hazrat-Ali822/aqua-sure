@@ -30,6 +30,7 @@ from apps.payments.services import (
     allocate,
     check_credit,
     lock_customer,
+    oldest_first_plan,
     record_payment,
 )
 
@@ -421,8 +422,9 @@ def post_return(
     """Take goods back against an invoice (FR-036).
 
     Good goods return to a main warehouse and damaged goods to a damaged-stock location, both at
-    the cost they left at. The credit is applied to the invoice's balance first; the rest stays
-    as customer credit. A returned full container also comes back from the customer.
+    the cost they left at. The credit is applied to the invoice's balance first, then to the
+    customer's oldest open invoices; the rest stays as customer credit. A returned full container
+    also comes back from the customer.
     """
     existing = SalesReturn.objects.filter(submission_key=submission_key).first()
     if existing is not None:
@@ -541,9 +543,10 @@ def post_return(
         except ContainerError as exc:
             raise SalesError(str(exc)) from exc
 
-    applied = min(sales_return.credit_amount, invoice.balance_due)
-    if applied > 0:
-        allocate(sales_return, [(invoice, applied)], user=user, record=False)
+    # The credit pays this invoice first, then the customer's oldest open ones; the rest is kept.
+    plan = oldest_first_plan(customer, sales_return.credit_amount, invoice)
+    if plan:
+        allocate(sales_return, plan, user=user, record=False)
         sales_return.refresh_from_db()
     record_event(
         AuditEvent.Action.RECORD_POSTED,
