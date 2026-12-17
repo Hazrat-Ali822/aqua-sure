@@ -119,7 +119,7 @@ class SidebarSectionTests(TestCase):
     def test_the_open_section_shows_its_pages_as_tabs(self):
         sidebar, top_bar = self.parts(render_shell(self.owner, {"nav_key": "invoices"}))
         # The section's link opens its first page; the mark says which section the page is in.
-        self.assertIn(f'<a href="{reverse("sales:order_list")}" aria-current="true">', sidebar)
+        self.assertIn(f'<a href="{reverse("sales:home")}" aria-current="true">', sidebar)
         self.assertIn('<nav class="topbar-tabs" aria-label="Selling pages">', top_bar)
         self.assertEqual(top_bar.count('aria-current="page"'), 1)
         self.assertIn(f'<a href="{reverse("sales:invoice_list")}" aria-current="page">Sales</a>', top_bar)

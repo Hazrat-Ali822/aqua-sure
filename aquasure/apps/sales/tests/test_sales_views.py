@@ -230,6 +230,15 @@ class SalesViewTests(TestCase):
         self.client.post(reverse("sales:order_create"), self.order_data())
         self.assertEqual(SalesOrder.objects.get().status, OrderStatus.DRAFT)
 
+    def test_start_selling_offers_only_what_the_person_may_do(self):
+        url = reverse("sales:home")
+        self.login(self.officer)
+        page = self.client.get(url)
+        self.assertContains(page, "Sell now")
+        self.assertContains(page, "Book an order")
+        self.login(self.accountant)
+        self.assertEqual(self.client.get(url).status_code, 403)
+
     def test_order_without_a_price_is_refused(self):
         self.login(self.officer)
         unpriced = factories.variant("AS-6L", D("6"))

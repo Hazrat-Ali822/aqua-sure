@@ -1,0 +1,18 @@
+{% extends "app/shell.html" %}
+
+{% block title %}Start selling{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Start selling</h1>
+    <p>Choose what you want to do.</p>
+  </div>
+</div>
+
+<ul class="quick-actions">
+  {% for label, url_name, icon, hint in choices %}
+  <li><a class="quick-action" href="{% url url_name %}"><span class="quick-icon">{% include "website/_icon.html" with name=icon %}</span><span>{{ label }}<br><small>{{ hint }}</small></span></a></li>
+  {% endfor %}
+</ul>
+{% endblock %}

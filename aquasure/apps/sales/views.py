@@ -57,6 +57,39 @@ def when(value) -> str:
     return show_datetime(value) if value else ""
 
 
+# ---- Start selling --------------------------------------------------------------------------------
+
+# (label, url name, permission, icon, hint)
+SELL_CHOICES = (
+    ("Sell now", "sales:invoice_create", "sales.add_salesinvoice", "tag", "A customer is buying here."),
+    ("Book an order", "sales:order_create", "sales.add_salesorder", "clipboard", "Deliver it later."),
+    (
+        "Today's route",
+        "route_sales:load_list",
+        "route_sales.view_salesmanload",
+        "truck",
+        "Salesman loads and deliveries.",
+    ),
+)
+
+
+class SalesHomeView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
+    """Three big buttons for the three ways of selling."""
+
+    permission_required = "sales.add_salesinvoice"
+    template_name = "sales/home.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["nav_key"] = "sales_home"
+        context["choices"] = [
+            (label, url_name, icon, hint)
+            for label, url_name, permission, icon, hint in SELL_CHOICES
+            if self.request.user.has_perm(permission)
+        ]
+        return context
+
+
 # ---- Orders ---------------------------------------------------------------------------------------
 
 

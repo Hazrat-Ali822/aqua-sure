@@ -96,6 +96,7 @@ SECTIONS = (
         "Selling",
         "tag",
         (
+            Page("Start selling", "sales:home", "sales.add_salesinvoice", "sales_home"),
             Page("Customer orders", "sales:order_list", "sales.view_salesorder", "sales_orders"),
             Page("Sales", "sales:invoice_list", "sales.view_salesinvoice", "invoices"),
             Page("Returns", "sales:return_list", "sales.view_salesreturn", "returns"),

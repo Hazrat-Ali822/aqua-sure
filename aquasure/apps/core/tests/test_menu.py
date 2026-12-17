@@ -57,6 +57,7 @@ class MenuTests(TestCase):
         self.assertEqual(
             [tab["label"] for tab in menu["tabs"]],
             [
+                "Start selling",
                 "Customer orders",
                 "Sales",
                 "Returns",
