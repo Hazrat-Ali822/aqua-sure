@@ -399,3 +399,12 @@ Until now what a person may do came from their roles alone (`roles.py`, applied 
 - **Only the permissions named in the areas are touched** when the owner saves; any other permission a person holds (for example given on the administration site) is kept. Nobody can change their own access (as with their own roles).
 - The Users list has a column "Extra access"; the activity log keeps "extra access" before and after.
 - Open: the owner may later want named sets of access ("Shop viewer") to reuse for several people; that would be new roles made on a screen. Not built.
+
+## 2026-12-17 — Shorter sales path: choices that change a business rule
+
+The owner asked to shorten the sales path. These choices were made while doing it; the owner can reverse any of them.
+
+- **The salesman's first delivery accepts the load.** Reason: it removes a button. Cost: the salesman no longer confirms the stock received before leaving, and a stock shortage is charged to them. FR-066 still says the salesman confirms the stock; their own delivery is now that confirmation. Not changed in the SRS.
+- **Left-over return credit pays the customer's oldest unpaid sales.** Before, it paid only the returned sale and the rest waited as credit until somebody applied it.
+- **The channel of an order is not asked.** An order with a salesman is a salesman order. Editing an old order recalculates it the same way.
+- **End of day needs both permissions** (check in and settle), so the storekeeper and the accountant keep two separate people and screens. Anything that stops the cash part, such as a draft route expense, stops the whole screen.
