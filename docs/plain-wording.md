@@ -217,5 +217,7 @@ Rules for every screen:
 
 | A customer order | Draft, then Confirm order | A new order is saved as Confirmed. It can still be edited until it is on a load. (A person who may add orders but not change them leaves it as Draft, with Confirm order for someone who may.) |
 | A customer order | (Add pre-booked order, found on the load) | Put on a load: a button on the order that asks "Salesman load" (Choose a load) |
+| Delivery, return and check-in buttons | Post delivery / Post return / Post check-in / Post | Save delivery / Save return / Save count / Save |
+| Messages about a planned delivery | drop, planned drop, posted | delivery, planned delivery, saved |
 
 Accountant screens under "For accountant" keep their accounting words.

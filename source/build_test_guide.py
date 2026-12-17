@@ -381,7 +381,7 @@ d.bullets([
     "Sign out. Sign in as bilal. Home shows a Salesman loads button, and the menu shows Sales, Money received, "
     "Customer balances, Salesman loads, Deliveries, Commission, Products, Prices and Customers.",
     "Open Delivery > Salesman loads > LD-000001 and press Accept load and start route.",
-    "Press Record delivery and fill the form below, then press Post delivery.",
+    "Press Record delivery and fill the form below, then press Save delivery.",
 ])
 d.table(FIELD, [
     ["Customer", "Madina General Store (MADINA)"],
@@ -407,7 +407,7 @@ d.table(FIELD, [
     ["Damaged empties / Short empties", "0 / 0"],
 ], W2)
 d.p("The rule: returned good + damaged + short must equal what is left on the vehicle (50 - 30 = 20). "
-    "Press Post check-in.")
+    "Press Save count.")
 
 d.h2("G6. Settle the cash: press Settle cash")
 d.table(CHECK, [["Collected on this load", "Cash collected PKR 5,400.00; Cash expected in hand PKR 5,400.00"]],

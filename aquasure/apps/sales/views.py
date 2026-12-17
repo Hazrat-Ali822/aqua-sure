@@ -584,7 +584,7 @@ class ReturnCreateView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView
                 "intro": str(self.invoice.customer),
                 "back_url": detail_url,
                 "back_label": self.invoice.invoice_number,
-                "submit_label": "Post return",
+                "submit_label": "Save return",
             },
             status=status,
         )
@@ -621,7 +621,7 @@ class ReturnCreateView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView
         except SalesError as exc:
             form.add_error(None, str(exc))
             return self.render_form(form, status=400)
-        messages.success(request, f"Return {sales_return.return_number} posted.")
+        messages.success(request, f"Return {sales_return.return_number} saved.")
         return HttpResponseRedirect(reverse("sales:return_detail", args=[sales_return.pk]))
 
 

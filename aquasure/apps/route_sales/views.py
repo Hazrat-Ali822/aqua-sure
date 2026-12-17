@@ -401,7 +401,7 @@ class LoadFormView(VisibleLoadMixin, LoginRequiredMixin, PermissionRequiredMixin
     template_name = "documents/posting_form.html"
     allowed_statuses: tuple = ()
     heading = ""
-    submit_label = "Post"
+    submit_label = "Save"
     intro = ""
 
     def detail_redirect(self):
@@ -502,7 +502,7 @@ class PlanOrderView(LoadFormView):
                 "heading": f"Add pre-booked order to {self.load.load_number}",
                 "list_url": reverse("route_sales:load_detail", args=[self.load.pk]),
                 "verbose_name_plural": self.load.load_number,
-                "form_note": "The order becomes a planned drop. The salesman posts it at the customer.",
+                "form_note": "The order becomes a planned delivery. The salesman saves it at the customer.",
             },
             status=status,
         )
@@ -511,7 +511,7 @@ class PlanOrderView(LoadFormView):
         drop = plan_order_drop(
             self.load, form.cleaned_data["order"], user=self.request.user, request=self.request
         )
-        return f"Order {drop.order.order_number} planned as drop {drop.delivery_number}."
+        return f"Order {drop.order.order_number} planned as delivery {drop.delivery_number}."
 
 
 class PutOrderOnLoadView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
@@ -566,9 +566,9 @@ class CheckInView(LoadFormView):
     permission_required = "route_sales.check_in_salesmanload"
     allowed_statuses = (LoadStatus.ISSUED, LoadStatus.ON_ROUTE)
     heading = "Check in returned stock"
-    submit_label = "Post check-in"
+    submit_label = "Save count"
     form_note = (
-        "Count what came back. Sold quantities and empties collected come from the posted drops. "
+        "Count what came back. Sold quantities and empties collected come from the saved deliveries. "
         "If the salesman works on a phone without a connection, wait until their entries under "
         "\u201cWaiting to send\u201d have been sent: a delivery sent after the check-in is refused."
     )
@@ -624,7 +624,7 @@ class SettleCashView(LoadFormView):
 class DropFormView(LoadFormView):
     permission_required = "route_sales.add_delivery"
     allowed_statuses = (LoadStatus.ON_ROUTE,)
-    submit_label = "Post delivery"
+    submit_label = "Save delivery"
 
     def vehicle_stock(self):
         return {
@@ -693,7 +693,7 @@ class SpotDropView(DropFormView):
 
 
 class PlannedDropView(DropFormView):
-    heading = "Post planned delivery"
+    heading = "Planned delivery"
 
     def get(self, request, pk):
         self.setup_drop(pk)
@@ -868,7 +868,7 @@ class DropDetailView(VisibleLoadMixin, DocumentDetailView):
                 "Goods",
                 ["Product", "Taken to customer", "Delivered", "Refused at door", "Not delivered"],
                 items,
-                empty="No goods on this drop.",
+                empty="No goods on this delivery.",
                 numeric_from=1,
             ),
             Section(
@@ -885,7 +885,7 @@ class DropDetailView(VisibleLoadMixin, DocumentDetailView):
         if drop.status == DropStatus.PLANNED:
             if drop.load.status == LoadStatus.ON_ROUTE and user.has_perm("route_sales.add_delivery"):
                 actions.append(
-                    Action("Post delivery", reverse("route_sales:drop_post", args=[drop.pk]), method="get")
+                    Action("Save delivery", reverse("route_sales:drop_post", args=[drop.pk]), method="get")
                 )
             if user.has_perm("route_sales.change_salesmanload"):
                 actions.append(
@@ -904,7 +904,7 @@ class CancelDropView(VisibleLoadMixin, DocumentActionView):
     model = Delivery
     permission_required = "route_sales.change_salesmanload"
     errors = (RouteError,)
-    success_message = "Planned drop {document.delivery_number} cancelled."
+    success_message = "Planned delivery {document.delivery_number} cancelled."
     detail_url_name = "route_sales:drop_detail"
 
     def perform(self, document, reason):

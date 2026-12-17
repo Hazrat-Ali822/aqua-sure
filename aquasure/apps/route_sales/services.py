@@ -248,7 +248,7 @@ def plan_order_drop(load: SalesmanLoad, order: SalesOrder, *, user, request=None
 def cancel_planned_drop(drop: Delivery, *, user, reason: str, request=None) -> Delivery:
     drop = Delivery.objects.select_for_update().get(pk=drop.pk)
     if drop.status != DropStatus.PLANNED:
-        raise RouteError("Only a planned drop can be cancelled.")
+        raise RouteError("Only a planned delivery can be cancelled.")
     if not reason.strip():
         raise RouteError("Give a reason for cancelling.")
     drop.status = DropStatus.CANCELLED
@@ -302,16 +302,16 @@ def post_drop(
     load = _locked(load)
     if load.status != LoadStatus.ON_ROUTE:
         raise RouteError(
-            "Drops can be recorded only while the load is on route (after the salesman accepts it)."
+            "Deliveries can be saved only while the load is on route (after the salesman accepts it)."
         )
     if not load.visible_to(user):
-        raise RouteError("You can record drops only on your own loads.")
+        raise RouteError("You can record deliveries only on your own loads.")
 
     order = None
     if planned_drop is not None:
         drop = Delivery.objects.select_for_update().get(pk=planned_drop.pk)
         if drop.load_id != load.pk or drop.status != DropStatus.PLANNED:
-            raise RouteError("This drop is not planned on this load.")
+            raise RouteError("This delivery is not planned on this load.")
         customer, order = drop.customer, drop.order
     else:
         if customer is None:
@@ -350,7 +350,9 @@ def post_drop(
     collected = round_money(payment.amount) if payment is not None and payment.amount else ZERO
     delivered_total = sum((line.delivered for line in clean_lines), ZERO)
     if not clean_lines and not empties and collected == 0:
-        raise RouteError("Record something for this drop: goods taken to the customer, empties or a payment.")
+        raise RouteError(
+            "Record something for this delivery: goods taken to the customer, empties or a payment."
+        )
     if delivered_total > 0 and not receiver_name.strip():
         raise RouteError("Enter who received the goods (proof of delivery).")
 
@@ -515,7 +517,7 @@ def check_in_load(
     if load.status not in (LoadStatus.ISSUED, LoadStatus.ON_ROUTE):
         raise RouteError("Only an issued load that is not yet checked in can be checked in.")
     if load.drops.filter(status=DropStatus.PLANNED).exists():
-        raise RouteError("Post or cancel every planned drop before checking in the load.")
+        raise RouteError("Save or cancel every planned delivery before checking in the load.")
 
     items = list(load.items.select_for_update().select_related("product_variant"))
     problems = []

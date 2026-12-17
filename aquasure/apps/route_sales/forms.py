@@ -303,7 +303,7 @@ class CheckInForm(AccessibleErrorsMixin, forms.Form):
                 for type_id, entry in self.containers.items()
             ],
             empty="No empties were collected on this load.",
-            hint="Handed in + damaged + short must equal the empties collected on the drops.",
+            hint="Handed in + damaged + short must equal the empties collected on the deliveries.",
         )
         return [stock, empties]
 

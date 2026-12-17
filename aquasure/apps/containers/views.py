@@ -117,5 +117,5 @@ class AdjustmentCreateView(LoginRequiredMixin, PermissionRequiredMixin, Template
         except ContainerError as exc:
             form.add_error(None, str(exc))
             return self.render_form(form, status=400)
-        messages.success(request, f"Container adjustment {record.transaction_number} posted.")
+        messages.success(request, f"Container adjustment {record.transaction_number} saved.")
         return HttpResponseRedirect(reverse("containers:transaction_list"))

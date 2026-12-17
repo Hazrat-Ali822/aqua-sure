@@ -77,7 +77,7 @@ GROUPS = [
         ("Customer se paisa lena", "Selling > Money received",
          "[[New money received]], customer chunein, [[Continue]], amount likhein, Put towards open bills me bill ke saamne rakam likhein, [[Save money received]]."),
         ("Customer ne bottle wapis ki", "Selling > Sales > (sale kholein)",
-         "[[Return goods]], bottle likhein, [[Post return]]."),
+         "[[Return goods]], bottle likhein, [[Save return]]."),
         ("Customer ka order pehle likhna", "Selling > Customer orders",
          "[[New customer order]]."),
     ]),

@@ -283,7 +283,7 @@ class LoadToSettlementTests(RouteTestBase):
         load = self.on_route("10")
         drop = plan_order_drop(load, self.order(customer, "5"), user=self.storekeeper)
         item = load.items.get()
-        with self.assertRaisesMessage(RouteError, "planned drop"):
+        with self.assertRaisesMessage(RouteError, "planned delivery"):
             check_in_load(
                 load, counts={item.pk: ReturnCount(D("10"))}, container_counts={}, user=self.storekeeper
             )

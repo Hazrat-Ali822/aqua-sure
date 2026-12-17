@@ -134,7 +134,7 @@ def cancel_order(order: SalesOrder, *, user, reason: str, request=None) -> Sales
     from apps.route_sales.models import DropStatus  # route_sales builds on sales, so import late
 
     if order.deliveries.filter(status=DropStatus.PLANNED).exists():
-        raise SalesError("This order is planned on a load. Cancel the planned drop first.")
+        raise SalesError("This order is planned on a load. Cancel the planned delivery first.")
     if not reason.strip():
         raise SalesError("Give a reason for cancelling.")
     order.status = OrderStatus.CANCELLED

@@ -675,7 +675,7 @@ page(
         (4, "Damaged stock goes to", "Kharab bottle kahan jayegi: Damaged and Rejected Stock."),
         (5, "Good", "Kitni bottle theek wapis aayi."),
         (6, "Damaged", "Kitni kharab wapis aayi."),
-        (7, "Post return", "Dabayein."),
+        (7, "Save return", "Dabayein."),
     ]),
     P("Sale ke page par [[Return goods]] button se yeh form khulta hai. Returns ki list me sirf dekha ja sakta hai "
       "(\"To return goods, open the sale they were sold on\")."),
