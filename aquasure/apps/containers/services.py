@@ -1,5 +1,6 @@
 """The only code that changes customer container holdings (SRS FR-043 to FR-046, AT-07)."""
 
+from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
 
@@ -52,6 +53,7 @@ def post_container_transactions(
     reason: str = "",
     notes: str = "",
     submission_key=None,
+    against: ContainerTransaction | None = None,
 ) -> list[ContainerTransaction]:
     """Post container movements for one customer in the order given.
 
@@ -103,6 +105,7 @@ def post_container_transactions(
                 handled_by=handled_by,
                 reason=reason if entry.transaction_type in ADJUSTMENT_TYPES else "",
                 notes=notes,
+                against=against,
                 posted_by=user,
                 submission_key=submission_key,
             )
@@ -150,3 +153,78 @@ def adjust_holding(
             },
         )
     return transaction_record
+
+
+@dataclass
+class PendingIssue:
+    """One giving of containers and what has come back against it."""
+
+    issue: ContainerTransaction
+    returned: int = 0
+
+    @property
+    def pending(self) -> int:
+        return self.issue.quantity - self.returned
+
+
+def pending_issues(customer: Customer | None = None) -> list[PendingIssue]:
+    """Every giving, oldest first, with what is still out.
+
+    Empties received against a giving count there. Empties that name none (taken at a sale or delivery,
+    or recorded before this was kept) and "holds fewer" corrections count against the oldest first, so
+    the pending numbers always add up to what the customer holds.
+    """
+    records = ContainerTransaction.objects.select_related(
+        "customer", "container_type", "invoice", "delivery"
+    ).order_by("transaction_date", "id")
+    if customer is not None:
+        records = records.filter(customer=customer)
+    issues, loose = {}, defaultdict(int)
+    direct = []
+    for record in records:
+        if record.transaction_type in INCREASING_TYPES:
+            issues[record.pk] = PendingIssue(record)
+        elif record.against_id:
+            direct.append(record)
+        else:
+            loose[(record.customer_id, record.container_type_id)] += record.quantity
+    for record in direct:
+        issues[record.against_id].returned += record.quantity
+    for row in issues.values():
+        key = (row.issue.customer_id, row.issue.container_type_id)
+        taken = min(loose[key], row.pending)
+        row.returned += taken
+        loose[key] -= taken
+    return list(issues.values())
+
+
+@transaction.atomic
+def receive_empties(
+    issue: ContainerTransaction, *, quantity: int, transaction_date: date, user, submission_key, request=None
+) -> ContainerTransaction:
+    """Take empties back against one giving (FR-044), never more than is still out on it."""
+    existing = ContainerTransaction.objects.filter(submission_key=submission_key).first()
+    if existing is not None:
+        return existing
+    customer = Customer.objects.select_for_update().get(pk=issue.customer_id)
+    pending = next(row.pending for row in pending_issues(customer) if row.issue.pk == issue.pk)
+    if quantity > pending:
+        raise ContainerError(f"Only {pending} are still to come back on this one.")
+    if transaction_date < issue.transaction_date:
+        raise ContainerError("The date cannot be before the bottles were given.")
+    (record,) = post_container_transactions(
+        customer=customer,
+        entries=[ContainerEntry(issue.container_type, ContainerTransactionType.RETURN, quantity)],
+        transaction_date=transaction_date,
+        user=user,
+        submission_key=submission_key,
+        against=issue,
+    )
+    record_event(
+        AuditEvent.Action.RECORD_POSTED,
+        actor=user,
+        request=request,
+        obj=record,
+        details={"customer": customer.customer_code, "quantity": quantity},
+    )
+    return record

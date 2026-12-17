@@ -1,0 +1,51 @@
+{% extends "app/shell.html" %}
+
+{% block title %}Pending bottles{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Pending bottles</h1>
+    <p>Empty bottles still to come back, for each sale or delivery. Still out: {{ total }}.</p>
+  </div>
+</div>
+
+<form method="get" class="filter-bar list-filters">
+  <div class="field">
+    <label for="q">Customer, phone or bill</label>
+    <input type="search" id="q" name="q" value="{{ query }}" maxlength="100">
+  </div>
+  <div class="field">
+    <label for="show">Show</label>
+    <select id="show" name="show">
+      <option value="">Still out</option>
+      <option value="all"{% if everything %} selected{% endif %}>All, with finished ones</option>
+    </select>
+  </div>
+  <button class="btn btn-outline btn-sm" type="submit">Show</button>
+</form>
+
+<div class="table-wrap">
+  <table class="data-table">
+    <thead>
+      <tr><th scope="col">Customer</th><th scope="col">Phone</th><th scope="col">Bill</th><th scope="col">Given on</th><th scope="col" class="num">Given</th><th scope="col" class="num">Came back</th><th scope="col" class="num">Still out</th><th scope="col"></th></tr>
+    </thead>
+    <tbody>
+      {% for item in rows %}
+      <tr>
+        <td>{{ item.issue.customer.name }}</td>
+        <td>{{ item.issue.customer.phone }}</td>
+        <td>{{ item.source }}</td>
+        <td>{{ item.issue.transaction_date|date:"j M Y" }}</td>
+        <td class="num">{{ item.issue.quantity }}</td>
+        <td class="num">{{ item.row.returned }}</td>
+        <td class="num">{{ item.row.pending }}</td>
+        <td><a href="{% url 'containers:receive' item.issue.pk %}">{% if item.row.pending %}Receive{% else %}Open{% endif %}</a></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8"><div class="empty-state">No bottles are pending.</div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

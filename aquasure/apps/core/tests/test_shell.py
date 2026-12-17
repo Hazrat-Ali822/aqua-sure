@@ -95,6 +95,7 @@ class SidebarSectionTests(TestCase):
                 "Stock",
                 "Inventory",
                 "Selling",
+                "Empty bottles",
                 "Delivery",
                 "Expenses and salary",
                 "Profit and production",

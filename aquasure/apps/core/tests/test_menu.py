@@ -63,7 +63,6 @@ class MenuTests(TestCase):
                 "Returns",
                 "Money received",
                 "Customer balances",
-                "Bottles with customers",
             ],
         )
         self.assertEqual([tab["label"] for tab in menu["tabs"] if tab["current"]], ["Money received"])

@@ -82,6 +82,7 @@ VIEW_PAYMENTS = ("payments.view_customerpayment",)
 POST_PAYMENTS = ("payments.add_customerpayment",)
 VIEW_CONTAINERS = ("containers.view_customercontainerbalance", "containers.view_containertransaction")
 ADJUST_CONTAINERS = ("containers.add_containertransaction",)
+RECEIVE_EMPTIES = ("containers.receive_empties",)
 LOADS = ("route_sales.salesmanload",)
 ALL_LOADS = ("route_sales.manage_all_loads",)
 ISSUE_LOADS = ("route_sales.issue_salesmanload",)
@@ -186,6 +187,7 @@ _ROLE_PERMISSION_LISTS: dict[str, tuple[str, ...]] = {
         *VIEW_ALL_SALES,
         *manage(*SALES_ORDERS, *LOADS),
         *COUNTER_SALES,
+        *RECEIVE_EMPTIES,
         *POST_RETURNS,
         *POST_PAYMENTS,
         *ADJUST_CONTAINERS,
@@ -223,6 +225,7 @@ _ROLE_PERMISSION_LISTS: dict[str, tuple[str, ...]] = {
     ),
     # The storekeeper creates loads, issues and tops up stock, and checks in what comes back.
     STOREKEEPER: (
+        *RECEIVE_EMPTIES,
         *view(*CATALOG, *MATERIALS, *WAREHOUSES, *VEHICLES, *PURCHASE_ORDERS, *BATCHES, *SALES_ORDERS),
         *VIEW_RECEIPTS,
         *POST_RECEIPTS,
@@ -255,6 +258,7 @@ _ROLE_PERMISSION_LISTS: dict[str, tuple[str, ...]] = {
         *view(*CATALOG, *PRICES),
         *manage(*SALES_ORDERS, *LOADS),
         *COUNTER_SALES,
+        *RECEIVE_EMPTIES,
         *VIEW_INVOICES,
         *VIEW_RETURNS,
         *VIEW_PAYMENTS,

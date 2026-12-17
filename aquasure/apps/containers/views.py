@@ -1,15 +1,22 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+from django.core.exceptions import PermissionDenied
 from django.db.models import Q
 from django.http import HttpResponseRedirect
+from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.views.generic import TemplateView
 
 from apps.core.crud import Column, ListFilter, RecordListView
 
-from .forms import AdjustmentForm
-from .models import ContainerTransaction, ContainerTransactionType, CustomerContainerBalance
-from .services import ContainerError, adjust_holding
+from .forms import AdjustmentForm, ReceiveForm
+from .models import (
+    INCREASING_TYPES,
+    ContainerTransaction,
+    ContainerTransactionType,
+    CustomerContainerBalance,
+)
+from .services import ContainerError, adjust_holding, pending_issues, receive_empties
 
 
 def source_text(record: ContainerTransaction) -> str:
@@ -20,6 +27,8 @@ def source_text(record: ContainerTransaction) -> str:
         return document.return_number
     if record.delivery_id:
         return document.delivery_number
+    if record.against_id:
+        return source_text(record.against)
     return record.get_reason_display()
 
 
@@ -62,7 +71,7 @@ class TransactionListView(RecordListView):
     model = ContainerTransaction
     url_namespace = "containers"
     url_prefix = "transaction"
-    nav_key = "containers"
+    nav_key = "container_history"
     title = "Bottles in and out"
     create_allowed = False
     columns = (
@@ -76,7 +85,15 @@ class TransactionListView(RecordListView):
         Column("Source", source_text),
     )
     search_fields = ("transaction_number", "customer__name", "customer__customer_code")
-    select_related = ("customer", "container_type", "invoice", "sales_return", "delivery")
+    select_related = (
+        "customer",
+        "container_type",
+        "invoice",
+        "sales_return",
+        "delivery",
+        "against__invoice",
+        "against__delivery",
+    )
     filters = (
         ListFilter(
             name="type",
@@ -119,3 +136,86 @@ class AdjustmentCreateView(LoginRequiredMixin, PermissionRequiredMixin, Template
             return self.render_form(form, status=400)
         messages.success(request, f"Container adjustment {record.transaction_number} saved.")
         return HttpResponseRedirect(reverse("containers:transaction_list"))
+
+
+class PendingListView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
+    """Empties still to come back, one line for each sale or delivery that gave them."""
+
+    permission_required = "containers.view_containertransaction"
+    template_name = "containers/pending_list.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        query = self.request.GET.get("q", "").strip()[:100].lower()
+        everything = self.request.GET.get("show") == "all"
+        rows = []
+        for row in pending_issues():
+            issue = row.issue
+            if not (row.pending or everything):
+                continue
+            text = f"{issue.customer.name} {issue.customer.phone} {source_text(issue)}".lower()
+            if query in text:
+                rows.append({"row": row, "issue": issue, "source": source_text(issue)})
+        context.update(
+            {
+                "nav_key": "empties_pending",
+                "rows": rows,
+                "query": self.request.GET.get("q", ""),
+                "everything": everything,
+                "total": sum(item["row"].pending for item in rows),
+            }
+        )
+        return context
+
+
+class ReceiveEmptiesView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
+    """One giving: what is still out, the form to take some back, and what has happened so far."""
+
+    permission_required = "containers.view_containertransaction"
+    template_name = "containers/receive.html"
+
+    def load(self, pk):
+        self.issue = get_object_or_404(
+            ContainerTransaction.objects.select_related("customer", "container_type", "invoice", "delivery"),
+            pk=pk,
+            transaction_type__in=INCREASING_TYPES,
+        )
+        self.row = next(row for row in pending_issues(self.issue.customer) if row.issue.pk == self.issue.pk)
+
+    def may_receive(self) -> bool:
+        return self.request.user.has_perm("containers.receive_empties")
+
+    def show(self, form, status=200):
+        history = list(self.issue.returns_against.select_related("posted_by").order_by("id"))
+        return self.render_to_response(
+            {
+                "nav_key": "empties_pending",
+                "issue": self.issue,
+                "row": self.row,
+                "source": source_text(self.issue),
+                "history": history,
+                # Empties that came with a later sale or delivery, counted against the oldest giving.
+                "elsewhere": self.row.returned - sum(record.quantity for record in history),
+                "form": form if self.may_receive() and self.row.pending else None,
+            },
+            status=status,
+        )
+
+    def get(self, request, pk):
+        self.load(pk)
+        return self.show(ReceiveForm())
+
+    def post(self, request, pk):
+        if not self.may_receive():
+            raise PermissionDenied
+        self.load(pk)
+        form = ReceiveForm(request.POST)
+        if not form.is_valid():
+            return self.show(form, status=400)
+        try:
+            record = receive_empties(self.issue, user=request.user, request=request, **form.cleaned_data)
+        except ContainerError as exc:
+            form.add_error(None, str(exc))
+            return self.show(form, status=400)
+        messages.success(request, f"{record.quantity} empty bottles received ({record.transaction_number}).")
+        return HttpResponseRedirect(reverse("containers:receive", args=[pk]))

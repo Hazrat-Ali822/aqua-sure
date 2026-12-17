@@ -102,11 +102,29 @@ SECTIONS = (
             Page("Returns", "sales:return_list", "sales.view_salesreturn", "returns"),
             Page("Money received", "payments:payment_list", "payments.view_customerpayment", "payments"),
             Page("Customer balances", "payments:account_list", "payments.view_customerpayment", "accounts"),
+        ),
+    ),
+    Section(
+        "Empty bottles",
+        "layers",
+        (
+            Page(
+                "Pending bottles",
+                "containers:pending_list",
+                "containers.view_containertransaction",
+                "empties_pending",
+            ),
             Page(
                 "Bottles with customers",
                 "containers:holding_list",
                 "containers.view_customercontainerbalance",
                 "containers",
+            ),
+            Page(
+                "Bottles in and out",
+                "containers:transaction_list",
+                "containers.view_containertransaction",
+                "container_history",
             ),
         ),
     ),

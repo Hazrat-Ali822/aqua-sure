@@ -70,6 +70,11 @@ class ContainerTransaction(ImmutableModel):
         on_delete=models.PROTECT,
         related_name="container_transactions",
     )
+    # The giving (a sale, delivery or opening balance) these empties were received against. Empties taken
+    # at a sale or delivery name none and count against the oldest one first (see services.pending_issues).
+    against = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.PROTECT, related_name="returns_against"
+    )
     handled_by = models.ForeignKey(
         "employees.Employee", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
@@ -82,6 +87,8 @@ class ContainerTransaction(ImmutableModel):
     class Meta:
         ordering = ["-posted_at", "-id"]
         default_permissions = ("view", "add")
+        # "add" also allows corrections; taking empties back is a smaller right of its own.
+        permissions = [("receive_empties", "Can receive empty bottles back")]
         indexes = [
             models.Index(fields=["customer", "container_type", "id"], name="containers_txn_customer_idx")
         ]

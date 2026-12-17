@@ -1,0 +1,42 @@
+{% extends "app/shell.html" %}
+
+{% block title %}Receive empty bottles{% endblock %}
+
+{% block topbar_links %}{% url 'containers:pending_list' as back_to %}{% include "app/_topbar_back.html" with url=back_to label="Pending bottles" %}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ issue.customer.name }}, {{ source }}</h1>
+    <p>{{ issue.container_type.name }}. Still out: <strong>{{ row.pending }}</strong> of {{ issue.quantity }}.{% if issue.customer.phone %} Phone {{ issue.customer.phone }}.{% endif %}</p>
+  </div>
+</div>
+
+{% if form %}
+<form method="post" class="panel form-panel" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}
+  <div class="alert alert-error" role="alert">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+  {% endif %}
+  <div class="form-grid">{% for field in form.visible_fields %}{% include "app/_form_field.html" %}{% endfor %}</div>
+  {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+  <div class="form-actions"><button class="btn btn-primary" type="submit">Save</button></div>
+</form>
+{% endif %}
+
+<section class="detail-section" aria-labelledby="history-title">
+  <h2 id="history-title">History</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th scope="col">Date</th><th scope="col">What happened</th><th scope="col">By</th></tr></thead>
+      <tbody>
+        <tr><td>{{ issue.transaction_date|date:"j M Y" }}</td><td>{{ issue.quantity }} given ({{ source }})</td><td>{{ issue.posted_by }}</td></tr>
+        {% if elsewhere %}<tr><td></td><td>{{ elsewhere }} came back with a sale, delivery or correction</td><td></td></tr>{% endif %}
+        {% for record in history %}
+        <tr><td>{{ record.transaction_date|date:"j M Y" }}</td><td>{{ record.quantity }} came back ({{ record.transaction_number }})</td><td>{{ record.posted_by }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

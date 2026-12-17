@@ -36,3 +36,19 @@ class AdjustmentForm(AccessibleErrorsMixin, forms.Form):
         if value > timezone.localdate():
             raise forms.ValidationError("The date cannot be in the future.")
         return value
+
+
+class ReceiveForm(AccessibleErrorsMixin, forms.Form):
+    quantity = forms.IntegerField(label="How many came back", min_value=1)
+    transaction_date = forms.DateField(
+        label="Date",
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+        initial=timezone.localdate,
+    )
+    submission_key = forms.UUIDField(widget=forms.HiddenInput, initial=uuid.uuid4)
+
+    def clean_transaction_date(self):
+        value = self.cleaned_data["transaction_date"]
+        if value > timezone.localdate():
+            raise forms.ValidationError("The date cannot be in the future.")
+        return value
