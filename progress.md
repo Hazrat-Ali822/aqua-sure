@@ -715,3 +715,13 @@ Every control account still reconciled. Measured on SQLite with the test client:
 - Checked in a browser on a scratch database: made a person with no role, Customers View only and Suppliers View, add and edit; signed in as them: Setup shows Customers (no New, no Edit) and Suppliers (New, Edit); /app/users/ is refused (403).
 - Found in that check and fixed: Home told this person "Your account has no work areas yet" because it only looked at the figures it can draw, not at the menu (the same happened to any role whose pages hold no figures). `core/menu.py` `has_work_pages`; the dashboard test covers it. The refused page (403) now says "the right role or access". No other place decides from role membership: the only uses of groups are the Users screen itself.
 - Deploy: no migration, no new setting; `app.css` changed, so the update needs collectstatic (in the usual line) and Ctrl+F5. Not committed or pushed.
+
+## 2026-12-17 — Order to delivery: fewer steps
+
+- Request (owner, a layman reading the sales workflow): the order-to-delivery path has too many steps. The owner chose to shorten that path first. The steps listed were: save the order, Confirm, make a load, Issue stock, Add pre-booked order on the load, Accept, deliver, Check in, Settle cash.
+- Done (two changes, each its own commit):
+  1. A new customer order is confirmed as it is saved (`OrderCreateView.after_save` calls `confirm_order`, so prices, the audit entry and the confirmer are the same as before). A confirmed order can be edited until it is on a load (`SalesOrder.is_editable`: Draft, or Confirmed with no delivery that is not cancelled). Someone who has Add but not Change on orders leaves the order as Draft; Confirm order stays for old drafts and for that case.
+  2. "Put on a load" on an open order: a page that asks for the salesman load (`route_sales:order_put_on_load`, `PutOrderOnLoadView`, `PutOnLoadForm`) and runs the same `plan_order_drop` as the old "Add pre-booked order" on the load, which stays. The button needs the permission to change loads and shows only while the order is open and not already planned.
+- Tests: sales order tests changed (create confirms; edit while confirmed; add-only person gets a draft; locked once on a load), three route tests added. The full suite passes (798, 5 PostgreSQL-only skipped); ruff clean; no migration.
+- Not done (still in the list from the owner's question): Check in and Settle cash as one End of day screen; Accept load; Return credit applying itself; the one Sales home page with three buttons; "Post ..." button wording and the Channel box. Not checked in a browser. Not pushed.
+- Deploy: no migration, no new setting, no static file changed; the usual update line.
