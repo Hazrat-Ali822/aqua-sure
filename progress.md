@@ -768,3 +768,10 @@ Every control account still reconciled. Measured on SQLite with the test client:
 - Added "Close order, the rest will not come" (with a reason) for a part-received order.
 - Guides and one-page map updated and rebuilt; demo guide screenshots are older than these screens.
 - Deploy: one migration (purchases 0003, in the usual `migrate`), no new setting; `app.css` changed, so collectstatic (in the usual line) and Ctrl+F5.
+
+## 2026-12-17 — Ready bottles and tidier date filters
+
+- Request (owner): the bottle inventory page made no sense; later, the date filter bar looked messy.
+- Done, one commit each: Make bottles button on the bottle page; a plain line on why the number goes up and down; Remove bottles without a plus; "Inventory" renamed to Ready bottles; From and To hidden until Custom; pending bottles filters apply by themselves.
+- Open: no way to enter bottles filled before the system was in use (offered an owner-only entry).
+- Deploy: `app.js` changed, so collectstatic and Ctrl+F5; no new migration beyond purchases 0003.
