@@ -23,6 +23,7 @@ from django.views.generic import CreateView, ListView, UpdateView
 from apps.audit.models import AuditEvent
 from apps.audit.services import record_event
 from apps.core.formats import show_date, show_datetime
+from apps.core.periods import PeriodForm, period_context
 from apps.core.suggestions import standard_and_used
 
 SEARCH_MAX_LENGTH = 100
@@ -155,6 +156,11 @@ class RecordListView(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMixi
     # False where records are created from another screen (receipts from an order).
     create_allowed = True
     add_label = ""
+    # The date a list can be narrowed by ("" for records that have none, like products or stock in hand).
+    # For a record that covers a span, such as a month of salaries, date_field is its last day and
+    # date_until_field its first, so any chosen date inside the month shows it.
+    date_field = ""
+    date_until_field = ""
 
     def get_permission_required(self):
         return (self.permission_name("view"),)
@@ -178,6 +184,12 @@ class RecordListView(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMixi
             queryset = queryset.filter(condition)
         for list_filter in self.filters:
             queryset = list_filter.apply(queryset, self.request.GET)
+        if self.date_field:
+            start, end = PeriodForm(self.request.GET).dates()
+            if start:
+                queryset = queryset.filter(**{f"{self.date_field}__gte": start})
+            if end:
+                queryset = queryset.filter(**{f"{self.date_until_field or self.date_field}__lte": end})
         return queryset
 
     def row_link(self, obj, can_change: bool) -> tuple[str, str]:
@@ -247,6 +259,8 @@ class RecordListView(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMixi
                 "filter_query": self.filter_query(),
             }
         )
+        if self.date_field:
+            context.update(period_context(self.request.GET))
         return context
 
     def filter_query(self) -> str:

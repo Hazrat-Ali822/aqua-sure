@@ -63,6 +63,7 @@ class HoldingListView(RecordListView):
 
 
 class TransactionListView(RecordListView):
+    date_field = "transaction_date"
     back_link = (
         "Bottles with customers",
         "containers:holding_list",

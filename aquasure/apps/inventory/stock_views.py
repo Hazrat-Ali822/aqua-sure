@@ -160,6 +160,7 @@ class MaterialStockListView(StockBalanceListView):
 
 
 class StockMovementListView(RecordListView):
+    date_field = "movement_date"
     back_link = ("Material stock", "inventory:material_stock_list", "inventory.view_stockbalance")
     model = StockMovement
     url_namespace = "inventory"

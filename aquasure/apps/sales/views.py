@@ -114,6 +114,7 @@ class OrderViewMixin:
 
 
 class OrderListView(OrderViewMixin, RecordListView):
+    date_field = "order_date"
     title = "Customer orders"
     add_label = "New customer order"
     description = "Orders booked in advance. A confirmed order is delivered by putting it on a salesman load."
@@ -317,6 +318,7 @@ class CancelOrderView(DocumentActionView):
 
 
 class InvoiceListView(RecordListView):
+    date_field = "invoice_date"
     model = SalesInvoice
     url_namespace = "sales"
     url_prefix = "invoice"
@@ -684,6 +686,7 @@ class ReturnCreateView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView
 
 
 class ReturnListView(RecordListView):
+    date_field = "return_date"
     model = SalesReturn
     url_namespace = "sales"
     url_prefix = "return"

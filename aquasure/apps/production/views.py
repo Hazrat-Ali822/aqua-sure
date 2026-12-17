@@ -232,6 +232,7 @@ BATCH_TONES = {BatchStatus.PLANNED: "muted", BatchStatus.COMPLETED: "ok", BatchS
 
 
 class BatchListView(RecordListView):
+    date_field = "production_date"
     model = ProductionBatch
     url_namespace = "production"
     url_prefix = "batch"

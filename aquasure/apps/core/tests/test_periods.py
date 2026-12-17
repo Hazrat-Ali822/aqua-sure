@@ -1,14 +1,17 @@
 import uuid
 from datetime import date, timedelta
+from decimal import Decimal
 
 from django.http import QueryDict
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.accounting.models import Account
 from apps.accounts.roles import OWNER_ADMIN
 from apps.core.periods import PeriodForm, period_links
 from apps.core.tests.helpers import make_user, sync_roles
+from apps.expenses.models import Expense, ExpenseCategory, PaymentMode
 
 
 class PeriodTests(SimpleTestCase):
@@ -39,3 +42,62 @@ class AccountingPeriodLinkTests(TestCase):
         self.client.force_login(self.owner)
         self.assertContains(self.client.get(reverse("accounting:profit_loss")), "30 days")
         self.assertNotContains(self.client.get(reverse("accounting:balance_sheet")), "30 days")
+
+
+class ListDateTests(TestCase):
+    """Every dated list takes the same choices; each is opened with a range, so a wrong field name fails."""
+
+    DATED = (
+        "accounting:journal_list",
+        "commission:calculation_list",
+        "containers:transaction_list",
+        "expenses:expense_list",
+        "payments:payment_list",
+        "payments:supplier_payment_list",
+        "payroll:advance_list",
+        "payroll:period_list",
+        "payroll:payroll_list",
+        "production:batch_list",
+        "purchases:purchase_list",
+        "purchases:receipt_list",
+        "route_sales:load_list",
+        "route_sales:drop_list",
+        "route_sales:shortage_list",
+        "sales:order_list",
+        "sales:invoice_list",
+        "sales:return_list",
+        "inventory:movement_list",
+    )
+
+    @classmethod
+    def setUpTestData(cls):
+        sync_roles()
+        cls.owner = make_user("owner", OWNER_ADMIN)
+
+    def test_every_dated_list_takes_a_range(self):
+        self.client.force_login(self.owner)
+        for name in self.DATED:
+            with self.subTest(name):
+                response = self.client.get(reverse(name), {"start": "2026-01-01", "end": "2026-01-31"})
+                self.assertContains(response, "30 days")
+                self.assertContains(response, 'value="2026-01-31"')
+
+    def test_the_range_narrows_the_list(self):
+        self.client.force_login(self.owner)
+        today = timezone.localdate()
+        Expense.objects.create(
+            category=ExpenseCategory.objects.create(
+                code="ELEC", name="Electricity", expense_account=Account.objects.get(code="6400")
+            ),
+            expense_date=today - timedelta(days=10),
+            expense_number="EXP-OLD",
+            description="Old bill",
+            amount=Decimal("5"),
+            payment_mode=PaymentMode.UNPAID,
+            created_by=self.owner,
+        )
+        url = reverse("expenses:expense_list")
+        week = {"start": (today - timedelta(days=6)).isoformat(), "end": today.isoformat()}
+        self.assertNotContains(self.client.get(url, week), "EXP-OLD")
+        self.assertContains(self.client.get(url), "EXP-OLD")
+        self.assertContains(self.client.get(url, {"start": "nonsense"}), "EXP-OLD")

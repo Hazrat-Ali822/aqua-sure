@@ -13,7 +13,9 @@
   </div>
 </div>
 
-{% if has_search or filter_controls %}
+{% if periods %}{% include "app/_period_links.html" %}{% endif %}
+
+{% if has_search or filter_controls or period_form %}
 <form method="get" class="filter-bar list-filters" role="search" data-auto-submit>
   {% if has_search %}
   <div class="field">
@@ -31,6 +33,7 @@
     </select>
   </div>
   {% endfor %}
+  {% if period_form %}{% include "app/_period_fields.html" %}{% endif %}
   {# app.js applies each filter as soon as it is chosen or typed, and hides this button. #}
   <button class="btn btn-outline btn-sm" type="submit">Apply</button>
 </form>
@@ -54,7 +57,7 @@
         {% if has_links %}<td class="nowrap row-action">{% if row.link_url %}<a href="{{ row.link_url }}">{{ row.link_label }}<span class="visually-hidden"> {{ row.object }}</span></a>{% endif %}</td>{% endif %}
       </tr>
       {% empty %}
-      <tr class="empty-row"><td colspan="{{ column_count }}"><div class="empty-state">{% include "website/_icon.html" with name="drop" %}<p>No {{ title|lower }} yet.</p></div></td></tr>
+      <tr class="empty-row"><td colspan="{{ column_count }}"><div class="empty-state">{% include "website/_icon.html" with name="drop" %}<p>{% if periods and not periods.0.current %}No {{ title|lower }} for these dates.{% else %}No {{ title|lower }} yet.{% endif %}</p></div></td></tr>
       {% endfor %}
     </tbody>
   </table>

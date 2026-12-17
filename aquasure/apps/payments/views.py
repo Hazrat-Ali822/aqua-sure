@@ -63,6 +63,7 @@ def _per_customer(queryset, total_field: str, applied_field: str):
 
 
 class PaymentListView(RecordListView):
+    date_field = "payment_date"
     model = CustomerPayment
     url_namespace = "payments"
     url_prefix = "payment"
@@ -527,6 +528,7 @@ def journal_link(document, event: str = ""):
 
 
 class SupplierPaymentListView(RecordListView):
+    date_field = "payment_date"
     model = SupplierPayment
     url_namespace = "payments"
     url_prefix = "supplier_payment"

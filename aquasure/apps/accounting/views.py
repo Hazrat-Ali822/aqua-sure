@@ -193,6 +193,7 @@ class PostingRuleListView(ReportView):
 
 
 class JournalListView(RecordListView):
+    date_field = "entry_date"
     model = JournalEntry
     url_namespace = "accounting"
     url_prefix = "journal"

@@ -177,6 +177,7 @@ class StructureUpdateView(StructureViewMixin, RecordUpdateView):
 
 
 class AdvanceListView(RecordListView):
+    date_field = "advance_date"
     model = SalaryAdvance
     url_namespace = "payroll"
     url_prefix = "advance"
@@ -280,6 +281,8 @@ class AdvanceDetailView(DocumentDetailView):
 
 
 class PeriodListView(RecordListView):
+    date_field = "end_date"
+    date_until_field = "start_date"
     model = PayrollPeriod
     url_namespace = "payroll"
     url_prefix = "period"
@@ -389,6 +392,8 @@ class PeriodPrepareView(DocumentActionView):
 
 
 class PayrollListView(RecordListView):
+    date_field = "period__end_date"
+    date_until_field = "period__start_date"
     model = Payroll
     url_namespace = "payroll"
     url_prefix = "payroll"

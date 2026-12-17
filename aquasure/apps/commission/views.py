@@ -113,6 +113,8 @@ class AssignmentUpdateView(AssignmentViewMixin, RecordUpdateView):
 
 
 class CalculationListView(RecordListView):
+    date_field = "period__end_date"
+    date_until_field = "period__start_date"
     model = CommissionCalculation
     url_namespace = "commission"
     url_prefix = "calculation"

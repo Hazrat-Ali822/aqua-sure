@@ -61,6 +61,7 @@ class PurchaseViewMixin:
 
 
 class PurchaseListView(PurchaseViewMixin, RecordListView):
+    date_field = "order_date"
     title = "Orders to suppliers"
     add_label = "New order to supplier"
     row_opens_detail = True
@@ -428,6 +429,7 @@ class ReceiveGoodsView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView
 
 
 class ReceiptListView(RecordListView):
+    date_field = "received_date"
     model = PurchaseReceipt
     url_namespace = "purchases"
     url_prefix = "receipt"

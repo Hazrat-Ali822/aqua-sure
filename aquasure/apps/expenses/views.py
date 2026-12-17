@@ -124,6 +124,7 @@ class ExpenseViewMixin:
 
 
 class ExpenseListView(ExpenseViewMixin, RecordListView):
+    date_field = "expense_date"
     row_opens_detail = True
     add_label = "New expense"
     related_links = (("Types of expense", "expenses:category_list", "expenses.view_expensecategory"),)

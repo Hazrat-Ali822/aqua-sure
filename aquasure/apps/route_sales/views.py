@@ -110,6 +110,7 @@ class LoadViewMixin:
 
 
 class LoadListView(LoadViewMixin, RecordListView):
+    date_field = "load_date"
     title = "Salesman loads"
     description = (
         "Each load is one trip: stock put on a vehicle, the deliveries, and the cash check "
@@ -818,6 +819,7 @@ class PlannedDropView(DropFormView):
 
 
 class DropListView(RecordListView):
+    date_field = "delivered_at__date"
     model = Delivery
     url_namespace = "route_sales"
     url_prefix = "drop"
@@ -992,6 +994,7 @@ class CancelDropView(VisibleLoadMixin, DocumentActionView):
 
 
 class ShortageListView(RecordListView):
+    date_field = "created_at__date"
     model = EmployeeShortage
     url_namespace = "route_sales"
     url_prefix = "shortage"

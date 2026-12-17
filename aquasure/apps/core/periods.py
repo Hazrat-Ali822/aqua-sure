@@ -53,3 +53,15 @@ def period_links(params, current, *, all_dates=False, only=()) -> list[dict]:
             query["start"], query["end"] = start.isoformat(), end.isoformat()
         links.append({"label": label, "url": f"?{query.urlencode()}", "current": current == (start, end)})
     return links
+
+
+def period_context(params) -> dict:
+    """What a list page needs for its date choices: the quick links and the From and To boxes."""
+    form = PeriodForm(params)
+    start, end = form.dates()
+    periods = period_links(params, (start, end), all_dates=True)
+    return {
+        "periods": periods,
+        "custom": not any(link["current"] for link in periods),
+        "period_form": form,
+    }
