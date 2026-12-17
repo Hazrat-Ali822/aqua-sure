@@ -15,7 +15,7 @@ from apps.core.tests.helpers import formset_data, make_user, sync_roles
 from apps.inventory.models import MovementType, StockBalance
 from apps.inventory.services import StockLine, post_movement
 from apps.payments.models import CustomerPayment
-from apps.sales.models import OrderStatus, SalesInvoice, SalesOrder, SalesReturn
+from apps.sales.models import OrderStatus, SalesChannel, SalesInvoice, SalesOrder, SalesReturn
 
 D = Decimal
 TODAY = timezone.localdate().isoformat()
@@ -192,6 +192,16 @@ class SalesViewTests(TestCase):
         self.assertEqual(order.confirmed_by, self.officer)
         detail = self.client.get(reverse("sales:order_detail", args=[order.pk]))
         self.assertNotContains(detail, "Confirm order")
+
+    def test_order_channel_follows_the_salesman(self):
+        self.login(self.officer)
+        self.assertNotContains(self.client.get(reverse("sales:order_create")), "Channel")
+        self.client.post(reverse("sales:order_create"), self.order_data())
+        self.assertEqual(SalesOrder.objects.get().channel, SalesChannel.DIRECT)
+        salesman = factories.employee("EMP-9", "Order Salesman")
+        data = {**self.order_data(), "salesman": salesman.pk}
+        self.client.post(reverse("sales:order_create"), data)
+        self.assertEqual(SalesOrder.objects.get(salesman=salesman).channel, SalesChannel.SALESMAN)
 
     def test_confirmed_order_can_be_edited_until_it_is_on_a_load(self):
         self.login(self.officer)

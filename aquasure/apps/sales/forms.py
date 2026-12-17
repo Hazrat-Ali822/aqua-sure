@@ -17,7 +17,7 @@ from apps.employees.models import WORKING_STATUSES
 from apps.inventory.models import Warehouse, WarehouseType
 from apps.payments.models import PaymentMethod
 
-from .models import ReturnCondition, SalesOrder, SalesOrderItem
+from .models import ReturnCondition, SalesChannel, SalesOrder, SalesOrderItem
 
 DATE_INPUT = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 
@@ -56,7 +56,6 @@ class SalesOrderForm(MasterDataForm):
     )
     field_order = [
         "customer",
-        "channel",
         "salesman",
         "order_date",
         "delivery_address",
@@ -65,7 +64,7 @@ class SalesOrderForm(MasterDataForm):
 
     class Meta:
         model = SalesOrder
-        fields = ["customer", "channel", "salesman", "order_date", "delivery_address", "notes"]
+        fields = ["customer", "salesman", "order_date", "delivery_address", "notes"]
         field_classes = {"delivery_address": AddressChoiceField}
         widgets = {"notes": forms.Textarea(attrs={"rows": 2})}
 
@@ -73,6 +72,7 @@ class SalesOrderForm(MasterDataForm):
         super().__init__(*args, **kwargs)
         self.created_choices = {}
         suggest_from(self.fields["new_delivery_address"], "address-lines")
+        self.fields["salesman"].help_text = "Leave empty if no salesman took this order."
         if not can_add_address:
             del self.fields["new_delivery_address"]
         self.limit_to_active("customer")
@@ -88,6 +88,8 @@ class SalesOrderForm(MasterDataForm):
         typed = " ".join((cleaned.get("new_delivery_address") or "").split())
         if "new_delivery_address" in self.fields:
             cleaned["new_delivery_address"] = typed
+        # The channel is not asked: an order with a salesman is a salesman order.
+        self.instance.channel = SalesChannel.SALESMAN if cleaned.get("salesman") else SalesChannel.DIRECT
         customer = cleaned.get("customer")
         if typed and cleaned.get("delivery_address"):
             self.add_error(

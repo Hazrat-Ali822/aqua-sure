@@ -219,5 +219,6 @@ Rules for every screen:
 | A customer order | (Add pre-booked order, found on the load) | Put on a load: a button on the order that asks "Salesman load" (Choose a load) |
 | Delivery, return and check-in buttons | Post delivery / Post return / Post check-in / Post | Save delivery / Save return / Save count / Save |
 | Messages about a planned delivery | drop, planned drop, posted | delivery, planned delivery, saved |
+| Customer orders and sales | Channel (box, column and line) | Not asked or shown: an order with a salesman is a salesman order (the Sales report can still group by Channel) |
 
 Accountant screens under "For accountant" keep their accounting words.

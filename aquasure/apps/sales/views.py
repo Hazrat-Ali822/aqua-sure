@@ -86,7 +86,6 @@ class OrderListView(OrderViewMixin, RecordListView):
         Column("Number", "order_number"),
         Column("Customer", "customer.name"),
         Column("Order date", "order_date"),
-        Column("Channel", "get_channel_display"),
         Column("Status", "get_status_display"),
         Column("Total", "total", money),
     )
@@ -162,7 +161,6 @@ class OrderDetailView(DocumentDetailView):
         order = self.object
         return [
             ("Customer", str(order.customer)),
-            ("Channel", order.get_channel_display()),
             ("Salesman", str(order.salesman) if order.salesman else ""),
             ("Order date", date_text(order.order_date)),
             ("Deliver to", str(order.delivery_address) if order.delivery_address else ""),
@@ -295,7 +293,6 @@ class InvoiceListView(RecordListView):
         Column("Sale", "invoice_number"),
         Column("Date", "invoice_date"),
         Column("Customer", "customer.name"),
-        Column("Channel", "get_channel_display"),
         Column("Total", "total", money),
         Column("Balance", "balance_due", money),
         Column("Payment", "payment_status"),
@@ -411,7 +408,6 @@ class InvoiceDetailView(DocumentDetailView):
             ("Customer", str(invoice.customer)),
             ("Sale date", date_text(invoice.invoice_date)),
             ("Due date", date_text(invoice.due_date)),
-            ("Channel", invoice.get_channel_display()),
             ("Salesman", str(invoice.salesman) if invoice.salesman else ""),
             ("Sold from godown", str(invoice.warehouse)),
             (
