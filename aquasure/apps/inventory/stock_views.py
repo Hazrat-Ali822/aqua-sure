@@ -132,7 +132,7 @@ class BottleStockListView(StockBalanceListView):
     nav_key = "bottle_stock"
     title = "Bottle inventory"
     description = (
-        "Ready bottles for sale: how many of each size are in each godown, and their average cost. "
+        "Filled bottles ready to sell. The number goes up when you make bottles and down when you sell them. "
         "Bottles come in by themselves when they are saved under Make bottles; they cannot be added by hand."
     )
     adjust_label = "Remove bottles"
