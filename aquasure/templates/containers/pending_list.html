@@ -12,7 +12,7 @@
 
 {% include "app/_period_links.html" %}
 
-<form method="get" class="filter-bar list-filters">
+<form method="get" class="filter-bar list-filters" data-auto-submit>
   <div class="field">
     <label for="q">Customer, phone or bill</label>
     <input type="search" id="q" name="q" value="{{ query }}" maxlength="100">
