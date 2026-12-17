@@ -1270,6 +1270,7 @@ body.app {
 }
 
 .period-links {
+  flex-wrap: wrap;
   margin-bottom: 12px;
 }
 

@@ -1,30 +1,14 @@
-from datetime import timedelta
-
 from django import forms
 from django.db.models import Q
 from django.utils import timezone
 
+from apps.core.periods import DATE_INPUT
 from apps.employees.models import Employee
 from apps.inventory.models import Warehouse
-
-DATE_INPUT = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 
 
 def month_start():
     return timezone.localdate().replace(day=1)
-
-
-def quick_periods() -> list[tuple]:
-    """The periods offered as one-click links above a report: (label, first day, last day)."""
-    today = timezone.localdate()
-    yesterday = today - timedelta(days=1)
-    last_month_end = month_start() - timedelta(days=1)
-    return [
-        ("Today", today, today),
-        ("Yesterday", yesterday, yesterday),
-        ("This month", month_start(), today),
-        ("Last month", last_month_end.replace(day=1), last_month_end),
-    ]
 
 
 class ReportForm(forms.Form):

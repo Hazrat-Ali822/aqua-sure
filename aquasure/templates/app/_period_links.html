@@ -1,0 +1,5 @@
+<nav class="header-actions period-links" aria-label="Choose dates">
+  {% for p in periods %}<a class="btn btn-sm {% if p.current %}btn-primary{% else %}btn-outline{% endif %}" href="{{ p.url }}"{% if p.current %} aria-current="true"{% endif %}>{{ p.label }}</a>{% endfor %}
+  {# The From and To boxes are the custom choice; app.js opens them on a phone and puts the cursor there. #}
+  <a class="btn btn-sm {% if custom %}btn-primary{% else %}btn-outline{% endif %}" href="#{{ custom_id|default:'id_start' }}" data-custom-dates{% if custom %} aria-current="true"{% endif %}>Custom</a>
+</nav>

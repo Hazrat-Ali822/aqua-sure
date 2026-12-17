@@ -316,6 +316,27 @@
   });
 })();
 
+// "Custom" above a report or list: show the date boxes (folded away on a phone) and put the cursor in From.
+(function () {
+  "use strict";
+
+  document.querySelectorAll("[data-custom-dates]").forEach(function (link) {
+    link.addEventListener("click", function (event) {
+      const box = document.getElementById(link.getAttribute("href").slice(1));
+      if (!box) {
+        return;
+      }
+      event.preventDefault();
+      box.form.classList.remove("is-folded");
+      const toggle = box.form.parentNode.querySelector(".filter-toggle");
+      if (toggle) {
+        toggle.setAttribute("aria-expanded", "true");
+      }
+      box.focus();
+    });
+  });
+})();
+
 // Printable bill: the Print button opens the browser's print window.
 (function () {
   "use strict";

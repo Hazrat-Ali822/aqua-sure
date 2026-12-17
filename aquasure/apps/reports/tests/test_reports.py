@@ -242,9 +242,9 @@ class QuickPeriodTests(TestCase):
         view = SalesReportView(request=request)
         links = view.period_links(SalesForm(request.GET))
         self.assertEqual(
-            [link["label"] for link in links], ["Today", "Yesterday", "This month", "Last month"]
+            [link["label"] for link in links], ["1 day", "7 days", "30 days", "This month", "Last month"]
         )
         for link in links:
             self.assertIn("group_by=customer", link["url"])
             self.assertNotIn("format", link["url"])
-        self.assertTrue(links[2]["current"] or links[0]["current"])
+        self.assertTrue(links[3]["current"] or links[0]["current"])

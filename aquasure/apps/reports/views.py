@@ -15,6 +15,7 @@ from apps.accounting.services import account_for
 from apps.catalog.models import ProductVariant
 from apps.core.formats import show_date
 from apps.core.numbers import ZERO, round_money
+from apps.core.periods import period_links
 from apps.core.tables import Col, Report, Table, csv_response, html_rows, link
 from apps.customers.models import Customer
 from apps.employees.models import Employee
@@ -28,7 +29,7 @@ from apps.route_sales.models import OPEN_LOAD_STATUSES, LoadStatus, SalesmanLoad
 from apps.sales.models import SalesChannel, SalesInvoice, SalesInvoiceItem, SalesReturn, SalesReturnItem
 from apps.suppliers.models import Supplier
 
-from .forms import DateRangeForm, ReportForm, RouteForm, SalesForm, StockForm, quick_periods
+from .forms import DateRangeForm, ReportForm, RouteForm, SalesForm, StockForm
 
 AMOUNT = DecimalField(max_digits=16, decimal_places=3)
 ROW_LIMIT = 2000
@@ -79,24 +80,22 @@ class ReportView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
                 "tables": [html_rows(table) for table in report.tables],
                 "csv_url": f"?{params.urlencode()}",
                 "periods": self.period_links(form),
+                "custom": self.is_custom(form),
             }
         )
 
     def period_links(self, form) -> list[dict]:
         """One-click periods that keep the other filters (group by, salesman, godown)."""
-        # Staff cost goes by salary month, so a day or two would show nothing.
-        if not isinstance(form, DateRangeForm) or isinstance(form, PayrollReportForm):
+        if not isinstance(form, DateRangeForm):
             return []
         current = None if form.is_bound and not form.is_valid() else form.dates()
-        links = []
-        for label, start, end in quick_periods():
-            params = self.request.GET.copy()
-            params.pop("format", None)
-            params["start"], params["end"] = start.isoformat(), end.isoformat()
-            links.append(
-                {"label": label, "url": f"?{params.urlencode()}", "current": current == (start, end)}
-            )
-        return links
+        # Staff cost goes by salary month, so a day or two would show nothing.
+        only = ("This month", "Last month") if isinstance(form, PayrollReportForm) else ()
+        return period_links(self.request.GET, current, only=only)
+
+    def is_custom(self, form) -> bool:
+        """The From and To shown match none of the one-click periods."""
+        return not any(link["current"] for link in self.period_links(form))
 
 
 def limited(rows: list, report: Report) -> list:
