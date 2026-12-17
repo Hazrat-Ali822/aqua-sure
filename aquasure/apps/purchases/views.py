@@ -91,6 +91,11 @@ class PurchaseListView(PurchaseViewMixin, RecordListView):
         ),
     )
 
+    def row_action(self, obj):
+        if obj.status in RECEIVABLE_STATUSES and self.request.user.has_perm("purchases.add_purchasereceipt"):
+            return "Receive", reverse("purchases:receipt_create", args=[obj.pk])
+        return "", ""
+
 
 class PurchaseFormMixin(PurchaseViewMixin):
     record_name = "order to supplier"

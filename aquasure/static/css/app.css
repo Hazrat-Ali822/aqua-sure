@@ -1608,6 +1608,10 @@ body.app {
   font-weight: 600;
 }
 
+.row-action .btn {
+  margin-right: 12px;
+}
+
 /* "Nothing here yet": a quiet icon and a sentence. */
 .empty-state svg {
   display: block;

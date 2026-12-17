@@ -54,7 +54,7 @@
       {# app.js opens the row's page when anywhere on the row is clicked; the link stays for the keyboard. #}
       <tr{% if row.link_url %} class="row-link" data-href="{{ row.link_url }}"{% endif %}>
         {% for label, cell in row.labelled_cells %}<td data-label="{{ label }}"{% if cell|length <= 20 %} class="nowrap"{% endif %}>{{ cell }}</td>{% endfor %}
-        {% if has_links %}<td class="nowrap row-action">{% if row.link_url %}<a href="{{ row.link_url }}">{{ row.link_label }}<span class="visually-hidden"> {{ row.object }}</span></a>{% endif %}</td>{% endif %}
+        {% if has_links %}<td class="nowrap row-action">{% if row.action_url %}<a class="btn btn-primary btn-sm" href="{{ row.action_url }}">{{ row.action_label }}<span class="visually-hidden"> {{ row.object }}</span></a> {% endif %}{% if row.link_url %}<a href="{{ row.link_url }}">{{ row.link_label }}<span class="visually-hidden"> {{ row.object }}</span></a>{% endif %}</td>{% endif %}
       </tr>
       {% empty %}
       <tr class="empty-row"><td colspan="{{ column_count }}"><div class="empty-state">{% include "website/_icon.html" with name="drop" %}<p>{% if periods and not periods.0.current %}No {{ title|lower }} for these dates.{% else %}No {{ title|lower }} yet.{% endif %}</p></div></td></tr>

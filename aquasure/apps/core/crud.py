@@ -200,6 +200,10 @@ class RecordListView(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMixi
             return "Edit", reverse(self.url_name("update"), args=[obj.pk])
         return "", ""
 
+    def row_action(self, obj) -> tuple[str, str]:
+        """(label, url) for the next thing to do with a row, shown as a button before its link."""
+        return "", ""
+
     def has_page(self, suffix: str) -> bool:
         """Whether this list's records have a page of that kind (some, like stock balances, have
         no edit page). A superuser holds every permission, so the permission alone is not enough."""
@@ -221,6 +225,7 @@ class RecordListView(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMixi
         for obj in context["object_list"]:
             link_label, link_url = self.row_link(obj, can_change)
             cells = [column.value(obj) for column in self.columns]
+            action_label, action_url = self.row_action(obj)
             rows.append(
                 {
                     "object": obj,
@@ -229,6 +234,8 @@ class RecordListView(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMixi
                     "labelled_cells": list(zip(labels, cells, strict=True)),
                     "link_label": link_label,
                     "link_url": link_url,
+                    "action_label": action_label,
+                    "action_url": action_url,
                 }
             )
         has_links = self.row_opens_detail or can_change

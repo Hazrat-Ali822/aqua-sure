@@ -230,6 +230,16 @@ class PurchaseScreenTests(TestCase):
         self.assertContains(response, "Lower the good quantity", status_code=400)
         self.assertFalse(PurchaseReceipt.objects.exists())
 
+    def test_order_list_offers_receive_only_once_an_order_can_be_received(self):
+        self.create_order()
+        purchase = PurchaseOrder.objects.get()
+        receive = reverse("purchases:receipt_create", args=[purchase.pk])
+        self.client.force_login(self.store)
+        self.assertNotContains(self.client.get(reverse("purchases:purchase_list")), receive)
+        self.approve(purchase)
+        self.client.force_login(self.store)
+        self.assertContains(self.client.get(reverse("purchases:purchase_list")), f'href="{receive}">Receive<')
+
     def test_future_receipt_date_is_rejected(self):
         self.create_order()
         purchase = PurchaseOrder.objects.get()
