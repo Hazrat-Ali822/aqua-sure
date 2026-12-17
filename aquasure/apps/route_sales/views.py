@@ -21,8 +21,17 @@ from apps.core.formats import show_date, show_datetime
 from apps.expenses.services import approved_route_expenses
 from apps.inventory.models import StockBalance, StockMovement
 from apps.payments.services import PaymentInput
+from apps.sales.models import SalesOrder
 
-from .forms import CheckInForm, DropForm, IssueStockForm, LoadForm, PlanOrderForm, SettleCashForm
+from .forms import (
+    CheckInForm,
+    DropForm,
+    IssueStockForm,
+    LoadForm,
+    PlanOrderForm,
+    PutOnLoadForm,
+    SettleCashForm,
+)
 from .models import (
     LOADING_STATUSES,
     Delivery,
@@ -503,6 +512,54 @@ class PlanOrderView(LoadFormView):
             self.load, form.cleaned_data["order"], user=self.request.user, request=self.request
         )
         return f"Order {drop.order.order_number} planned as drop {drop.delivery_number}."
+
+
+class PutOrderOnLoadView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
+    """From an order: choose the salesman load that will deliver it."""
+
+    permission_required = "route_sales.change_salesmanload"
+    template_name = "masterdata/form.html"
+
+    def setup_order(self, pk):
+        self.order = get_object_or_404(SalesOrder.objects.select_related("customer"), pk=pk)
+
+    def make_form(self):
+        data = self.request.POST if self.request.method == "POST" else None
+        return PutOnLoadForm(data, loads=SalesmanLoad.objects.filter(own_loads(self.request.user)))
+
+    def render_form(self, form, status=200):
+        note = "The salesman delivers the order from this load and saves the delivery at the customer."
+        if not form.fields["load"].queryset.exists():
+            note = "There is no load to put this order on. Make a salesman load first, then come back."
+        return self.render_to_response(
+            {
+                "form": form,
+                "nav_key": "sales_orders",
+                "heading": f"Put {self.order.order_number} on a load",
+                "list_url": reverse("sales:order_detail", args=[self.order.pk]),
+                "verbose_name_plural": self.order.order_number,
+                "form_note": note,
+            },
+            status=status,
+        )
+
+    def get(self, request, pk):
+        self.setup_order(pk)
+        return self.render_form(self.make_form())
+
+    def post(self, request, pk):
+        self.setup_order(pk)
+        form = self.make_form()
+        if not form.is_valid():
+            return self.render_form(form, status=400)
+        load = form.cleaned_data["load"]
+        try:
+            plan_order_drop(load, self.order, user=request.user, request=request)
+        except RouteError as exc:
+            form.add_error(None, str(exc))
+            return self.render_form(form, status=400)
+        messages.success(request, f"Order {self.order.order_number} is on load {load.load_number}.")
+        return HttpResponseRedirect(reverse("sales:order_detail", args=[self.order.pk]))
 
 
 class CheckInView(LoadFormView):

@@ -234,6 +234,16 @@ class OrderDetailView(DocumentDetailView):
             )
         if order.status == OrderStatus.DRAFT and can_change:
             actions.append(Action("Confirm order", reverse("sales:order_confirm", args=[order.pk])))
+        if (
+            order.is_open
+            and user.has_perm("route_sales.change_salesmanload")
+            and not order.deliveries.filter(status="planned").exists()
+        ):
+            actions.append(
+                Action(
+                    "Put on a load", reverse("route_sales:order_put_on_load", args=[order.pk]), method="get"
+                )
+            )
         if order.status in (OrderStatus.DRAFT, OrderStatus.CONFIRMED) and can_change:
             actions.append(
                 Action(

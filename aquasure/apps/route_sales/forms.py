@@ -15,7 +15,7 @@ from apps.inventory.models import Warehouse, WarehouseType
 from apps.sales.forms import PaymentFieldsMixin, quantity_field
 from apps.sales.models import OPEN_ORDER_STATUSES, SalesOrder
 
-from .models import DropStatus, SalesmanLoad
+from .models import LOADING_STATUSES, DropStatus, SalesmanLoad
 
 
 class LoadForm(MasterDataForm):
@@ -97,6 +97,27 @@ class PlanOrderForm(AccessibleErrorsMixin, forms.Form):
         .exclude(deliveries__status=DropStatus.PLANNED)
         .select_related("customer"),
     )
+
+
+class LoadChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, obj):
+        area = f", {obj.route_area}" if obj.route_area else ""
+        return f"{obj.load_number}: {obj.salesman.full_name}, {obj.load_date:%d %b %Y}{area}"
+
+
+class PutOnLoadForm(AccessibleErrorsMixin, forms.Form):
+    """Pick the salesman load that will deliver one order."""
+
+    load = LoadChoiceField(label="Salesman load", queryset=SalesmanLoad.objects.none())
+
+    def __init__(self, *args, loads, **kwargs):
+        super().__init__(*args, **kwargs)
+        field = self.fields["load"]
+        field.queryset = loads.filter(status__in=LOADING_STATUSES).select_related("salesman")
+        field.empty_label = "Choose a load"
+        only = field.queryset[:2]
+        if len(only) == 1:
+            self.initial.setdefault("load", only[0].pk)
 
 
 class DropForm(PaymentFieldsMixin, AccessibleErrorsMixin, forms.Form):

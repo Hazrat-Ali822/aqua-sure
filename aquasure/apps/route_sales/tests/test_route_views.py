@@ -188,6 +188,39 @@ class RouteViewTests(RouteFixtures, TestCase):
         self.assertEqual(cash_short.status, "waived")
         self.assertEqual(self.client.get(reverse("route_sales:load_detail", args=[load.pk])).status_code, 200)
 
+    def booked_order(self):
+        order = SalesOrder(customer=self.customer, order_date=timezone.localdate(), created_by=self.owner)
+        with transaction.atomic():
+            assign_order_number(order)
+            order.save()
+        SalesOrderItem.objects.create(order=order, product_variant=self.bottle, quantity=D("4"))
+        return confirm_order(order, user=self.owner)
+
+    def test_an_order_is_put_on_a_load_from_the_order_page(self):
+        order = self.booked_order()
+        self.login(self.storekeeper)
+        url = reverse("route_sales:order_put_on_load", args=[order.pk])
+        detail_url = reverse("sales:order_detail", args=[order.pk])
+        self.assertContains(self.client.get(detail_url), url)
+        self.assertContains(self.client.get(url), "There is no load to put this order on")
+
+        load = self.create_load()
+        self.login(self.storekeeper)
+        page = self.client.get(url)
+        self.assertContains(page, load.load_number)
+        self.assertRedirects(self.client.post(url, {"load": load.pk}), detail_url)
+        self.assertEqual(load.drops.get().order, order)
+        self.assertContains(self.client.get(detail_url), load.load_number)
+        # The order is already planned, so the button goes and a second try is refused.
+        self.assertNotContains(self.client.get(detail_url), url)
+        self.assertContains(self.client.post(url, {"load": load.pk}), "already planned", status_code=400)
+
+    def test_a_salesman_cannot_put_an_order_on_a_load(self):
+        order = self.booked_order()
+        self.login(self.salesman_user)
+        url = reverse("route_sales:order_put_on_load", args=[order.pk])
+        self.assertEqual(self.client.get(url).status_code, 403)
+
     def test_salesman_sees_only_their_own_loads(self):
         load = self.create_load()
         self.issue(load)
