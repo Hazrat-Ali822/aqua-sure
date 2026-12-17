@@ -783,3 +783,9 @@ Every control account still reconciled. Measured on SQLite with the test client:
 - Done, one commit each: name back to Inventory; **Add bottles** page (two reasons, cost per bottle required, main godown chosen at the start); docs and demo guide.
 - Checked: full suite, ruff, and an add in the browser on a scratch database followed by `check_ledger`.
 - Deploy: no migration, setting or static file change.
+
+## 2026-12-17 — Profit and production: no Month list
+
+- Request (owner): This month, Last month, the Month list and Custom did the same work.
+- Done: the Month list is removed; the date buttons stay, older months go through Custom. `?month=` in an old link now shows this month.
+- Deploy: no migration, setting or static file change.
