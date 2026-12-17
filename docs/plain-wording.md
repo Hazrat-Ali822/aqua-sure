@@ -58,7 +58,7 @@ The menu shows only these section names; the pages of the open section are tabs 
 
 ## Page and button names
 
-Every list, create, edit, detail and report page uses the same name as its menu link (for example "Stock received", "New stock received", "Bottles made"). Action buttons use plain verbs ("Save", "Approve", "Receive stock", "Mark bottles made"). A new-record form also has "Save and add another"; an expense or an order to a supplier has "Save and approve" for someone who may approve. Dated reports have "Today", "Yesterday", "This month" and "Last month".
+Every list, create, edit, detail and report page uses the same name as its menu link (for example "Stock received", "New stock received", "Bottles made"). Action buttons use plain verbs ("Save", "Approve", "Receive stock", "Mark bottles made"). A new-record form also has "Save and add another"; an expense has "Save and approve", and an order to a supplier "Place order", for someone who may approve. Dated reports have "Today", "Yesterday", "This month" and "Last month".
 
 Report columns: "Earned on bottles" (not "Gross margin"), "Sales made" (not "Invoices"), "Credit not used" (not "Unapplied credit"), "Total to collect", "Still to pay".
 

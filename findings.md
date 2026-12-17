@@ -430,3 +430,9 @@ The owner asked to shorten the sales path. These choices were made while doing i
 - Monthly records (salaries, commission) match any chosen date inside their month.
 - The Home profit card stays monthly so that it agrees with Profit and production.
 - "Yesterday" was removed from the report buttons; Custom covers it.
+
+## 2026-12-17 — Buying steps
+
+- Approval of an order stays (SRS 6.1). "Place order" only presses save and approve together, for someone who may do both.
+- History replaced the "Material that arrived" tab; that list is still behind the Home card.
+- Open: an order whose rejected items are never replaced stays "Partially received" for good (cancel is refused once something has arrived). Possible follow-up: "Close order, the rest will not come".

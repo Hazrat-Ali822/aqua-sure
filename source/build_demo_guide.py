@@ -432,7 +432,7 @@ page(
     say([
         "Pehle hum supplier ko order dete hain. Abhi na maal aaya, na paisa gaya; sirf order likha gaya hai.",
     ]),
-    header=step_header("STEP 1", "Order Approve karna", "Buying > Order material > (order kholein) > Approve"),
+    header=step_header("STEP 1", "Order ki manzoori", "Buying > Order material > (order kholein)"),
 )
 
 # ---------------------------------------------------------------------------------- Step 2
