@@ -197,19 +197,20 @@ d.table(FIELD, [
     ["Material row 1", "Preform 19 L; Quantity 500; Price per unit (PKR) 95"],
     ["Material row 2", "Cap 55 mm; Quantity 500; Price per unit (PKR) 6"],
 ], W2)
-d.p("The page is headed New order to supplier. Press Save. On the order page press Approve.")
+d.p("The page is headed New order to supplier. Press Place order.")
 d.table(CHECK, [
-    ["Order page after saving", "PO-000001, status Draft, Total PKR 50,500.00"],
-    ["After Approve", "Message \"Purchase order PO-000001 approved.\" and a Receive stock button."],
+    ["Order page after saving", "PO-000001, status Approved, Total PKR 50,500.00"],
+    ["Message and button", "\"PO-000001 (...) approved.\" and a Receive stock button."],
 ], W2)
 
 d.h2("B2. Receive the stock: press Receive stock on the order")
-d.p("Godown and Date received are already filled. Ten preforms arrived broken, so reject them.")
+d.p("Godown, Date received and the good quantities are already filled. Ten preforms arrived broken, so change "
+    "Preform 19 L good quantity to 490 and reject 10.")
 d.table(["Material", "Good quantity", "Rejected quantity"], [
     ["Preform 19 L", "490", "10"],
     ["Cap 55 mm", "500", "leave empty"],
 ], [0.4, 0.3, 0.3])
-d.p("Press Save stock received.")
+d.p("Press Receive stock.")
 d.table(CHECK, [
     ["Message", "Stock received and added to the godown (GRN-000001)."],
     ["Material that arrived page", "Status Received; Good 490 and 500; Rejected 10; Cost each PKR 95.00 and PKR 6.00"],

@@ -103,7 +103,7 @@ GROUPS = [
 ]
 
 MENU = [
-    ("Buying", "Order material, Material that arrived, Pay supplier"),
+    ("Buying", "Order material, History, Pay supplier"),
     ("Making", "Make bottles, What goes in a bottle, Water tests"),
     ("Stock", "Stock in godown, Stock history"),
     ("Selling", "Sell, Bills and orders, Customer accounts"),

@@ -196,7 +196,7 @@ class Flow(Flowable):
 
     BOXES = [
         ("Maal kharidna", "Buying > Order material"),
-        ("Maal aaya", "Buying > Material that arrived"),
+        ("Maal aaya", "Buying > Order material > Receive"),
         ("Supplier ko paisa", "Buying > Pay supplier"),
         ("Bottle banana", "Making > Make bottles"),
         ("Bottle bechna", "Selling > Bills and orders > Sales"),
@@ -409,7 +409,7 @@ page(
     ]),
     P(
         "[[Discount]] aur [[Tax]] me 0 rehne dein. Doosra maal (seal, label) Item 2 aur Item 3 me isi tarah bharein; "
-        "zyada ho to [[Add another item]] dabayein. Phir [[Save]] dabayein."
+        "zyada ho to [[Add another item]] dabayein. Phir [[Place order]] dabayein."
     ),
     header=step_header("STEP 1", "Supplier ko order dena", "Buying > Order material > New order to supplier"),
 )
@@ -421,8 +421,9 @@ page(
         (3, "Approved by", "Kis ne, kab manzoor kiya."),
     ]),
     P(
-        "[[Approve:]] naye (draft) order par [[Approve]] ka button hota hai. Owner Approve karta hai. Approve ke "
-        "baad order lock ho jata hai (badla nahi ja sakta) aur maal receive kiya ja sakta hai."
+        "[[Place order:]] naye order par Owner [[Place order]] dabata hai: save aur approve ek sath. Staff sirf "
+        "Save karta hai (draft), phir Owner [[Approve]] karta hai. Approve ke baad order badla nahi ja sakta aur "
+        "list me us par [[Receive]] ka button aa jata hai."
     ),
     example([
         "PO-000001 (1 Dec 2026), Chenab Packaging Works: 3,000 caps x 6.50 + 3,000 seals x 2.20 + 3,000 labels "
@@ -443,9 +444,9 @@ page(
         (3, "good quantity", "Jitna theek maal mila. Yeh stock me chala jata hai (\"Goes into stock\")."),
         (4, "rejected quantity", "Jitna kharab ya wapis hone wala maal. Yeh stock me nahi jata aur order par baqi "
             "rehta hai."),
-        (5, "Save stock received", "Sab check karke dabayein."),
+        (5, "Receive stock", "Sab check karke dabayein."),
     ]),
-    P("[[Notes]] me supplier ki delivery note ka number likh sakte hain (jaise DN-7743)."),
+    P("Quantity pehle se likhi hoti hai; kam ya kharab ho to badlein. [[Notes]]: delivery note number."),
     example([
         "GRN-000001 (2 Dec): 2,950 caps theek + 50 kharab; 3,000 seals; 2,900 labels. Stock me sirf theek maal "
         "gaya: PKR 34,475 ka.",
@@ -454,7 +455,7 @@ page(
         "Supplier ko 3,000 caps bhejne the. 2,950 theek nikle, 50 kharab wapis. Sirf 2,950 stock me gaye aur "
         "supplier ko bhi sirf 2,950 ke paise dene hain.",
     ]),
-    header=step_header("STEP 2", "Maal receive karna", "Buying > Order material > (order kholein) > Receive stock"),
+    header=step_header("STEP 2", "Maal receive karna", "Buying > Order material > Receive"),
 )
 page(
     shot("grn_detail", 322, "Material that arrived (GRN) ka page: receive hone ke baad."),
@@ -470,8 +471,8 @@ page(
     example([
         "GRN-000003 (13 Dec): Chenab ki delivery note DN-7743, 100 labels baqi maal aaya x PKR 3.00 = PKR 300.",
     ]),
-    P("[[Kahan dekhein:]] Buying > Material that arrived (list), Stock > Stock in godown, Reports > Money we owe."),
-    header=step_header("STEP 2", "Maal aa gaya: natija", "Buying > Material that arrived > (GRN kholein)"),
+    P("[[Kahan dekhein:]] Buying > History (saare orders), Stock > Stock in godown, Reports > Money we owe."),
+    header=step_header("STEP 2", "Maal aa gaya: natija", "Buying > History > (order kholein) > GRN"),
 )
 
 # ---------------------------------------------------------------------------------- Step 3
@@ -812,9 +813,9 @@ S.append(table(
     ["#", "Kya karein", "Kya likhein", "Badlav (hisaab se)"],
     [
         ["1", "Home dikhayein", "Quick actions aur Today samjhayein.", "Koi badlav nahi."],
-        ["2", "Step 1: order", "Chenab Packaging Works, 19 L bottle cap, 1000 x 6.50 = 6,500. Save, phir Approve.",
+        ["2", "Step 1: order", "Chenab Packaging Works, 19 L bottle cap, 1000 x 6.50 = 6,500. Place order.",
             "Stock me farq nahi."],
-        ["3", "Step 2: maal receive", "Order kholein > Receive stock: good 1000, rejected 0.",
+        ["3", "Step 2: maal receive", "Order material me Receive: good 1000 (pehle se likha), rejected 0.",
             "Caps 2,049 se 3,049. Money we owe 14,775 se 21,275."],
         ["4", "Step 3: supplier ko paisa", "Chenab, 5,000, Paid from 1110 Bank.", "Money we owe 21,275 se 16,275."],
         ["5", "Step 4: bottle banana", "Plan 100 bottle. Phir Mark bottles made: Made 100, Good 98, Bad 2.",
