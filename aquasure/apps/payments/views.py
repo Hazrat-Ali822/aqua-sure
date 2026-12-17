@@ -533,7 +533,7 @@ class SupplierPaymentListView(RecordListView):
     url_namespace = "payments"
     url_prefix = "supplier_payment"
     nav_key = "supplier_payments"
-    title = "Payments to suppliers"
+    title = "Pay supplier"
     row_opens_detail = True
     add_label = "New payment to supplier"
     related_links = (("Supplier balances", "payments:supplier_balances", "payments.view_supplierpayment"),)
@@ -562,7 +562,7 @@ class SupplierPaymentCreateView(LoginRequiredMixin, PermissionRequiredMixin, Tem
                 "intro": "The payment reduces what is owed to the supplier for goods received. Paying more "
                 "than is owed leaves an advance with the supplier.",
                 "back_url": reverse("payments:supplier_payment_list"),
-                "back_label": "Payments to suppliers",
+                "back_label": "Pay supplier",
                 "submit_label": "Save payment",
             },
             status=status,
@@ -600,7 +600,7 @@ class SupplierPaymentDetailView(DocumentDetailView):
     model = SupplierPayment
     nav_key = "supplier_payments"
     list_url_name = "payments:supplier_payment_list"
-    list_label = "Payments to suppliers"
+    list_label = "Pay supplier"
 
     def status(self):
         return "Paid", "ok"
@@ -694,7 +694,7 @@ class SupplierBalanceListView(LoginRequiredMixin, PermissionRequiredMixin, Templ
                 "back_link": back_link_context(
                     self.request.user,
                     (
-                        "Payments to suppliers",
+                        "Pay supplier",
                         "payments:supplier_payment_list",
                         "payments.view_supplierpayment",
                     ),

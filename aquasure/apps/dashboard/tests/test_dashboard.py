@@ -48,7 +48,7 @@ class DashboardTests(TestCase):
         response = self.client.get(reverse("dashboard:home"))
         # Sidebar entries share these words, so each is matched by the home page's own card markup.
         for markup in (
-            f'<h3><a href="{reverse("purchases:receipt_list")}">Stock received</a></h3>',
+            f'<h3><a href="{reverse("purchases:receipt_list")}">Material that arrived</a></h3>',
             f'<h3><a href="{reverse("reports:production")}">Bottles made</a></h3>',
             f'<h3><a href="{reverse("reports:sales")}">Sales</a></h3>',
             f'<h3><a href="{reverse("payments:payment_list")}">Money received</a></h3>',

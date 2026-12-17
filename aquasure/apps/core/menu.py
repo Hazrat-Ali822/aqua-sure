@@ -47,14 +47,19 @@ SECTIONS = (
         "inbox",
         (
             Page(
-                "Orders to suppliers",
+                "Order material",
                 "purchases:purchase_list",
                 "purchases.view_purchaseorder",
                 "purchase_orders",
             ),
-            Page("Stock received", "purchases:receipt_list", "purchases.view_purchasereceipt", "receipts"),
             Page(
-                "Payments to suppliers",
+                "Material that arrived",
+                "purchases:receipt_list",
+                "purchases.view_purchasereceipt",
+                "receipts",
+            ),
+            Page(
+                "Pay supplier",
                 "payments:supplier_payment_list",
                 "payments.view_supplierpayment",
                 "supplier_payments",
@@ -65,10 +70,10 @@ SECTIONS = (
         "Making",
         "flask",
         (
-            Page("Bottles made", "production:batch_list", "production.view_productionbatch", "batches"),
-            Page("Recipes", "production:recipe_list", "production.view_recipe", "recipes"),
+            Page("Make bottles", "production:batch_list", "production.view_productionbatch", "batches"),
+            Page("What goes in a bottle", "production:recipe_list", "production.view_recipe", "recipes"),
             Page(
-                "Quality checks", "production:parameter_list", "production.view_qualityparameter", "quality"
+                "Water tests", "production:parameter_list", "production.view_qualityparameter", "quality"
             ),
         ),
     ),
@@ -77,12 +82,12 @@ SECTIONS = (
         "layers",
         (
             Page(
-                "Material stock",
+                "Material in godown",
                 "inventory:material_stock_list",
                 "inventory.view_stockbalance",
                 "material_stock",
             ),
-            Page("Stock in and out", "inventory:movement_list", "inventory.view_stockmovement", "movements"),
+            Page("Stock history", "inventory:movement_list", "inventory.view_stockmovement", "movements"),
         ),
     ),
     Section(

@@ -600,7 +600,7 @@ class ProductionReportView(ReportView):
 class StockMovementReportView(ReportView):
     permission_required = "reports.view_stock_report"
     slug = "stock-movement"
-    title = "Stock in and out"
+    title = "Stock history"
     description = (
         "Opening stock, stock in, stock out and closing stock for each item, in quantity and value at "
         "cost. For all locations together, transfers between locations are left out because they "
@@ -898,7 +898,7 @@ REPORTS = (
         "How many bottles were made, and how many were bad.",
     ),
     (
-        "Stock in and out",
+        "Stock history",
         "reports:stock_movement",
         "reports.view_stock_report",
         "Stock at the start, in, out, and what is left.",

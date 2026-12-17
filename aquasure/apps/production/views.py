@@ -58,9 +58,12 @@ class ParameterViewMixin:
     url_prefix = "parameter"
     nav_key = "quality"
 
+    def base_context(self):
+        return super().base_context() | {"verbose_name_plural": "water tests"}
+
 
 class ParameterListView(ParameterViewMixin, RecordListView):
-    title = "Quality checks"
+    title = "Water tests"
     add_label = "New quality check"
     description = (
         "Water tests and their safe limits. Take the limits from your laboratory or the "
@@ -97,9 +100,12 @@ class RecipeViewMixin:
     url_prefix = "recipe"
     nav_key = "recipes"
 
+    def base_context(self):
+        return super().base_context() | {"verbose_name_plural": "what goes in a bottle"}
+
 
 class RecipeListView(RecipeViewMixin, RecordListView):
-    title = "Recipes"
+    title = "What goes in a bottle"
     description = (
         "How much material each product needs. An approved recipe cannot be changed; "
         "make a new version instead."
@@ -149,6 +155,7 @@ class RecipeDetailView(DocumentDetailView):
     model = Recipe
     nav_key = "recipes"
     list_url_name = "production:recipe_list"
+    list_label = "What goes in a bottle"
 
     def status(self):
         return (
@@ -237,7 +244,7 @@ class BatchListView(RecordListView):
     url_namespace = "production"
     url_prefix = "batch"
     nav_key = "batches"
-    title = "Bottles made"
+    title = "Make bottles"
     row_opens_detail = True
     add_label = "Plan bottles to make"
     columns = (
@@ -273,7 +280,7 @@ class BatchCreateView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView)
                 "nav_key": "batches",
                 "heading": "Plan bottles to make",
                 "list_url": reverse("production:batch_list"),
-                "verbose_name_plural": "bottles made",
+                "verbose_name_plural": "make bottles",
                 "form_note": "The recipe in use on this date decides how much material each bottle needs.",
             },
             status=status,
@@ -323,7 +330,7 @@ class BatchDetailView(DocumentDetailView):
     model = ProductionBatch
     nav_key = "batches"
     list_url_name = "production:batch_list"
-    list_label = "Bottles made"
+    list_label = "Make bottles"
 
     def status(self):
         batch = self.object
@@ -420,10 +427,10 @@ class BatchDetailView(DocumentDetailView):
         return [
             materials,
             Section(
-                "Quality checks",
+                "Water tests",
                 ["Parameter", "Measured", "Limits", "Result", "Remarks"],
                 checks,
-                empty="No quality checks recorded.",
+                empty="No water tests recorded.",
             ),
         ]
 

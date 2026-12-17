@@ -9,7 +9,7 @@
 <div class="page-header">
   <div>
     <h1>Mark bottles made for {{ batch.batch_number }}</h1>
-    <p>{{ batch.product_variant }}. Saving takes the materials out of Material stock and puts the good bottles into Bottle inventory by itself. Nothing needs to be added by hand.</p>
+    <p>{{ batch.product_variant }}. Saving takes the materials out of Material in godown and puts the good bottles into Bottle inventory by itself. Nothing needs to be added by hand.</p>
   </div>
 </div>
 
@@ -55,7 +55,7 @@
   </section>
 
   <section class="subforms" aria-labelledby="checks-title">
-    <h2 id="checks-title">Quality checks</h2>
+    <h2 id="checks-title">Water tests</h2>
     {% if form.check_rows %}
     <div class="table-wrap">
       <table class="data-table line-table">

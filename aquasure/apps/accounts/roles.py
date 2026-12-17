@@ -393,11 +393,11 @@ def _records(key: str, label: str, section: str, *models: str, add: bool = True,
 # In the order of the menu. No permission may belong to two areas (a test checks this), so what the form
 # shows for an area is always what that area alone gave.
 ACCESS_AREAS: tuple[Area, ...] = (
-    _records("purchase_orders", "Orders to suppliers", "Buying", *PURCHASE_ORDERS),
-    Area("receipts", "Stock received", "Buying", view=VIEW_RECEIPTS, add=POST_RECEIPTS),
-    _records("batches", "Bottles made", "Making", *BATCHES),
-    _records("recipes", "Recipes", "Making", *RECIPES),
-    _records("quality", "Quality checks", "Making", *QUALITY_PARAMETERS),
+    _records("purchase_orders", "Order material", "Buying", *PURCHASE_ORDERS),
+    Area("receipts", "Material that arrived", "Buying", view=VIEW_RECEIPTS, add=POST_RECEIPTS),
+    _records("batches", "Make bottles", "Making", *BATCHES),
+    _records("recipes", "What goes in a bottle", "Making", *RECIPES),
+    _records("quality", "Water tests", "Making", *QUALITY_PARAMETERS),
     Area("stock", "Stock and inventory", "Stock", view=VIEW_STOCK),
     _records("sales_orders", "Customer orders", "Selling", *SALES_ORDERS),
     Area("sales", "Sales", "Selling", view=VIEW_INVOICES, add=COUNTER_SALES),

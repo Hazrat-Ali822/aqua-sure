@@ -309,7 +309,7 @@ class LoadDetailView(VisibleLoadMixin, DocumentDetailView):
                 empty="No shortages.",
             ),
             Section(
-                "Stock in and out",
+                "Stock history",
                 ["Movement", "Type", "Location", "Notes"],
                 movements,
                 empty="No stock moved yet.",

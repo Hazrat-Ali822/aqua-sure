@@ -116,7 +116,7 @@ class StockBalanceListView(RecordListView):
         total = self.get_queryset().aggregate(total=Sum("total_value"))["total"]
         context["summary"] = f"Total value of the stock listed: {money(total or 0)}"
         context["related_links"] = (
-            [{"label": "Stock in and out", "url": reverse("inventory:movement_list")}]
+            [{"label": "Stock history", "url": reverse("inventory:movement_list")}]
             if self.history_link and self.request.user.has_perm("inventory.view_stockmovement")
             else []
         )
@@ -133,7 +133,7 @@ class BottleStockListView(StockBalanceListView):
     title = "Bottle inventory"
     description = (
         "Ready bottles for sale: how many of each size are in each godown, and their average cost. "
-        "Bottles come in by themselves when Bottles made is saved; they cannot be added by hand."
+        "Bottles come in by themselves when they are saved under Make bottles; they cannot be added by hand."
     )
     adjust_label = "Remove bottles"
     adjust_url_name = "inventory:bottle_removal_create"
@@ -150,7 +150,7 @@ class MaterialStockListView(StockBalanceListView):
     history_link = False
     url_prefix = "material_stock"
     nav_key = "material_stock"
-    title = "Material stock"
+    title = "Material in godown"
     description = (
         "How much of each material (caps, empty bottles, labels) is in each godown, and its average cost."
     )
@@ -164,12 +164,12 @@ class MaterialStockListView(StockBalanceListView):
 
 class StockMovementListView(RecordListView):
     date_field = "movement_date"
-    back_link = ("Material stock", "inventory:material_stock_list", "inventory.view_stockbalance")
+    back_link = ("Material in godown", "inventory:material_stock_list", "inventory.view_stockbalance")
     model = StockMovement
     url_namespace = "inventory"
     url_prefix = "movement"
     nav_key = "movements"
-    title = "Stock in and out"
+    title = "Stock history"
     description = (
         "Every time stock came in or went out. Entries are never changed; a mistake is fixed by a new entry."
     )
@@ -367,8 +367,8 @@ class BottleRemovalCreateView(AdjustmentCreateView):
     formset_item_name = "bottle size"
     success_message = "Bottles removed ({number})."
     formset_hint = (
-        "Leave unused rows empty. Bottles come into inventory by themselves when you save Bottles made; "
-        "they cannot be added here."
+        "Leave unused rows empty. Bottles come into inventory by themselves "
+        "when you save them under Make bottles; they cannot be added here."
     )
     form_note = (
         "Bottles removed are posted immediately and cannot be edited. A wrong entry is corrected by "

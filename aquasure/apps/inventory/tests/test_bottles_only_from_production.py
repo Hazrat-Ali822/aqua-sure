@@ -1,4 +1,4 @@
-"""Bottles enter inventory only when Bottles made is saved; they cannot be added by hand.
+"""Bottles enter inventory only when they are saved under Make bottles; they cannot be added by hand.
 
 Stock adjusts materials (add or remove); Inventory only removes bottles, on its own page.
 """
@@ -139,7 +139,7 @@ class AdjustStockTests(TestCase):
         self.assertContains(page, reverse("inventory:bottle_removal_create"))
         self.assertContains(page, "Remove bottles")
         self.assertNotContains(page, "Adjust stock")
-        self.assertContains(page, "Bottles come in by themselves when Bottles made is saved")
+        self.assertContains(page, "Bottles come in by themselves when they are saved under Make bottles")
         stock = self.client.get(reverse("inventory:material_stock_list"))
         self.assertContains(stock, "Adjust stock")
         self.assertContains(stock, reverse("inventory:adjustment_create"))

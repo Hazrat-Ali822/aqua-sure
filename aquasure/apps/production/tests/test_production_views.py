@@ -156,7 +156,7 @@ class ProductionScreenTests(TestCase):
             plan_page,
             'class="account-link topbar-back" href="'
             + reverse("production:batch_list")
-            + '">&larr; Bottles made</a>',
+            + '">&larr; Make bottles</a>',
         )
         self.assertNotContains(plan_page, "Production batches")
         response = self.client.post(
@@ -176,7 +176,7 @@ class ProductionScreenTests(TestCase):
             response,
             'class="account-link topbar-back" href="'
             + reverse("production:batch_list")
-            + '">&larr; Bottles made</a>',
+            + '">&larr; Make bottles</a>',
         )
         for text in ("Godown", "Should make", "Should use"):
             self.assertContains(response, text)

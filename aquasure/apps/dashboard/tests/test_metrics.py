@@ -278,7 +278,7 @@ class NeedsAttentionTests(MetricsBase):
         allowed.user_permissions.add(Permission.objects.get(codename="view_purchaseorder"))
         self.assertEqual(
             metrics.needs_attention(allowed),
-            [("Orders to suppliers waiting for approval", 1, "purchases:purchase_list")],
+            [("Material orders waiting for approval", 1, "purchases:purchase_list")],
         )
 
 

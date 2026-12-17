@@ -59,10 +59,13 @@ class PurchaseViewMixin:
     nav_key = "purchase_orders"
     add_links = {"supplier": ("suppliers:supplier_create", "Add a new supplier")}
 
+    def base_context(self):
+        return super().base_context() | {"verbose_name_plural": "order material"}
+
 
 class PurchaseListView(PurchaseViewMixin, RecordListView):
     date_field = "order_date"
-    title = "Orders to suppliers"
+    title = "Order material"
     add_label = "New order to supplier"
     row_opens_detail = True
     columns = (
@@ -127,6 +130,7 @@ class PurchaseDetailView(DocumentDetailView):
     model = PurchaseOrder
     nav_key = "purchase_orders"
     list_url_name = "purchases:purchase_list"
+    list_label = "Order material"
 
     def status(self):
         return self.object.get_status_display(), STATUS_TONES[self.object.status]
@@ -203,7 +207,7 @@ class PurchaseDetailView(DocumentDetailView):
                 numeric_from=1,
             ),
             Section(
-                "Stock received",
+                "Material that arrived",
                 ["Receipt", "Date", "Received by", "Godown"],
                 receipts,
                 empty="Nothing received yet.",
@@ -434,7 +438,7 @@ class ReceiptListView(RecordListView):
     url_namespace = "purchases"
     url_prefix = "receipt"
     nav_key = "receipts"
-    title = "Stock received"
+    title = "Material that arrived"
     description = "Stock that arrived from suppliers. To receive stock, open an approved order to a supplier."
     row_opens_detail = True
     create_allowed = False
@@ -454,7 +458,7 @@ class ReceiptDetailView(DocumentDetailView):
     model = PurchaseReceipt
     nav_key = "receipts"
     list_url_name = "purchases:receipt_list"
-    list_label = "Stock received"
+    list_label = "Material that arrived"
 
     def status(self):
         return "Received", "ok"

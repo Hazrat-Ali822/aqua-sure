@@ -75,10 +75,10 @@ class SidebarTests(TestCase):
         for section in SECTIONS:
             labels.update(page.label for page in section.pages)
         for text in (
-            "Stock received",
-            "Bottles made",
+            "Material that arrived",
+            "Make bottles",
             "Bottle inventory",
-            "Material stock",
+            "Material in godown",
             "Money received",
             "Customer balances",
             "Bottles with customers",

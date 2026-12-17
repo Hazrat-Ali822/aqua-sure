@@ -41,7 +41,7 @@
   <div class="dash-grid">
     {% if period.stock_received %}
     <article class="dash-card">
-      <h3><a href="{% url 'purchases:receipt_list' %}">Stock received</a></h3>
+      <h3><a href="{% url 'purchases:receipt_list' %}">Material that arrived</a></h3>
       {% if period.stock_received.count %}
       <p class="dash-figure">{{ period.stock_received.count }} {{ period.stock_received.count|pluralize:"delivery,deliveries" }}</p>
       <ul class="dash-lines">

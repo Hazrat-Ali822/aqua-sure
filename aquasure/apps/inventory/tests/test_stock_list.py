@@ -68,7 +68,7 @@ class StockListStatusTests(TestCase):
     def test_the_material_page_shows_the_unit_and_the_bottle_page_does_not_search_materials(self):
         response = self.client.get(reverse("inventory:material_stock_list"))
         self.assertContains(response, "<h1")
-        self.assertContains(response, "Material stock")
+        self.assertContains(response, "Material in godown")
         self.assertEqual(
             [r["cells"][2] for r in response.context["rows"]],
             [f"500 {self.cap.unit.symbol}"],

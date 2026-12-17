@@ -233,7 +233,7 @@ def needs_attention(user, today: date | None = None) -> list[tuple[str, int, str
     overused = ProductionConsumption.objects.filter(batch=OuterRef("pk"), actual_qty__gt=F("planned_qty"))
     checks = (
         (
-            "Orders to suppliers waiting for approval",
+            "Material orders waiting for approval",
             "purchases.view_purchaseorder",
             lambda: PurchaseOrder.objects.filter(status=PurchaseStatus.DRAFT).count(),
             "purchases:purchase_list",
