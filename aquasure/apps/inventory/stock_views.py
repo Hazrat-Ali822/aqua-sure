@@ -146,6 +146,7 @@ class BottleStockListView(StockBalanceListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        context["removes"] = True  # that button takes bottles out, so it must not look like "add"
         if self.request.user.has_perm("production.add_productionbatch"):
             context["main_action"] = {"label": "Make bottles", "url": reverse("production:batch_create")}
         return context
