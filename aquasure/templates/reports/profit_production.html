@@ -22,7 +22,8 @@
   <button class="btn btn-outline btn-sm" type="submit">Show</button>
 </form>
 
-<form method="get" class="filter-bar list-filters" data-auto-submit>
+{# Not .list-filters: a second folded panel would put two "Filters" buttons on a phone. #}
+<form method="get" class="filter-bar" data-auto-submit>
   <div class="field">
     <label for="id_month">Month</label>
     <select name="month" id="id_month">
