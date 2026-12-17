@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+from django.db import transaction
 from django.db.models import Q
 from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import get_object_or_404
@@ -26,6 +27,7 @@ from apps.sales.models import SalesOrder
 from .forms import (
     CheckInForm,
     DropForm,
+    EndOfDayForm,
     IssueStockForm,
     LoadForm,
     PlanOrderForm,
@@ -345,9 +347,12 @@ class LoadDetailView(VisibleLoadMixin, DocumentDetailView):
             actions.append(
                 Action("Record delivery", reverse("route_sales:drop_create", args=[load.pk]), method="get")
             )
-        if status in (LoadStatus.ISSUED, LoadStatus.ON_ROUTE) and user.has_perm(
-            "route_sales.check_in_salesmanload"
-        ):
+        out = status in (LoadStatus.ISSUED, LoadStatus.ON_ROUTE)
+        if out and user.has_perms(EndOfDayView.permission_required):
+            actions.append(
+                Action("End of day", reverse("route_sales:end_of_day", args=[load.pk]), method="get")
+            )
+        elif out and user.has_perm("route_sales.check_in_salesmanload"):
             actions.append(
                 Action(
                     "Check in returned stock",
@@ -594,6 +599,54 @@ class CheckInView(LoadFormView):
             request=self.request,
         )
         return f"{self.load.load_number} checked in. The cash can now be settled."
+
+
+class EndOfDayView(LoadFormView):
+    """Count what came back and take the cash on one screen. Both are saved, or neither."""
+
+    permission_required = ("route_sales.check_in_salesmanload", "route_sales.settle_salesmanload")
+    allowed_statuses = (LoadStatus.ISSUED, LoadStatus.ON_ROUTE)
+    heading = "End of day"
+    submit_label = "Save end of day"
+
+    @property
+    def form_note(self):
+        cash, _ = load_collections(self.load)
+        expenses = approved_route_expenses(self.load)
+        return (
+            f"Cash to hand over: {money(cash - expenses)} (collected {money(cash)}, less approved expenses "
+            f"{money(expenses)}). Count what came back. If the salesman works on a phone without a "
+            "connection, wait until their \u201cWaiting to send\u201d list is empty."
+        )
+
+    def make_form(self):
+        items = list(
+            self.load.items.select_related("product_variant__product", "product_variant__capacity_unit")
+        )
+        return EndOfDayForm(self.data(), items=items, containers=container_summary(self.load))
+
+    def perform(self, form):
+        data = form.cleaned_data
+        with transaction.atomic():
+            check_in_load(
+                self.load,
+                counts={pk: ReturnCount(*values) for pk, values in form.counts().items()},
+                container_counts={pk: ReturnCount(*values) for pk, values in form.container_counts().items()},
+                damaged_location=data["damaged_location"],
+                user=self.request.user,
+                notes=data["notes"],
+                request=self.request,
+            )
+            settlement = settle_cash(
+                self.load,
+                cash_handed_over=data["cash_handed_over"],
+                user=self.request.user,
+                request=self.request,
+            )
+        if settlement.cash_difference < 0:
+            shortfall = money(-settlement.cash_difference)
+            return f"{self.load.load_number} closed with a cash shortage of {shortfall}."
+        return f"{self.load.load_number} closed for the day."
 
 
 class SettleCashView(LoadFormView):

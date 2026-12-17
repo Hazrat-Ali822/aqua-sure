@@ -237,6 +237,37 @@ class RouteViewTests(RouteFixtures, TestCase):
         self.assertEqual(load.status, LoadStatus.ON_ROUTE)
         self.assertEqual(load.accepted_at, load.drops.get().delivered_at)
 
+    def test_end_of_day_checks_in_and_settles_together(self):
+        load = self.create_load()
+        self.issue(load)
+        self.accept(load)
+        self.client.post(reverse("route_sales:drop_create", args=[load.pk]), self.drop_data())
+        url = reverse("route_sales:end_of_day", args=[load.pk])
+        detail = reverse("route_sales:load_detail", args=[load.pk])
+        for user in (self.storekeeper, self.accountant):
+            self.login(user)
+            self.assertEqual(self.client.get(url).status_code, 403)
+        self.login(self.owner)
+        self.assertContains(self.client.get(detail), url)
+        self.assertContains(self.client.get(url), "Cash to hand over: PKR 500.00")
+        item = load.items.get()
+        data = {
+            "damaged_location": "",
+            "notes": "",
+            "cash_handed_over": "500",
+            f"returned_{item.pk}": "14",
+            f"damaged_{item.pk}": "",
+            f"short_{item.pk}": "",
+        }
+        # A count that does not add up saves neither the stock nor the cash.
+        self.assertContains(self.client.post(url, data), "leaves 15", status_code=400)
+        load.refresh_from_db()
+        self.assertEqual(load.status, LoadStatus.ON_ROUTE)
+        data[f"returned_{item.pk}"] = "15"
+        self.assertRedirects(self.client.post(url, data), detail)
+        load.refresh_from_db()
+        self.assertEqual(load.status, LoadStatus.SETTLED)
+
     def test_salesman_sees_only_their_own_loads(self):
         load = self.create_load()
         self.issue(load)

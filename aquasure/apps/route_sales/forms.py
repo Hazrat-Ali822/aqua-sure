@@ -322,6 +322,17 @@ class CheckInForm(AccessibleErrorsMixin, forms.Form):
         }
 
 
+class EndOfDayForm(CheckInForm):
+    """Check-in and cash together, for someone who may do both."""
+
+    cash_handed_over = forms.DecimalField(
+        label="Cash handed over (PKR)", max_digits=14, decimal_places=2, min_value=Decimal("0")
+    )
+
+    def header_fields(self):
+        return [self["cash_handed_over"], *super().header_fields()]
+
+
 class SettleCashForm(AccessibleErrorsMixin, forms.Form):
     cash_handed_over = forms.DecimalField(
         label="Cash handed over (PKR)", max_digits=14, decimal_places=2, min_value=Decimal("0")

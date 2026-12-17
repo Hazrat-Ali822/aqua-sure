@@ -222,5 +222,6 @@ Rules for every screen:
 | Customer orders and sales | Channel (box, column and line) | Not asked or shown: an order with a salesman is a salesman order (the Sales report can still group by Channel) |
 | A return | Credit goes to that sale only; the rest is applied by hand | Credit goes to that sale, then by itself to the customer's oldest unpaid sales |
 | Salesman load | Accept load and start route (a step before any delivery) | Not needed: the salesman's first delivery starts the route. "Accept load" stays for one who wants to confirm first |
+| Salesman load | Check in returned stock, then Settle cash (two screens) | End of day: one screen for someone who may do both. Those who may do only one keep the old button |
 
 Accountant screens under "For accountant" keep their accounting words.
