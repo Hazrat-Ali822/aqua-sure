@@ -106,7 +106,7 @@ MENU = [
     ("Buying", "Orders to suppliers, Stock received, Payments to suppliers"),
     ("Making", "Bottles made, Recipes, Quality checks"),
     ("Stock", "Stock in godown, Stock in and out"),
-    ("Selling", "Customer orders, Sales, Returns, Money received, Customer balances, Bottles with customers"),
+    ("Selling", "Start selling, Customer orders, Sales, Returns, Money received, Customer balances, Bottles with customers"),
     ("Delivery", "Salesman loads, Deliveries, Salesman shortages"),
     ("Expenses and salary", "Expenses, Salaries, Salary setup, Advances, Commission"),
     ("Setup", "Products, Prices, Raw materials, Customers, Suppliers, Employees, Vehicles, Godowns"),

@@ -396,8 +396,8 @@ d.table(CHECK, [
     ["Delivery page", "Message \"Delivery saved (DL-000001).\" DL-000001 (Madina General Store) Delivered"],
 ], W2)
 
-d.h2("G5. Check in what came back (as owner)")
-d.p("Sign out and sign in as the owner. Open LD-000001 and press Check in returned stock. One bottle is "
+d.h2("G5. End of day (as owner)")
+d.p("Sign out and sign in as the owner. Open LD-000001 and press End of day. One bottle is "
     "missing.")
 d.table(FIELD, [
     ["Returned good 19 L", "19"],
@@ -405,14 +405,10 @@ d.table(FIELD, [
     ["Short 19 L", "1"],
     ["Empties handed in 19 L bottle", "10"],
     ["Damaged empties / Short empties", "0 / 0"],
+    ["Cash handed over (PKR)", "5400"],
 ], W2)
 d.p("The rule: returned good + damaged + short must equal what is left on the vehicle (50 - 30 = 20). "
-    "Press Save count.")
-
-d.h2("G6. Settle the cash: press Settle cash")
-d.table(CHECK, [["Collected on this load", "Cash collected PKR 5,400.00; Cash expected in hand PKR 5,400.00"]],
-        W2)
-d.p("Cash handed over (PKR) = 5400. Press Settle load.")
+    "The note at the top says Cash to hand over: PKR 5,400.00. Press Save end of day.")
 d.table(CHECK, [
     ["Load page", "Status Settled"],
     ["Delivery > Salesman shortages", "SH-000001, Bilal Ahmed, Stock, 1, PKR 103.18, Open"],
