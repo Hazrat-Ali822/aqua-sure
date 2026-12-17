@@ -743,6 +743,6 @@ Every control account still reconciled. Measured on SQLite with the test client:
 
 - Request (owner): after sales, fix the data entry and reports workflow the same way.
 - Done, one commit each: "Pay supplier" on a stock receipt with the supplier chosen; "Save and approve" on expenses and orders to suppliers; "Save and add another" on new-record forms; Today / Yesterday / This month / Last month above dated reports; report list says what each report tells, and report words are plain.
-- Tests: 810 pass (5 PostgreSQL-only skipped); ruff clean; no migration. Not checked in a browser. Not pushed.
+- Tests: 812 pass (5 PostgreSQL-only skipped); ruff clean; no migration. Not checked in a browser. Not pushed.
 - Guides not updated: the old steps in them still work.
 - Deploy: no migration, no new setting; `app.css` changed, so collectstatic (in the usual line) and Ctrl+F5.
