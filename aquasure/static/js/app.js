@@ -316,19 +316,42 @@
   });
 })();
 
-// "Custom" above a report or list: show the date boxes (folded away on a phone) and put the cursor in From.
+// "Custom" above a report or list: the From and To boxes stay out of the way until it is chosen.
 (function () {
   "use strict";
 
   document.querySelectorAll("[data-custom-dates]").forEach(function (link) {
-    link.addEventListener("click", function (event) {
-      const box = document.getElementById(link.getAttribute("href").slice(1));
-      if (!box) {
-        return;
+    const box = document.getElementById(link.getAttribute("href").slice(1));
+    if (!box) {
+      return;
+    }
+    const form = box.form;
+    const fields = [box, form.elements.namedItem("end")].map(function (input) {
+      return input && input.closest(".field");
+    });
+    // A form with nothing but the two dates goes away altogether, with its "Filters" button on a phone.
+    const datesOnly = !form.querySelector('select, input:not([type="hidden"]):not([name="start"]):not([name="end"])');
+    const toggle = form.parentNode.querySelector(".filter-toggle");
+
+    function show(visible) {
+      fields.forEach(function (field) {
+        if (field) {
+          field.hidden = !visible;
+        }
+      });
+      if (datesOnly) {
+        form.hidden = !visible;
+        if (toggle) {
+          toggle.style.display = visible ? "" : "none";
+        }
       }
+    }
+
+    show(link.hasAttribute("aria-current"));
+    link.addEventListener("click", function (event) {
       event.preventDefault();
-      box.form.classList.remove("is-folded");
-      const toggle = box.form.parentNode.querySelector(".filter-toggle");
+      show(true);
+      form.classList.remove("is-folded");
       if (toggle) {
         toggle.setAttribute("aria-expanded", "true");
       }
