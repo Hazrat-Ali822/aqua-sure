@@ -316,13 +316,13 @@ class SalesOrderTests(SalesTestBase):
         price_order_items(order)
         return order
 
-    def test_confirm_prices_and_locks_the_order(self):
+    def test_confirm_prices_the_order_and_it_stays_editable_until_planned(self):
         order = self.make_order()
         self.assertEqual(order.total, D("2000.00"))
         confirm_order(order, user=self.user)
         order.refresh_from_db()
         self.assertEqual(order.status, OrderStatus.CONFIRMED)
-        self.assertFalse(order.is_editable)
+        self.assertTrue(order.is_editable)
         with self.assertRaises(SalesError):
             confirm_order(order, user=self.user)
 

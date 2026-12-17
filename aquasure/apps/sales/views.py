@@ -137,6 +137,13 @@ class OrderCreateView(OrderFormMixin, RecordCreateView):
         assign_order_number(instance)
         instance.created_by = self.request.user
 
+    def after_save(self, formset):
+        super().after_save(formset)
+        # A new order is confirmed as it is saved, so nobody has to open it and press Confirm.
+        # Someone who may add orders but not change them leaves it as a draft for a person who may.
+        if self.request.user.has_perm("sales.change_salesorder"):
+            confirm_order(self.object, user=self.request.user, request=self.request)
+
 
 class OrderUpdateView(OrderFormMixin, RecordUpdateView):
     def can_edit(self, obj):
@@ -225,6 +232,7 @@ class OrderDetailView(DocumentDetailView):
             actions.append(
                 Action("Edit", reverse("sales:order_update", args=[order.pk]), method="get", style="outline")
             )
+        if order.status == OrderStatus.DRAFT and can_change:
             actions.append(Action("Confirm order", reverse("sales:order_confirm", args=[order.pk])))
         if order.status in (OrderStatus.DRAFT, OrderStatus.CONFIRMED) and can_change:
             actions.append(

@@ -101,7 +101,12 @@ class SalesOrder(TimeStampedModel):
 
     @property
     def is_editable(self) -> bool:
-        return self.status == OrderStatus.DRAFT
+        """A draft, or a confirmed order that is not on any load yet, can still be changed."""
+        if self.status == OrderStatus.DRAFT:
+            return True
+        return (
+            self.status == OrderStatus.CONFIRMED and not self.deliveries.exclude(status="cancelled").exists()
+        )
 
     @property
     def is_open(self) -> bool:

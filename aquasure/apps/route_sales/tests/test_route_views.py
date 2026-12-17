@@ -122,6 +122,9 @@ class RouteViewTests(RouteFixtures, TestCase):
         self.login(self.storekeeper)
         self.client.post(reverse("route_sales:load_plan_order", args=[load.pk]), {"order": order.pk})
         planned = load.drops.get(status=DropStatus.PLANNED)
+        # Once the order is on a load it can no longer be edited.
+        order.refresh_from_db()
+        self.assertFalse(order.is_editable)
         self.login(self.salesman_user)
         post_url = reverse("route_sales:drop_post", args=[planned.pk])
         self.assertContains(self.client.get(post_url), order.order_number)

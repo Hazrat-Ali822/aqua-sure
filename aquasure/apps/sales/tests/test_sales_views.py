@@ -3,6 +3,7 @@
 import uuid
 from decimal import Decimal
 
+from django.contrib.auth.models import Permission
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -170,25 +171,54 @@ class SalesViewTests(TestCase):
         self.assertNotContains(response, "---------")
         self.assertContains(response, "Add another item")
 
-    def test_order_create_and_confirm(self):
-        self.login(self.officer)
-        data = {
+    def order_data(self, quantity="12"):
+        return {
             "customer": self.shop.pk,
             "channel": "direct",
             "salesman": "",
             "order_date": TODAY,
             "delivery_address": "",
             "notes": "",
-            **formset_data([{"product_variant": self.bottle.pk, "quantity": "12"}]),
+            **formset_data([{"product_variant": self.bottle.pk, "quantity": quantity}]),
         }
-        response = self.client.post(reverse("sales:order_create"), data)
+
+    def test_new_order_is_confirmed_when_saved(self):
+        self.login(self.officer)
+        response = self.client.post(reverse("sales:order_create"), self.order_data())
         order = SalesOrder.objects.get()
         self.assertRedirects(response, reverse("sales:order_detail", args=[order.pk]))
         self.assertEqual(order.total, D("1200.00"))
-        self.client.post(reverse("sales:order_confirm", args=[order.pk]))
+        self.assertEqual(order.status, OrderStatus.CONFIRMED)
+        self.assertEqual(order.confirmed_by, self.officer)
+        detail = self.client.get(reverse("sales:order_detail", args=[order.pk]))
+        self.assertNotContains(detail, "Confirm order")
+
+    def test_confirmed_order_can_be_edited_until_it_is_on_a_load(self):
+        self.login(self.officer)
+        self.client.post(reverse("sales:order_create"), self.order_data())
+        order = SalesOrder.objects.get()
+        url = reverse("sales:order_update", args=[order.pk])
+        self.assertEqual(self.client.get(url).status_code, 200)
+        item = order.items.get()
+        data = {
+            **self.order_data(),
+            **formset_data(
+                [{"id": item.pk, "order": order.pk, "product_variant": self.bottle.pk, "quantity": "20"}],
+                initial=1,
+            ),
+        }
+        self.assertRedirects(self.client.post(url, data), reverse("sales:order_detail", args=[order.pk]))
         order.refresh_from_db()
         self.assertEqual(order.status, OrderStatus.CONFIRMED)
-        self.assertEqual(self.client.get(reverse("sales:order_update", args=[order.pk])).status_code, 302)
+        self.assertEqual(order.total, D("2000.00"))
+
+    def test_a_person_who_can_only_add_orders_leaves_them_as_drafts(self):
+        adder = make_user("adder", SALES_OFFICER)
+        adder.groups.clear()
+        adder.user_permissions.add(Permission.objects.get(codename="add_salesorder"))
+        self.login(adder)
+        self.client.post(reverse("sales:order_create"), self.order_data())
+        self.assertEqual(SalesOrder.objects.get().status, OrderStatus.DRAFT)
 
     def test_order_without_a_price_is_refused(self):
         self.login(self.officer)
