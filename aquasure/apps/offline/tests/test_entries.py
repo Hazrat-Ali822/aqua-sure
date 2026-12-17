@@ -49,6 +49,12 @@ class EntryTestCase(ExpenseFixtures, TestCase):
 
 
 class SendingOnceTests(EntryTestCase):
+    def test_an_entry_kept_on_a_device_is_saved_but_never_approved(self):
+        _response, answer = self.send(self.url, self.data(then="approve"))
+        self.assertEqual(answer["status"], "sent")
+        self.assertIn("Saved, not approved", answer["message"])
+        self.assertEqual(Expense.objects.get().status, ExpenseStatus.DRAFT)
+
     def test_entry_is_posted_and_a_repeat_gets_the_first_answer_without_posting_again(self):
         entry_id = uuid.uuid4()
         response, answer = self.send(self.url, self.data(), entry_id=entry_id)

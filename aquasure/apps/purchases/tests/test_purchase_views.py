@@ -251,6 +251,28 @@ class PurchaseScreenTests(TestCase):
         self.assertContains(self.client.get(reverse("purchases:receipt_detail", args=[receipt.pk])), url)
         self.assertEqual(self.client.get(url).context["form"]["supplier"].value(), str(self.supplier.pk))
 
+    def test_save_and_approve_needs_the_approve_permission(self):
+        row = {"raw_material": str(self.cap.pk), "ordered_qty": "10", "unit_price": "2"}
+        data = {
+            "supplier": str(self.supplier.pk),
+            "warehouse": str(self.main.pk),
+            "order_date": "2026-11-01",
+            "then": "approve",
+            **formset_data([{**row, "discount": "0", "tax": "0"}]),
+        }
+        url = reverse("purchases:purchase_create")
+
+        self.client.force_login(self.buyer)
+        self.assertNotContains(self.client.get(url), "Save and approve")
+        self.client.post(url, data)
+        self.assertEqual(PurchaseOrder.objects.get().status, PurchaseStatus.DRAFT)
+
+        self.client.force_login(self.owner)
+        self.assertContains(self.client.get(url), "Save and approve")
+        self.client.post(url, data)
+        newest = PurchaseOrder.objects.order_by("pk").last()
+        self.assertEqual((newest.status, newest.approved_by), (PurchaseStatus.APPROVED, self.owner))
+
     def test_cancel_with_reason(self):
         self.create_order()
         purchase = PurchaseOrder.objects.get()
