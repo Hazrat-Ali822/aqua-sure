@@ -27,6 +27,14 @@
 </section>
 {% endif %}
 
+{% if periods %}
+{% include "app/_period_links.html" with periods=date_links %}
+<form method="get" class="filter-bar list-filters" data-auto-submit>
+  {% include "app/_period_fields.html" %}
+  <button class="btn btn-outline btn-sm" type="submit">Show</button>
+</form>
+{% endif %}
+
 {% for period in periods %}
 <section class="dash-section" aria-labelledby="period-{{ forloop.counter }}-title">
   <h2 id="period-{{ forloop.counter }}-title">{{ period.label }}</h2>

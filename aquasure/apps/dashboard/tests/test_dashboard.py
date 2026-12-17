@@ -71,6 +71,12 @@ class DashboardTests(TestCase):
         self.assertEqual(len(response.context["quick_actions"]), 6)
         self.assertEqual([period["label"] for period in response.context["periods"]], ["Today", "This month"])
 
+    def test_chosen_dates_replace_today_and_this_month(self):
+        self.login_with_role(roles.OWNER_ADMIN)
+        response = self.client.get(reverse("dashboard:home"), {"start": "2026-01-01", "end": "2026-01-31"})
+        self.assertEqual([p["label"] for p in response.context["periods"]], ["1 Jan 2026 to 31 Jan 2026"])
+        self.assertContains(response, "30 days")
+
     def test_empty_install_renders(self):
         self.login_with_role(roles.OWNER_ADMIN)
         response = self.client.get(reverse("dashboard:home"))

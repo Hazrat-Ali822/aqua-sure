@@ -2,7 +2,9 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.utils import timezone
 from django.views.generic import TemplateView
 
+from apps.core.formats import show_date
 from apps.core.menu import has_work_pages
+from apps.core.periods import PeriodForm, period_links
 from apps.reports.profit import month_range, month_summary
 from apps.reports.queries import total_receivable
 
@@ -47,9 +49,16 @@ class DashboardView(LoginRequiredMixin, TemplateView):
         money_to_collect = total_receivable() if can_see_receivables else None
         # The same call and month as the Profit and production page, so the figures always agree.
         profit = month_summary(*month_range(None, today)) if can_see_profit else None
+        # Today and This month, unless other dates were chosen. The profit card stays monthly.
+        shown = [(label, *ranges[key]) for label, key in PERIODS]
+        first, last = PeriodForm(self.request.GET).dates()
+        chosen = None
+        if first or last:
+            chosen = tuple(sorted((first or today.replace(day=1), last or today)))
+            shown = [(f"{show_date(chosen[0])} to {show_date(chosen[1])}", *chosen)]
+        date_links = period_links(self.request.GET, chosen)
         periods = []
-        for label, key in PERIODS:
-            start, end = ranges[key]
+        for label, start, end in shown:
             period = {
                 "label": label,
                 "stock_received": None,
@@ -82,6 +91,9 @@ class DashboardView(LoginRequiredMixin, TemplateView):
             {
                 "quick_actions": quick_actions,
                 "periods": periods,
+                "date_links": date_links,
+                "custom": chosen is not None and not any(link["current"] for link in date_links),
+                "period_form": PeriodForm(self.request.GET),
                 "money_to_collect": money_to_collect,
                 "profit": profit,
                 "stock": stock,
