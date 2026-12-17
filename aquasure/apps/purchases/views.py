@@ -28,6 +28,7 @@ from .services import (
     approve_purchase,
     assign_purchase_number,
     cancel_purchase,
+    close_purchase,
     outstanding_items,
     receive_goods,
 )
@@ -41,6 +42,7 @@ STATUS_TONES = {
     PurchaseStatus.PARTIALLY_RECEIVED: "warn",
     PurchaseStatus.RECEIVED: "ok",
     PurchaseStatus.CANCELLED: "danger",
+    PurchaseStatus.CLOSED: "muted",
 }
 
 
@@ -180,6 +182,10 @@ class PurchaseDetailView(DocumentDetailView):
                 "Approved by",
                 f"{po.approved_by} on {show_date(po.approved_at)}" if po.approved_by else "",
             ),
+            (
+                "Closed by",
+                f"{po.closed_by} on {show_date(po.closed_at)}: {po.close_reason}" if po.closed_by else "",
+            ),
             ("Notes", po.notes),
         ]
 
@@ -268,6 +274,16 @@ class PurchaseDetailView(DocumentDetailView):
         if po.status in RECEIVABLE_STATUSES and user.has_perm("purchases.add_purchasereceipt"):
             actions.append(
                 Action("Receive stock", reverse("purchases:receipt_create", args=[po.pk]), method="get")
+            )
+        if po.status == PurchaseStatus.PARTIALLY_RECEIVED and user.has_perm("purchases.change_purchaseorder"):
+            actions.append(
+                Action(
+                    "Close order, the rest will not come",
+                    reverse("purchases:purchase_close", args=[po.pk]),
+                    style="danger",
+                    needs_reason=True,
+                    reason_label="Why will the rest not come?",
+                )
             )
         if (
             po.status in (PurchaseStatus.DRAFT, PurchaseStatus.APPROVED)
@@ -392,6 +408,17 @@ class CancelPurchaseView(DocumentActionView):
 
     def perform(self, document, reason):
         return cancel_purchase(document, user=self.request.user, reason=reason, request=self.request)
+
+
+class ClosePurchaseView(DocumentActionView):
+    model = PurchaseOrder
+    permission_required = "purchases.change_purchaseorder"
+    errors = (PurchaseError,)
+    success_message = "Order {document.purchase_number} closed. You will find it in History."
+    detail_url_name = "purchases:purchase_detail"
+
+    def perform(self, document, reason):
+        return close_purchase(document, user=self.request.user, reason=reason, request=self.request)
 
 
 # ---- Goods receipts ----------------------------------------------------------------------------------

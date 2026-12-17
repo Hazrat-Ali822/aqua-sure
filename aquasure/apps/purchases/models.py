@@ -26,6 +26,7 @@ class PurchaseStatus(models.TextChoices):
     PARTIALLY_RECEIVED = "partially_received", "Partially received"
     RECEIVED = "received", "Received"
     CANCELLED = "cancelled", "Cancelled"
+    CLOSED = "closed", "Closed"  # part arrived, and the rest is not coming
 
 
 RECEIVABLE_STATUSES = (PurchaseStatus.APPROVED, PurchaseStatus.PARTIALLY_RECEIVED)
@@ -62,6 +63,16 @@ class PurchaseOrder(TimeStampedModel):
         editable=False,
     )
     approved_at = models.DateTimeField(null=True, blank=True, editable=False)
+    closed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+        editable=False,
+    )
+    closed_at = models.DateTimeField(null=True, blank=True, editable=False)
+    close_reason = models.CharField(max_length=500, blank=True, editable=False)
 
     class Meta:
         ordering = ["-order_date", "-id"]

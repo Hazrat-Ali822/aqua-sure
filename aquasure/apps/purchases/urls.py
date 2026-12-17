@@ -13,6 +13,7 @@ urlpatterns = [
     path("orders/<int:pk>/print/", views.PurchasePrintView.as_view(), name="purchase_print"),
     path("orders/<int:pk>/approve/", views.ApprovePurchaseView.as_view(), name="purchase_approve"),
     path("orders/<int:pk>/cancel/", views.CancelPurchaseView.as_view(), name="purchase_cancel"),
+    path("orders/<int:pk>/close/", views.ClosePurchaseView.as_view(), name="purchase_close"),
     path("orders/<int:pk>/receive/", views.ReceiveGoodsView.as_view(), name="receipt_create"),
     path("receipts/", views.ReceiptListView.as_view(), name="receipt_list"),
     path("receipts/<int:pk>/", views.ReceiptDetailView.as_view(), name="receipt_detail"),

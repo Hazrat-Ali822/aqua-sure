@@ -261,6 +261,49 @@ class PurchaseScreenTests(TestCase):
         self.assertContains(page, opens)
         self.assertEqual(page.context["rows"][0]["object"].arrived_on, timezone.localdate())
 
+    def test_a_part_received_order_can_be_closed_with_a_reason(self):
+        self.create_order()
+        purchase = PurchaseOrder.objects.get()
+        self.approve(purchase)
+        close = reverse("purchases:purchase_close", args=[purchase.pk])
+        detail = reverse("purchases:purchase_detail", args=[purchase.pk])
+        # Nothing has arrived yet: that order is cancelled, not closed.
+        self.client.force_login(self.buyer)
+        self.assertNotContains(self.client.get(detail), close)
+        self.client.post(close, {"reason": "No stock"})
+        purchase.refresh_from_db()
+        self.assertEqual(purchase.status, PurchaseStatus.APPROVED)
+
+        self.client.force_login(self.store)
+        self.client.post(
+            reverse("purchases:receipt_create", args=[purchase.pk]),
+            {
+                "warehouse": str(self.main.pk),
+                "received_date": timezone.localdate().isoformat(),
+                "submission_key": "6b1f6d0e-6f0a-4d8e-9a38-2d7c2f3b9a12",
+                f"accepted_{purchase.items.get().pk}": "900",
+            },
+        )
+        # Receiving is not enough to close an order.
+        self.assertEqual(self.client.post(close, {"reason": "No stock"}).status_code, 403)
+
+        self.client.force_login(self.buyer)
+        self.assertContains(self.client.get(detail), close)
+        self.client.post(close, {"reason": "  "})
+        purchase.refresh_from_db()
+        self.assertEqual(purchase.status, PurchaseStatus.PARTIALLY_RECEIVED)
+
+        response = self.client.post(close, {"reason": "Supplier has no more"}, follow=True)
+        purchase.refresh_from_db()
+        self.assertEqual((purchase.status, purchase.closed_by), (PurchaseStatus.CLOSED, self.buyer))
+        self.assertContains(response, "Supplier has no more")
+        self.assertNotContains(self.client.get(reverse("purchases:purchase_list")), detail)
+        self.assertContains(self.client.get(reverse("purchases:purchase_history")), detail)
+        # What arrived stays in stock, and no more can be received.
+        self.assertEqual(StockBalance.objects.get(raw_material=self.cap).quantity_on_hand, D("900"))
+        self.client.force_login(self.store)
+        self.assertRedirects(self.client.get(reverse("purchases:receipt_create", args=[purchase.pk])), detail)
+
     def test_future_receipt_date_is_rejected(self):
         self.create_order()
         purchase = PurchaseOrder.objects.get()

@@ -90,6 +90,33 @@ def cancel_purchase(purchase: PurchaseOrder, *, user, reason: str, request=None)
     return purchase
 
 
+@transaction.atomic
+def close_purchase(purchase: PurchaseOrder, *, user, reason: str, request=None) -> PurchaseOrder:
+    """Stop waiting for the rest of a part-received order.
+
+    Nothing is posted: only the good quantity that arrived ever entered stock or the supplier's account.
+    """
+    purchase = _locked(purchase)
+    if purchase.status != PurchaseStatus.PARTIALLY_RECEIVED:
+        raise PurchaseError("Only an order that has partly arrived can be closed.")
+    reason = reason.strip()[:500]
+    if not reason:
+        raise PurchaseError("Give a reason for closing.")
+    purchase.status = PurchaseStatus.CLOSED
+    purchase.closed_by = user
+    purchase.closed_at = timezone.now()
+    purchase.close_reason = reason
+    purchase.save(update_fields=["status", "closed_by", "closed_at", "close_reason", "updated_at"])
+    record_event(
+        AuditEvent.Action.RECORD_UPDATED,
+        actor=user,
+        request=request,
+        obj=purchase,
+        details={"closed_without_the_rest": reason},
+    )
+    return purchase
+
+
 @dataclass(frozen=True)
 class ReceiptLine:
     purchase_item: PurchaseOrderItem
