@@ -19,6 +19,7 @@ from apps.core.crud import (
 )
 from apps.core.documents import Action, DocumentActionView, DocumentDetailView, Section, link
 from apps.core.formats import show_date, show_datetime
+from apps.customers.services import named_buyer
 from apps.expenses.services import approved_route_expenses
 from apps.inventory.models import StockBalance, StockMovement
 from apps.payments.services import PaymentInput
@@ -714,9 +715,24 @@ class DropFormView(LoadFormView):
     def perform(self, form):
         data = form.cleaned_data
         amount = data["amount_received"]
-        drop = post_drop(
+        with transaction.atomic():
+            customer = data.get("customer")
+            if data.get("new_name"):
+                customer = named_buyer(
+                    name=data["new_name"],
+                    phone=data["new_phone"],
+                    user=self.request.user,
+                    request=self.request,
+                )
+            drop = self.post_delivery(form, customer, amount)
+        self.drop = drop
+        return f"Delivery saved ({drop.delivery_number})."
+
+    def post_delivery(self, form, customer, amount):
+        data = form.cleaned_data
+        return post_drop(
             self.load,
-            customer=data.get("customer"),
+            customer=customer,
             planned_drop=self.planned_drop,
             lines=[
                 DropLine(variant, *values, order_item=order_item)
@@ -731,8 +747,6 @@ class DropFormView(LoadFormView):
             delivered_at=self.delivered_at(),
             request=self.request,
         )
-        self.drop = drop
-        return f"Delivery saved ({drop.delivery_number})."
 
     def success_redirect(self):
         return HttpResponseRedirect(reverse("route_sales:drop_detail", args=[self.drop.pk]))

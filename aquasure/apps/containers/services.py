@@ -110,7 +110,26 @@ def post_container_transactions(
                 submission_key=submission_key,
             )
         )
+    if customer.is_walk_in:
+        _no_bottle_leaves_with_a_walk_in(posted)
     return posted
+
+
+def _no_bottle_leaves_with_a_walk_in(posted: list[ContainerTransaction]) -> None:
+    """A walk-in has no name to ask for a bottle back: full ones go out only against empties given back.
+
+    Corrections stay possible, so bottles recorded on a walk-in before this rule can be put right.
+    """
+    out = defaultdict(int)
+    for record in posted:
+        if record.transaction_type not in ADJUSTMENT_TYPES:
+            out[record.container_type] += record.change
+    for container_type, quantity in out.items():
+        if quantity > 0:
+            raise ContainerError(
+                f"{quantity} x {container_type.name} would leave with a walk-in customer. Enter the empty "
+                "bottles given back, or the customer's name and phone number."
+            )
 
 
 @transaction.atomic

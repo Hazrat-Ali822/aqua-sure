@@ -31,6 +31,9 @@ CUSTOMER_TYPES = (
 )
 
 
+WALK_IN = "Walk-in (unregistered)"
+
+
 class Customer(TimeStampedModel):
     customer_code = CodeField()
     name = models.CharField(max_length=120)
@@ -79,6 +82,10 @@ class Customer(TimeStampedModel):
                 name="customers_price_type_valid",
             ),
         ]
+
+    @property
+    def is_walk_in(self) -> bool:
+        return self.customer_type == WALK_IN
 
     def __str__(self) -> str:
         return f"{self.name} ({self.customer_code})"

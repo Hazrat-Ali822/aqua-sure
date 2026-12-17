@@ -69,9 +69,7 @@ class RouteTestBase(TestCase):
             user=cls.storekeeper,
             reason="opening",
         )
-        cls.walk_in = factories.customer(
-            "WALK-IN", "Walk-in customer", customer_type="Walk-in (unregistered)"
-        )
+        cls.walk_in = factories.customer("WALK-IN", "Cash customer")
 
     def new_load(self, salesman=None, van=None):
         load = SalesmanLoad(

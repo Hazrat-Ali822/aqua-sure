@@ -4,9 +4,11 @@ from django.forms import BaseInlineFormSet, inlineformset_factory
 
 from apps.core.forms import MasterDataForm, OpenListMixin
 from apps.core.suggestions import suggest_from
+from apps.core.validators import phone_validator
 from apps.employees.models import WORKING_STATUSES
 
 from .models import CUSTOMER_TYPES, Customer, CustomerAddress
+from .services import walk_in
 
 SUGGESTION_HELP = "Type it, or start typing to pick one already saved."
 
@@ -75,3 +77,34 @@ class BaseAddressFormSet(BaseInlineFormSet):
 AddressFormSet = inlineformset_factory(
     Customer, CustomerAddress, form=AddressForm, formset=BaseAddressFormSet, extra=1, can_delete=False
 )
+
+
+class BuyerNameMixin:
+    """Name and phone of a walk-in who takes a bottle away, shown only while the walk-in is chosen."""
+
+    def add_buyer_fields(self):
+        self.fields["new_name"] = forms.CharField(
+            label="Customer name",
+            max_length=120,
+            required=False,
+            help_text="Only if a bottle goes home with them.",
+        )
+        self.fields["new_phone"] = forms.CharField(
+            label="Phone number", max_length=20, required=False, validators=[phone_validator]
+        )
+        buyer = walk_in()
+        for name in ("new_name", "new_phone"):
+            if buyer is not None:
+                self.fields[name].show_when = f"customer:{buyer.pk}"
+
+    def clean_buyer(self, cleaned):
+        name = " ".join(cleaned.get("new_name", "").split())
+        phone = cleaned.get("new_phone", "").strip()
+        cleaned["new_name"], cleaned["new_phone"] = name, phone
+        customer = cleaned.get("customer")
+        if customer is None or not customer.is_walk_in:
+            cleaned["new_name"] = cleaned["new_phone"] = ""
+        elif name and not phone:
+            self.add_error("new_phone", "Enter the phone number too.")
+        elif phone and not name:
+            self.add_error("new_name", "Enter the name too.")

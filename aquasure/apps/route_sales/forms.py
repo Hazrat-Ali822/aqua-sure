@@ -9,6 +9,7 @@ from apps.catalog.models import ContainerType
 from apps.core.crud import money, quantity
 from apps.core.documents import Table, table_row
 from apps.core.forms import AccessibleErrorsMixin, MasterDataForm
+from apps.customers.forms import BuyerNameMixin
 from apps.customers.models import Customer
 from apps.employees.models import WORKING_STATUSES
 from apps.inventory.models import Warehouse, WarehouseType
@@ -120,7 +121,7 @@ class PutOnLoadForm(AccessibleErrorsMixin, forms.Form):
             self.initial.setdefault("load", only[0].pk)
 
 
-class DropForm(PaymentFieldsMixin, AccessibleErrorsMixin, forms.Form):
+class DropForm(BuyerNameMixin, PaymentFieldsMixin, AccessibleErrorsMixin, forms.Form):
     """One customer visit: goods, empties collected, payment and proof of delivery."""
 
     receiver_name = forms.CharField(label="Received by", max_length=120, required=False)
@@ -136,6 +137,7 @@ class DropForm(PaymentFieldsMixin, AccessibleErrorsMixin, forms.Form):
                 "customer": forms.ModelChoiceField(queryset=Customer.objects.filter(active=True)),
                 **self.fields,
             }
+            self.add_buyer_fields()
         self.add_payment_fields(label="Payment collected (PKR)")
         for key, variant, _, _ in product_rows:
             self.fields[f"delivered_{key}"] = quantity_field(f"Delivered {variant}", whole=True)
@@ -153,6 +155,8 @@ class DropForm(PaymentFieldsMixin, AccessibleErrorsMixin, forms.Form):
     def clean(self):
         cleaned = super().clean()
         cleaned["amount_received"] = self.clean_payment(cleaned)
+        if not self.planned:
+            self.clean_buyer(cleaned)
         self.refuse_quantities_without_a_field()
         return cleaned
 
@@ -173,7 +177,7 @@ class DropForm(PaymentFieldsMixin, AccessibleErrorsMixin, forms.Form):
                 return
 
     def header_fields(self):
-        names = ["customer"] if not self.planned else []
+        names = ["customer", "new_name", "new_phone"] if not self.planned else []
         names += ["receiver_name", "amount_received", "method", "reference", "notes"]
         return [self[name] for name in names]
 
