@@ -97,6 +97,12 @@ class PurchaseFormMixin(PurchaseViewMixin):
         "Leave unused rows empty. Totals are calculated when you save. Tick Delete to remove a line."
     )
     success_to_detail = True
+    approve_permission = "purchases.approve_purchaseorder"
+    approve_errors = (PurchaseError,)
+
+    def approve(self, obj):
+        approve_purchase(obj, user=self.request.user, request=self.request)
+
     def after_save(self, formset):
         for item in self.object.items.all():
             item.calculate()

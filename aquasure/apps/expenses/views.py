@@ -151,7 +151,15 @@ class ExpenseListView(ExpenseViewMixin, RecordListView):
     )
 
 
-class ExpenseCreateView(ExpenseViewMixin, RecordCreateView):
+class ExpenseApprovalMixin:
+    approve_permission = "expenses.approve_expense"
+    approve_errors = (ExpenseError,)
+
+    def approve(self, obj):
+        approve_expense(obj, user=self.request.user, request=self.request)
+
+
+class ExpenseCreateView(ExpenseApprovalMixin, ExpenseViewMixin, RecordCreateView):
     def prepare_instance(self, instance):
         instance.created_by = self.request.user
         assign_expense_number(instance)
@@ -160,7 +168,7 @@ class ExpenseCreateView(ExpenseViewMixin, RecordCreateView):
         return "Record expense"
 
 
-class ExpenseUpdateView(ExpenseViewMixin, RecordUpdateView):
+class ExpenseUpdateView(ExpenseApprovalMixin, ExpenseViewMixin, RecordUpdateView):
     def can_edit(self, obj):
         return obj.is_draft
 

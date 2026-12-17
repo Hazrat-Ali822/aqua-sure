@@ -286,8 +286,34 @@ class RecordFormMixin(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMix
     # with the new record chosen.
     add_links: dict[str, tuple[str, str]] = {}
 
+    # "Save and approve": the permission it needs ("" means the page has no such button). The view
+    # that sets it also sets approve_errors and approve(), which calls the ordinary approval service.
+    approve_permission = ""
+    approve_errors: tuple[type[Exception], ...] = ()
+
     def get_permission_required(self):
         return (self.permission_name(self.permission_action),)
+
+    def offers_approve(self) -> bool:
+        return bool(self.approve_permission) and self.request.user.has_perm(self.approve_permission)
+
+    def approve(self, obj) -> None:
+        raise NotImplementedError
+
+    def then_approve(self) -> None:
+        """After saving, approve if that button was pressed. The record stays saved if approval is refused."""
+        if self.request.POST.get("then") != "approve" or not self.offers_approve():
+            return
+        # Approval is never done from an entry kept on a device: the person has not seen the record since.
+        if getattr(self.request, "offline_entry_id", None) is not None:
+            messages.warning(self.request, "Saved, not approved. Open it and press Approve.")
+            return
+        try:
+            self.approve(self.object)
+        except self.approve_errors as exc:
+            messages.error(self.request, f"Saved, but not approved: {exc}")
+        else:
+            messages.success(self.request, f"“{self.object}” approved.")
 
     def plain_name(self) -> str:
         return self.record_name or self.model._meta.verbose_name
@@ -348,6 +374,7 @@ class RecordFormMixin(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMix
                 "formset_hint": self.formset_hint or "Leave unused rows empty.",
                 "heading": self.heading(),
                 "form_note": self.form_note(context["form"]),
+                "offers_approve": self.offers_approve(),
             }
         )
         return context
@@ -464,6 +491,7 @@ class RecordFormMixin(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMix
         messages.success(self.request, f"{label} “{self.object}” {verb}.")
         for made in getattr(form, "created_choices", {}).values():
             messages.info(self.request, f"New {made._meta.verbose_name} “{made}” added.")
+        self.then_approve()
         return HttpResponseRedirect(self.get_success_url())
 
 
