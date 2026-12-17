@@ -84,7 +84,8 @@ class ReportView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
 
     def period_links(self, form) -> list[dict]:
         """One-click periods that keep the other filters (group by, salesman, godown)."""
-        if not isinstance(form, DateRangeForm):
+        # Staff cost goes by salary month, so a day or two would show nothing.
+        if not isinstance(form, DateRangeForm) or isinstance(form, PayrollReportForm):
             return []
         current = None if form.is_bound and not form.is_valid() else form.dates()
         links = []
