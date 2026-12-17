@@ -72,6 +72,7 @@ BELOW_MINIMUM = Q(warehouse__warehouse_type=WarehouseType.MAIN) & (
 
 
 class StockBalanceListView(RecordListView):
+    history_link = True
     """What the bottle page and the material page share; each says which items it lists."""
 
     model = StockBalance
@@ -116,7 +117,7 @@ class StockBalanceListView(RecordListView):
         context["summary"] = f"Total value of the stock listed: {money(total or 0)}"
         context["related_links"] = (
             [{"label": "Stock in and out", "url": reverse("inventory:movement_list")}]
-            if self.request.user.has_perm("inventory.view_stockmovement")
+            if self.history_link and self.request.user.has_perm("inventory.view_stockmovement")
             else []
         )
         if self.request.user.has_perm("inventory.add_stockmovement"):
@@ -145,6 +146,8 @@ class BottleStockListView(StockBalanceListView):
 
 
 class MaterialStockListView(StockBalanceListView):
+    # The Stock tabs above already open the history, so this page has no second link to it.
+    history_link = False
     url_prefix = "material_stock"
     nav_key = "material_stock"
     title = "Material stock"
