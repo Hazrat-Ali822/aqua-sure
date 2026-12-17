@@ -232,6 +232,25 @@ class PurchaseScreenTests(TestCase):
         response = self.client.get(reverse("purchases:receipt_create", args=[purchase.pk]))
         self.assertRedirects(response, reverse("purchases:purchase_detail", args=[purchase.pk]))
 
+    def test_a_receipt_offers_pay_supplier_with_that_supplier_chosen(self):
+        self.create_order()
+        purchase = PurchaseOrder.objects.get()
+        self.approve(purchase)
+        self.client.post(
+            reverse("purchases:receipt_create", args=[purchase.pk]),
+            {
+                "warehouse": str(self.main.pk),
+                "received_date": timezone.localdate().isoformat(),
+                "submission_key": "6b1f6d0e-6f0a-4d8e-9a38-2d7c2f3b9a10",
+                f"accepted_{purchase.items.get().pk}": "1000",
+                f"rejected_{purchase.items.get().pk}": "0",
+            },
+        )
+        receipt = PurchaseReceipt.objects.get()
+        url = f"{reverse('payments:supplier_payment_create')}?supplier={self.supplier.pk}"
+        self.assertContains(self.client.get(reverse("purchases:receipt_detail", args=[receipt.pk])), url)
+        self.assertEqual(self.client.get(url).context["form"]["supplier"].value(), str(self.supplier.pk))
+
     def test_cancel_with_reason(self):
         self.create_order()
         purchase = PurchaseOrder.objects.get()

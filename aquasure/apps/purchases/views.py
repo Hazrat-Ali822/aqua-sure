@@ -97,7 +97,6 @@ class PurchaseFormMixin(PurchaseViewMixin):
         "Leave unused rows empty. Totals are calculated when you save. Tick Delete to remove a line."
     )
     success_to_detail = True
-
     def after_save(self, formset):
         for item in self.object.items.all():
             item.calculate()
@@ -497,3 +496,9 @@ class ReceiptDetailView(DocumentDetailView):
                 note="Cost each is rounded to 2 decimals; the value uses the exact cost.",
             )
         ]
+
+    def document_actions(self):
+        if not self.request.user.has_perm("payments.add_supplierpayment"):
+            return []
+        url = reverse("payments:supplier_payment_create")
+        return [Action("Pay supplier", f"{url}?supplier={self.object.purchase.supplier_id}", method="get")]

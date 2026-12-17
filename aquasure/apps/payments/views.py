@@ -567,7 +567,8 @@ class SupplierPaymentCreateView(LoginRequiredMixin, PermissionRequiredMixin, Tem
         )
 
     def get(self, request):
-        return self.render_form(SupplierPaymentForm())
+        # "Pay supplier" on a stock receipt opens this page with that supplier already chosen.
+        return self.render_form(SupplierPaymentForm(initial={"supplier": request.GET.get("supplier")}))
 
     def post(self, request):
         form = SupplierPaymentForm(request.POST)
