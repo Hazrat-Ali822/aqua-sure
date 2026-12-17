@@ -132,8 +132,10 @@ load, so they have a record id in the address; they are the only such forms that
 
 What stays online-only, and why. The server refuses these even if a device sends them.
 
-- **Accepting the load.** It opens the day, and the delivery pages cannot be saved ahead of time for a load that
-  is not yet on route. The salesman accepts at the depot, where there is a connection.
+- **Accepting the load.** It is no longer a step the salesman must take: their first delivery accepts the
+  load (2026-12-17). The pages of an issued load are therefore saved to the salesman's phone as well as those of
+  a load on route, and a first delivery made without a connection accepts the load when it arrives, dated with
+  the phone's time. The "Accept load" button itself still needs a connection.
 - **Check-in and settling cash.** Both work from the deliveries the server already holds. Settling before a
   salesman's waiting deliveries arrive would book a cash shortage against the salesman that is not real.
 - **Cancels and issuing stock.** Actions on a record: see phase 3b. Edits can be kept (phase 3b).
@@ -163,7 +165,7 @@ Three things that a saved page gets wrong, and what was done about each:
 - **The time.** The delivery form has no date, so a delivery sent the next day would be dated the next day, and
   one made on the last day of a month would land in the next month. The middleware puts the phone's time on the
   request (`request.offline_made_at`). It is accepted between 14 days ago and now, and the delivery is dated that
-  time, but never before the load was accepted. A missing, older or invalid time means the time of arrival, as for
+  time, but never before the load was accepted (or, for the delivery that accepts it, issued). A missing, older or invalid time means the time of arrival, as for
   an entry made online. The sale and the payment take their date from it; a month that has been closed by the time
   the entry arrives refuses it (rule 1).
 
@@ -187,7 +189,7 @@ Limits to know about:
 - **A customer added meanwhile** cannot be picked, because the list is as saved (rule 5).
 - **The load page does not change offline.** After the first delivery is queued, the saved page still shows the
   load as before; "Waiting to send" is where to look.
-- The load has to be on route, online, once, so its pages get saved. A phone that was off while the office planned
+- The stock has to be issued to the load, and the app opened online once, so its pages get saved. A phone that was off while the office planned
   another order does not have that order's form until it is online again.
 
 ## Phase 3b: edits and fresh data
