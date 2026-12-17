@@ -930,7 +930,7 @@ S.append(table(
         ["Delivery > Salesman loads, Deliveries, Salesman shortages", "Salesman ko gaari me bottle dena, route par "
             "deliveries, shaam ko hisaab aur kami (shortage)."],
         ["Making > Water tests", "Pani ki jaanch ki hadein, jo Mark bottles made me bhari jati hain."],
-        ["Stock > Adjust stock", "Maal ki ginti me farq theek karna. Bottle yahan se add nahi hoti; Inventory me sirf toot-phoot ya gum bottle kam (Remove bottles) ho sakti hai."],
+        ["Stock > Adjust stock", "Maal ki ginti me farq theek karna. Bottle yahan se add nahi hoti; Ready bottles me sirf toot-phoot ya gum bottle kam (Remove bottles) ho sakti hai."],
         ["Expenses and salary > Salaries, Salary setup, Advances, Commission", "Tankhwah, advance aur commission."],
         ["For accountant", "Journal entries, Chart of accounts, Month closing, Trial balance, Profit and loss, "
             "Balance sheet, Ledger check, Activity log."],

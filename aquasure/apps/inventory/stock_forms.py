@@ -25,7 +25,7 @@ MATERIALS = "materials"
 BOTTLES = "bottles"
 
 BOTTLES_COME_FROM_PRODUCTION = (
-    "Choose a material. Bottles are not added here: they go into Bottle inventory by themselves "
+    "Choose a material. Bottles are not added here: they go into Ready bottles by themselves "
     "when you save them under Make bottles."
 )
 

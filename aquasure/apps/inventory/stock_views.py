@@ -130,7 +130,7 @@ class StockBalanceListView(RecordListView):
 class BottleStockListView(StockBalanceListView):
     url_prefix = "bottle_stock"
     nav_key = "bottle_stock"
-    title = "Bottle inventory"
+    title = "Ready bottles"
     description = (
         "Filled bottles ready to sell. The number goes up when you make bottles and down when you sell them. "
         "Bottles come in by themselves when they are saved under Make bottles; they cannot be added by hand."
@@ -370,7 +370,7 @@ class BottleRemovalCreateView(AdjustmentCreateView):
     nav_key = "bottle_stock"
     heading = "Remove bottles"
     list_url_name = "inventory:bottle_stock_list"
-    verbose_name_plural = "bottle inventory"
+    verbose_name_plural = "ready bottles"
     formset_item_name = "bottle size"
     success_message = "Bottles removed ({number})."
     formset_hint = (
