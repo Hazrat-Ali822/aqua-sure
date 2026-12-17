@@ -6,6 +6,7 @@ app_name = "purchases"
 
 urlpatterns = [
     path("orders/", views.PurchaseListView.as_view(), name="purchase_list"),
+    path("history/", views.PurchaseHistoryView.as_view(), name="purchase_history"),
     path("orders/new/", views.PurchaseCreateView.as_view(), name="purchase_create"),
     path("orders/<int:pk>/", views.PurchaseDetailView.as_view(), name="purchase_detail"),
     path("orders/<int:pk>/edit/", views.PurchaseUpdateView.as_view(), name="purchase_update"),

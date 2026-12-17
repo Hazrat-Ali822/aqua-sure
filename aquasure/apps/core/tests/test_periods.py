@@ -60,6 +60,7 @@ class ListDateTests(TestCase):
         "production:batch_list",
         "purchases:purchase_list",
         "purchases:receipt_list",
+        "purchases:purchase_history",
         "route_sales:load_list",
         "route_sales:drop_list",
         "route_sales:shortage_list",

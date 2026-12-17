@@ -240,6 +240,27 @@ class PurchaseScreenTests(TestCase):
         self.client.force_login(self.store)
         self.assertContains(self.client.get(reverse("purchases:purchase_list")), f'href="{receive}">Receive<')
 
+    def test_a_fully_received_order_moves_from_the_order_list_to_history(self):
+        self.create_order()
+        purchase = PurchaseOrder.objects.get()
+        self.approve(purchase)
+        orders, history = reverse("purchases:purchase_list"), reverse("purchases:purchase_history")
+        opens = reverse("purchases:purchase_detail", args=[purchase.pk])
+        self.assertContains(self.client.get(orders), opens)
+        self.client.post(
+            reverse("purchases:receipt_create", args=[purchase.pk]),
+            {
+                "warehouse": str(self.main.pk),
+                "received_date": timezone.localdate().isoformat(),
+                "submission_key": "6b1f6d0e-6f0a-4d8e-9a38-2d7c2f3b9a11",
+                f"accepted_{purchase.items.get().pk}": "1000",
+            },
+        )
+        self.assertNotContains(self.client.get(orders), opens)
+        page = self.client.get(history)
+        self.assertContains(page, opens)
+        self.assertEqual(page.context["rows"][0]["object"].arrived_on, timezone.localdate())
+
     def test_future_receipt_date_is_rejected(self):
         self.create_order()
         purchase = PurchaseOrder.objects.get()

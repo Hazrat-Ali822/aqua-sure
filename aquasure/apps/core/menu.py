@@ -53,10 +53,10 @@ SECTIONS = (
                 "purchase_orders",
             ),
             Page(
-                "Material that arrived",
-                "purchases:receipt_list",
-                "purchases.view_purchasereceipt",
-                "receipts",
+                "History",
+                "purchases:purchase_history",
+                "purchases.view_purchaseorder",
+                "purchase_history",
             ),
             Page(
                 "Pay supplier",

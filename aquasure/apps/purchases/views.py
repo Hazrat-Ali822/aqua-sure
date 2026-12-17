@@ -1,6 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
-from django.db.models import Q
+from django.db.models import Max, Q
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
@@ -51,6 +51,9 @@ def link(text, url):
 # ---- Purchase orders -------------------------------------------------------------------------------
 
 
+OPEN_STATUSES = (PurchaseStatus.DRAFT, *RECEIVABLE_STATUSES)
+
+
 class PurchaseViewMixin:
     model = PurchaseOrder
     form_class = PurchaseOrderForm
@@ -78,23 +81,46 @@ class PurchaseListView(PurchaseViewMixin, RecordListView):
     )
     search_fields = ("purchase_number", "supplier__name", "supplier__supplier_code")
     select_related = ("supplier",)
-    filters = (
-        ListFilter(
-            name="status",
-            label="Status",
-            options=(("open", "Open"), *PurchaseStatus.choices, ("all", "All")),
-            lookups={
-                "open": Q(status__in=[PurchaseStatus.DRAFT, *RECEIVABLE_STATUSES]),
-                **{value: Q(status=value) for value in PurchaseStatus.values},
-            },
-            default="open",
-        ),
-    )
+    description = "Orders still to come. Once everything has arrived, the order moves to History."
+
+    def base_queryset(self):
+        return super().base_queryset().filter(status__in=OPEN_STATUSES)
 
     def row_action(self, obj):
         if obj.status in RECEIVABLE_STATUSES and self.request.user.has_perm("purchases.add_purchasereceipt"):
             return "Receive", reverse("purchases:receipt_create", args=[obj.pk])
         return "", ""
+
+
+class PurchaseHistoryView(PurchaseListView):
+    """Every order, finished and cancelled ones too, with the day its material last arrived."""
+
+    nav_key = "purchase_history"
+    title = "History"
+    description = "Every order: what was ordered, when it arrived and what it cost."
+    create_allowed = False
+    columns = (
+        Column("Number", "purchase_number"),
+        Column("Supplier", "supplier.name"),
+        Column("Order date", "order_date"),
+        Column("Arrived on", "arrived_on"),
+        Column("Status", "get_status_display"),
+        Column("Total", "total", money),
+    )
+    filters = (
+        ListFilter(
+            name="status",
+            label="Status",
+            options=(("all", "All"), *PurchaseStatus.choices),
+            lookups={value: Q(status=value) for value in PurchaseStatus.values},
+            default="all",
+        ),
+    )
+
+    def base_queryset(self):
+        return PurchaseOrder.objects.annotate(arrived_on=Max("receipts__received_date")).order_by(
+            "-order_date", "-pk"
+        )
 
 
 class PurchaseFormMixin(PurchaseViewMixin):
@@ -442,7 +468,7 @@ class ReceiptListView(RecordListView):
     model = PurchaseReceipt
     url_namespace = "purchases"
     url_prefix = "receipt"
-    nav_key = "receipts"
+    nav_key = "purchase_history"
     title = "Material that arrived"
     description = "Stock that arrived from suppliers. To receive stock, open an approved order to a supplier."
     row_opens_detail = True
@@ -461,7 +487,7 @@ class ReceiptListView(RecordListView):
 
 class ReceiptDetailView(DocumentDetailView):
     model = PurchaseReceipt
-    nav_key = "receipts"
+    nav_key = "purchase_history"
     list_url_name = "purchases:receipt_list"
     list_label = "Material that arrived"
 

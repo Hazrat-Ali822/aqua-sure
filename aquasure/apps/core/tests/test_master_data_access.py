@@ -79,6 +79,7 @@ class MasterDataAccessTests(TestCase):
         lists = (
             "purchases:purchase_list",
             "purchases:receipt_list",
+            "purchases:purchase_history",
             "production:batch_list",
             "production:recipe_list",
             "production:parameter_list",

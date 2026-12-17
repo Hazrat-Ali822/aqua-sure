@@ -38,7 +38,7 @@ OLD_SIDEBAR_URL_NAMES = (
     "payroll:advance_list",
     "commission:calculation_list",
     "purchases:purchase_list",
-    "purchases:receipt_list",
+    "purchases:purchase_history",
     "payments:supplier_payment_list",
     "production:batch_list",
     "production:recipe_list",
@@ -75,7 +75,7 @@ class SidebarTests(TestCase):
         for section in SECTIONS:
             labels.update(page.label for page in section.pages)
         for text in (
-            "Material that arrived",
+            "History",
             "Make bottles",
             "Bottle inventory",
             "Material in godown",
