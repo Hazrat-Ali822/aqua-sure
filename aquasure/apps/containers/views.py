@@ -217,5 +217,6 @@ class ReceiveEmptiesView(LoginRequiredMixin, PermissionRequiredMixin, TemplateVi
         except ContainerError as exc:
             form.add_error(None, str(exc))
             return self.show(form, status=400)
-        messages.success(request, f"{record.quantity} empty bottles received ({record.transaction_number}).")
+        noun = "bottle" if record.quantity == 1 else "bottles"
+        messages.success(request, f"{record.quantity} empty {noun} received ({record.transaction_number}).")
         return HttpResponseRedirect(reverse("containers:receive", args=[pk]))
