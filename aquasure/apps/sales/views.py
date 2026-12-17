@@ -9,6 +9,7 @@ from django.utils import timezone
 from django.views.generic import TemplateView
 
 from apps.catalog.models import PriceType, ProductPrice
+from apps.containers.models import ContainerTransactionType
 from apps.core.crud import (
     Column,
     ListFilter,
@@ -556,6 +557,24 @@ class InvoiceDetailView(DocumentDetailView):
                     style="outline",
                 )
             )
+        if user.has_perm("containers.receive_empties"):
+            given = invoice.container_transactions.filter(
+                transaction_type=ContainerTransactionType.ISSUE
+            ).first()
+            drop = getattr(invoice, "drop", None)
+            if given is None and drop is not None:
+                given = drop.container_transactions.filter(
+                    transaction_type=ContainerTransactionType.ISSUE
+                ).first()
+            if given is not None:
+                actions.append(
+                    Action(
+                        "Receive empties",
+                        reverse("containers:receive", args=[given.pk]),
+                        method="get",
+                        style="outline",
+                    )
+                )
         return actions
 
 

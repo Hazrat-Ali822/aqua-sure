@@ -78,3 +78,10 @@ class WalkInBottleTests(TestCase):
         self.assertEqual(customer_holding(buyer, self.bottles), 2)
         self.sell(new_name="Ahmed", new_phone="03001234567")
         self.assertEqual(Customer.objects.filter(phone="03001234567").count(), 1)
+
+    def test_the_saved_sale_offers_receive_empties(self):
+        self.sell(new_name="Ahmed", new_phone="03001234567")
+        invoice = SalesInvoice.objects.get()
+        issue = invoice.container_transactions.get()
+        page = self.client.get(reverse("sales:invoice_detail", args=[invoice.pk]))
+        self.assertContains(page, reverse("containers:receive", args=[issue.pk]))
