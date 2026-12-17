@@ -386,7 +386,7 @@ class CounterSaleView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView)
                 "formset": formset,
                 "formset_item_name": "item",
                 "price_table": sale_price_table(),
-                "nav_key": "invoices",
+                "nav_key": "sales_home",
                 "heading": "New sale",
                 "list_url": reverse("sales:invoice_list"),
             },
