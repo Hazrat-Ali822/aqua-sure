@@ -144,6 +144,12 @@ class BottleStockListView(StockBalanceListView):
     def base_queryset(self):
         return super().base_queryset().filter(product_variant__isnull=False)
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        if self.request.user.has_perm("production.add_productionbatch"):
+            context["main_action"] = {"label": "Make bottles", "url": reverse("production:batch_create")}
+        return context
+
 
 class MaterialStockListView(StockBalanceListView):
     # The Stock tabs above already open the history, so this page has no second link to it.

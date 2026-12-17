@@ -9,6 +9,7 @@
     {% if description %}<p>{{ description }}</p>{% endif %}
   </div>
   <div class="header-actions">
+    {% if main_action %}<a class="btn btn-primary btn-sm" href="{{ main_action.url }}">{% include "website/_icon.html" with name="plus" %}{{ main_action.label }}</a>{% endif %}
     {% if can_add %}<a class="btn btn-primary btn-sm" href="{{ create_url }}">{% include "website/_icon.html" with name="plus" %}{{ add_label }}</a>{% endif %}
   </div>
 </div>
