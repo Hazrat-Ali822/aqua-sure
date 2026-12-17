@@ -725,3 +725,16 @@ Every control account still reconciled. Measured on SQLite with the test client:
 - Tests: sales order tests changed (create confirms; edit while confirmed; add-only person gets a draft; locked once on a load), three route tests added. The full suite passes (798, 5 PostgreSQL-only skipped); ruff clean; no migration.
 - Not done (still in the list from the owner's question): Check in and Settle cash as one End of day screen; Accept load; Return credit applying itself; the one Sales home page with three buttons; "Post ..." button wording and the Channel box. Not checked in a browser. Not pushed.
 - Deploy: no migration, no new setting, no static file changed; the usual update line.
+
+## 2026-12-17 — The rest of the shorter sales path
+
+- Request (owner): do the five items left from the order-to-delivery list. One commit each.
+- Wording: delivery, return and check-in screens say Save, not Post; "drop" reads "delivery" in messages. Accountant screens keep their words.
+- Channel: not asked on an order or shown on order and sale pages; an order with a salesman is a salesman order (`SalesOrderForm.clean`). The column stays in the database and the Sales report can still group by it.
+- Return credit: it already went to the returned sale by itself. Now what is left over also goes to the customer's oldest unpaid sales (`post_return` uses `oldest_first_plan`); any rest stays as credit.
+- Accept load: no longer needed as a step. The salesman's own first delivery accepts the load (`SalesmanLoad.takes_deliveries_from`, `post_drop`); the button stays, as "Accept load". Anyone else still cannot deliver on an issued load, so FR-066 still rests on the salesman's own action. Pages of an issued load are saved to the salesman's phone too.
+- End of day: one screen (`route_sales:end_of_day`) for someone who may both check in and settle (the owner). Both save or neither. Storekeeper and accountant keep their separate screens. Online only.
+- Start selling: first page of Selling for a person who may make a sale (`sales:home`), with Sell now, Book an order, Today's route.
+- Tests: 803 pass (5 PostgreSQL-only skipped); ruff clean; no migration. Not checked in a browser. Not pushed.
+- Guides: test guide, demo guide and one-page map updated and rebuilt; demo guide screenshots are older than these screens.
+- Deploy: no migration, no new setting, no static file changed; the usual update line.
