@@ -765,5 +765,6 @@ Every control account still reconciled. Measured on SQLite with the test client:
 - Request (owner): place the order, receive it right there when it arrives, and keep the whole history in one more tab.
 - Done, one commit each: ordered quantity filled in on the receive screen (good plus rejected may not exceed it); Receive button on approved rows of Order material; History tab with "Arrived on" (Order material keeps open orders only); **Place order** saves and approves in one press.
 - Approval stays (SRS 6.1): an order entered by someone who may not approve is a draft until approved.
+- Added "Close order, the rest will not come" (with a reason) for a part-received order.
 - Guides and one-page map updated and rebuilt; demo guide screenshots are older than these screens.
-- Deploy: no migration, no new setting; `app.css` changed, so collectstatic (in the usual line) and Ctrl+F5.
+- Deploy: one migration (purchases 0003, in the usual `migrate`), no new setting; `app.css` changed, so collectstatic (in the usual line) and Ctrl+F5.

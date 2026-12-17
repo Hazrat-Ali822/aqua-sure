@@ -435,4 +435,4 @@ The owner asked to shorten the sales path. These choices were made while doing i
 
 - Approval of an order stays (SRS 6.1). "Place order" only presses save and approve together, for someone who may do both.
 - History replaced the "Material that arrived" tab; that list is still behind the Home card.
-- Open: an order whose rejected items are never replaced stays "Partially received" for good (cancel is refused once something has arrived). Possible follow-up: "Close order, the rest will not come".
+- A part-received order can be closed with a reason (status Closed, owner asked for it). Nothing is posted, since only accepted goods ever entered stock or the payable. The order total stays the ordered amount. Closing cannot be undone: order the rest again if it is needed.
