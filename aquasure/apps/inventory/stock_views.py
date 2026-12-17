@@ -133,7 +133,8 @@ class BottleStockListView(StockBalanceListView):
     title = "Inventory"
     description = (
         "Filled bottles ready to sell. The number goes up when you make bottles and down when you sell them. "
-        "Bottles come in by themselves when they are saved under Make bottles; they cannot be added by hand."
+        "Bottles come in by themselves when you save them under Make bottles. "
+        "Use Add bottles only for filled bottles that were not saved there."
     )
     adjust_label = "Remove bottles"
     adjust_url_name = "inventory:bottle_removal_create"
@@ -147,6 +148,10 @@ class BottleStockListView(StockBalanceListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["removes"] = True  # that button takes bottles out, so it must not look like "add"
+        if self.request.user.has_perm("inventory.add_stockmovement"):
+            context["extra_actions"] = [
+                {"label": "Add bottles", "url": reverse("inventory:bottle_add_create")}
+            ]
         if self.request.user.has_perm("production.add_productionbatch"):
             context["main_action"] = {"label": "Make bottles", "url": reverse("production:batch_create")}
         return context
@@ -290,6 +295,7 @@ class AdjustmentCreateView(LoginRequiredMixin, PermissionRequiredMixin, Template
     permission_required = "inventory.add_stockmovement"
     template_name = "masterdata/form.html"
     kind = MATERIALS
+    adding = False
     nav_key = "material_stock"
     heading = "Adjust stock"
     list_url_name = "inventory:material_stock_list"
@@ -304,9 +310,15 @@ class AdjustmentCreateView(LoginRequiredMixin, PermissionRequiredMixin, Template
 
     def forms(self):
         data = self.request.POST if self.request.method == "POST" else None
-        form = AdjustmentForm(data, kind=self.kind, initial={"movement_date": timezone.localdate()})
+        initial = {"movement_date": timezone.localdate()}
+        if self.adding:
+            # So bottles do not land in the damaged godown because it is first in the list.
+            initial["warehouse"] = Warehouse.objects.filter(active=True, is_default=True).first()
+        form = AdjustmentForm(data, kind=self.kind, adding=self.adding, initial=initial)
         formset = AdjustmentLineFormSet(
-            data, prefix="items", form_kwargs={"choices": item_choices(self.kind), "kind": self.kind}
+            data,
+            prefix="items",
+            form_kwargs={"choices": item_choices(self.kind), "kind": self.kind, "adding": self.adding},
         )
         return form, formset
 
@@ -364,7 +376,7 @@ class AdjustmentCreateView(LoginRequiredMixin, PermissionRequiredMixin, Template
 
 
 class BottleRemovalCreateView(AdjustmentCreateView):
-    """Take broken, lost or miscounted bottles out of inventory. Bottles only ever come in from production."""
+    """Take broken, lost or miscounted bottles out of inventory."""
 
     kind = BOTTLES
     nav_key = "bottle_stock"
@@ -373,11 +385,24 @@ class BottleRemovalCreateView(AdjustmentCreateView):
     verbose_name_plural = "inventory"
     formset_item_name = "bottle size"
     success_message = "Bottles removed ({number})."
-    formset_hint = (
-        "Leave unused rows empty. Bottles come into inventory by themselves "
-        "when you save them under Make bottles; they cannot be added here."
-    )
+    formset_hint = "Leave unused rows empty."
     form_note = (
         "Bottles removed are posted immediately and cannot be edited. A wrong entry is corrected by "
+        "reversing it."
+    )
+
+
+class BottleAddCreateView(BottleRemovalCreateView):
+    """Put filled bottles into inventory by hand. No material is taken out of stock for them."""
+
+    adding = True
+    heading = "Add bottles"
+    success_message = "Bottles added ({number})."
+    formset_hint = (
+        "Leave unused rows empty. This is only for bottles that are already filled. Adding them here does "
+        "not take caps, labels or other material out of stock, so save newly made bottles under Make bottles."
+    )
+    form_note = (
+        "Bottles added are posted immediately and cannot be edited. A wrong entry is corrected by "
         "reversing it."
     )

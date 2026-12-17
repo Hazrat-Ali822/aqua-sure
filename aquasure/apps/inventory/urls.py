@@ -19,6 +19,7 @@ urlpatterns = [
         stock_views.BottleRemovalCreateView.as_view(),
         name="bottle_removal_create",
     ),
+    path("adjustments/bottles/add/", stock_views.BottleAddCreateView.as_view(), name="bottle_add_create"),
     path("movements/", stock_views.StockMovementListView.as_view(), name="movement_list"),
     path("movements/<int:pk>/", stock_views.StockMovementDetailView.as_view(), name="movement_detail"),
     path("movements/<int:pk>/reverse/", stock_views.ReverseMovementView.as_view(), name="movement_reverse"),

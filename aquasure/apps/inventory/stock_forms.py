@@ -1,7 +1,8 @@
 """Forms for entering stock adjustments (opening stock, count corrections, damage, loss).
 
-There are two: one for materials (Stock), which can add or remove, and one for ready bottles (Inventory)
-(Inventory), which can only remove. Bottles come into inventory when a production batch is completed.
+There are two: one for materials (Stock), which can add or remove, and one for ready bottles
+(Inventory), with one page to add and one to remove. Bottles also come into inventory by themselves
+when a production batch is completed.
 """
 
 import uuid
@@ -25,8 +26,14 @@ MATERIALS = "materials"
 BOTTLES = "bottles"
 
 BOTTLES_COME_FROM_PRODUCTION = (
-    "Choose a material. Bottles are not added here: they go into Inventory by themselves "
-    "when you save them under Make bottles."
+    "Choose a material. Bottles are not added here: they go into Inventory by themselves when you save "
+    "them under Make bottles, or you can use Add bottles on the Inventory page."
+)
+# Only the reasons that make sense for bottles found or already filled. Opening stock comes first:
+# it is not counted as a gain in the profit figures.
+ADD_BOTTLE_REASONS = (
+    (AdjustmentReason.OPENING.value, "Filled before we started using the system"),
+    (AdjustmentReason.COUNT.value, "Counting found more bottles"),
 )
 
 
@@ -63,10 +70,12 @@ class AdjustmentForm(AccessibleErrorsMixin, forms.Form):
     )
     submission_key = forms.UUIDField(widget=forms.HiddenInput, initial=uuid.uuid4)
 
-    def __init__(self, *args, kind=MATERIALS, **kwargs):
+    def __init__(self, *args, kind=MATERIALS, adding=False, **kwargs):
         super().__init__(*args, **kwargs)
-        if kind == BOTTLES:
-            # Bottles are never opened by hand, so "Opening stock" is not offered for removing them.
+        if adding:
+            self.fields["reason"].choices = ADD_BOTTLE_REASONS
+        elif kind == BOTTLES:
+            # "Opening stock" adds stock, so it is not offered for removing it.
             self.fields["reason"].choices = [c for c in AdjustmentReason.choices if c[0] != "opening"]
             self.initial.setdefault("reason", AdjustmentReason.DAMAGE)
 
@@ -92,14 +101,21 @@ class AdjustmentLineForm(AccessibleErrorsMixin, forms.Form):
         help_text="Needed when adding stock.",
     )
 
-    def __init__(self, *args, choices=None, kind=MATERIALS, **kwargs):
+    def __init__(self, *args, choices=None, kind=MATERIALS, adding=False, **kwargs):
         super().__init__(*args, **kwargs)
         self.kind = kind
+        self.adding = adding
         item = self.fields["item"]
         item.choices = choices or []
         if kind == BOTTLES:
-            # Bottles can only be taken out, so there is no direction and no cost to enter.
-            del self.fields["direction"], self.fields["unit_cost"]
+            # The page decides the direction. Only adding needs a cost.
+            del self.fields["direction"]
+            if adding:
+                cost = self.fields["unit_cost"]
+                cost.label = "Cost of one bottle (PKR)"
+                cost.help_text = 'See "Cost per good bottle" on your last Make bottles batch.'
+            else:
+                del self.fields["unit_cost"]
             item.error_messages["invalid_choice"] = "Choose a bottle size."
         else:
             item.error_messages["invalid_choice"] = BOTTLES_COME_FROM_PRODUCTION
@@ -107,7 +123,7 @@ class AdjustmentLineForm(AccessibleErrorsMixin, forms.Form):
     def clean(self):
         cleaned = super().clean()
         if self.kind == BOTTLES:
-            cleaned["direction"] = DIRECTION_OUT
+            cleaned["direction"] = DIRECTION_IN if self.adding else DIRECTION_OUT
         value = cleaned.get("item")
         if value:
             cleaned["stock_item"] = resolve_item(value)
