@@ -21,7 +21,9 @@ def field_pages(user) -> list[str]:
         return []
     loads = list(
         SalesmanLoad.objects.filter(
-            Q(salesman__user=user) | Q(driver__user=user), status=LoadStatus.ON_ROUTE
+            Q(salesman__user=user, status=LoadStatus.ISSUED)
+            | Q(salesman__user=user, status=LoadStatus.ON_ROUTE)
+            | Q(driver__user=user, status=LoadStatus.ON_ROUTE)
         ).order_by("-load_date", "-pk")[:MOST_LOADS]
     )
     pages = []

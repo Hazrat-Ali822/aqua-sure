@@ -172,7 +172,7 @@ def issue_stock(load: SalesmanLoad, *, lines: list[IssueLine], user, request=Non
 
 
 @transaction.atomic
-def accept_load(load: SalesmanLoad, *, user, request=None) -> SalesmanLoad:
+def accept_load(load: SalesmanLoad, *, user, request=None, at: datetime | None = None) -> SalesmanLoad:
     """The salesman confirms the stock received and leaves on the route (FR-066)."""
     load = _locked(load)
     if load.status != LoadStatus.ISSUED:
@@ -180,7 +180,7 @@ def accept_load(load: SalesmanLoad, *, user, request=None) -> SalesmanLoad:
     if load.salesman.user_id != user.pk:
         raise RouteError("Only the load's salesman can accept it.")
     load.status = LoadStatus.ON_ROUTE
-    load.accepted_at = timezone.now()
+    load.accepted_at = at or timezone.now()
     load.save(update_fields=["status", "accepted_at", "updated_at"])
     record_event(
         AuditEvent.Action.RECORD_APPROVED,
@@ -300,10 +300,14 @@ def post_drop(
     if existing is not None:
         return existing
     load = _locked(load)
-    if load.status != LoadStatus.ON_ROUTE:
+    if not load.takes_deliveries_from(user):
         raise RouteError(
-            "Deliveries can be saved only while the load is on route (after the salesman accepts it)."
+            "Deliveries can be saved once the salesman has started the route: "
+            "their first delivery, or Accept load."
         )
+    delivered_at = delivered_at or timezone.now()
+    if load.status == LoadStatus.ISSUED:
+        load = accept_load(load, user=user, request=request, at=delivered_at)
     if not load.visible_to(user):
         raise RouteError("You can record deliveries only on your own loads.")
 
@@ -356,7 +360,7 @@ def post_drop(
     if delivered_total > 0 and not receiver_name.strip():
         raise RouteError("Enter who received the goods (proof of delivery).")
 
-    when = delivered_at or timezone.now()
+    when = delivered_at
     invoice = None
     try:
         if delivered_total > 0:

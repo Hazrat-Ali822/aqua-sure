@@ -221,6 +221,22 @@ class RouteViewTests(RouteFixtures, TestCase):
         url = reverse("route_sales:order_put_on_load", args=[order.pk])
         self.assertEqual(self.client.get(url).status_code, 403)
 
+    def test_the_first_delivery_of_the_salesman_accepts_the_load(self):
+        load = self.create_load()
+        self.issue(load)
+        url = reverse("route_sales:drop_create", args=[load.pk])
+        self.login(self.owner)
+        self.assertEqual(self.client.get(url).status_code, 302)
+        self.login(self.salesman_user)
+        self.assertContains(self.client.get(reverse("route_sales:load_detail", args=[load.pk])), url)
+        self.assertContains(self.client.get(url), "Empties collected")
+        load.refresh_from_db()
+        self.assertEqual(load.status, LoadStatus.ISSUED)
+        self.client.post(url, self.drop_data())
+        load.refresh_from_db()
+        self.assertEqual(load.status, LoadStatus.ON_ROUTE)
+        self.assertEqual(load.accepted_at, load.drops.get().delivered_at)
+
     def test_salesman_sees_only_their_own_loads(self):
         load = self.create_load()
         self.issue(load)

@@ -116,6 +116,12 @@ class SalesmanLoad(TimeStampedModel):
         """Sign-in accounts of the salesman and the driver."""
         return {person.user_id for person in (self.salesman, self.driver) if person and person.user_id}
 
+    def takes_deliveries_from(self, user) -> bool:
+        """On the road, or issued and ``user`` is its salesman: their first delivery accepts it."""
+        if self.status == LoadStatus.ON_ROUTE:
+            return True
+        return self.status == LoadStatus.ISSUED and self.salesman.user_id == user.pk
+
     def visible_to(self, user) -> bool:
         return user.has_perm("route_sales.manage_all_loads") or user.pk in self.crew_user_ids()
 

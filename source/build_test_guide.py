@@ -380,7 +380,7 @@ d.h2("G4. Accept and deliver (as the salesman)")
 d.bullets([
     "Sign out. Sign in as bilal. Home shows a Salesman loads button, and the menu shows Sales, Money received, "
     "Customer balances, Salesman loads, Deliveries, Commission, Products, Prices and Customers.",
-    "Open Delivery > Salesman loads > LD-000001 and press Accept load and start route.",
+    "Open Delivery > Salesman loads > LD-000001 and press Accept load (or just record the first delivery).",
     "Press Record delivery and fill the form below, then press Save delivery.",
 ])
 d.table(FIELD, [

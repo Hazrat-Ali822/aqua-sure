@@ -310,11 +310,19 @@ class LoadToSettlementTests(RouteTestBase):
         self.assertEqual(order.items.get().outstanding_qty, D("4"))
         self.assertEqual(drop.invoice.balance_due, D("600.00"))
 
-    def test_drop_needs_an_accepted_load_and_the_right_person(self):
+    def test_delivery_needs_an_issued_load_and_the_right_person(self):
         load = self.new_load()
         issue_stock(load, lines=[IssueLine(self.bottle, D("5"))], user=self.storekeeper)
-        with self.assertRaisesMessage(RouteError, "after the salesman accepts"):
-            self.drop(load, customer=self.walk_in, delivered="1", payment=cash("100"))
+        with self.assertRaisesMessage(RouteError, "has started the route"):
+            post_drop(
+                load,
+                customer=self.walk_in,
+                lines=[DropLine(self.bottle, D("1"))],
+                payment=cash("100"),
+                receiver_name="Receiver",
+                user=self.storekeeper,
+                submission_key=uuid.uuid4(),
+            )
         with self.assertRaisesMessage(RouteError, "Only the load's salesman"):
             accept_load(load, user=self.storekeeper)
         accept_load(load, user=self.salesman_user)

@@ -335,9 +335,13 @@ class LoadDetailView(VisibleLoadMixin, DocumentDetailView):
             )
         if status == LoadStatus.ISSUED and load.salesman.user_id == user.pk:
             actions.append(
-                Action("Accept load and start route", reverse("route_sales:load_accept", args=[load.pk]))
+                Action(
+                    "Accept load",
+                    reverse("route_sales:load_accept", args=[load.pk]),
+                    style="outline",
+                )
             )
-        if status == LoadStatus.ON_ROUTE and user.has_perm("route_sales.add_delivery"):
+        if load.takes_deliveries_from(user) and user.has_perm("route_sales.add_delivery"):
             actions.append(
                 Action("Record delivery", reverse("route_sales:drop_create", args=[load.pk]), method="get")
             )
@@ -623,8 +627,13 @@ class SettleCashView(LoadFormView):
 
 class DropFormView(LoadFormView):
     permission_required = "route_sales.add_delivery"
-    allowed_statuses = (LoadStatus.ON_ROUTE,)
     submit_label = "Save delivery"
+
+    @property
+    def allowed_statuses(self):
+        if self.load.takes_deliveries_from(self.request.user):
+            return (self.load.status,)
+        return (LoadStatus.ON_ROUTE,)
 
     def vehicle_stock(self):
         return {
@@ -641,13 +650,13 @@ class DropFormView(LoadFormView):
         """When the delivery was made: the phone's time for an entry sent later, else the server's.
 
         The phone's clock is not trusted to be right, so the time is kept between the moment the load
-        was accepted and now (the middleware already keeps it from the future).
+        was accepted (or issued) and now (the middleware already keeps it from the future).
         """
         made_at = getattr(self.request, "offline_made_at", None)
         if made_at is None:
             return None
-        accepted_at = self.load.accepted_at
-        return max(made_at, accepted_at) if accepted_at else made_at
+        started_at = self.load.accepted_at or self.load.issued_at
+        return max(made_at, started_at) if started_at else made_at
 
     def perform(self, form):
         data = form.cleaned_data
@@ -883,7 +892,7 @@ class DropDetailView(VisibleLoadMixin, DocumentDetailView):
     def document_actions(self):
         drop, user, actions = self.object, self.request.user, []
         if drop.status == DropStatus.PLANNED:
-            if drop.load.status == LoadStatus.ON_ROUTE and user.has_perm("route_sales.add_delivery"):
+            if drop.load.takes_deliveries_from(user) and user.has_perm("route_sales.add_delivery"):
                 actions.append(
                     Action("Save delivery", reverse("route_sales:drop_post", args=[drop.pk]), method="get")
                 )
