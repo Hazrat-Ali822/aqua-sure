@@ -7,7 +7,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from django.db import transaction
-from django.test import TestCase
+from django.test import RequestFactory, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
@@ -20,6 +20,7 @@ from apps.inventory.models import AdjustmentReason, StockBalance
 from apps.inventory.services import StockLine, post_adjustment
 from apps.payments.models import PaymentMethod
 from apps.payments.services import PaymentInput, pay_supplier, record_payment
+from apps.reports.forms import SalesForm
 from apps.route_sales.models import SalesmanLoad
 from apps.route_sales.services import (
     DropLine,
@@ -231,3 +232,19 @@ class EmptyReportTests(TestCase):
         self.client.force_login(make_user("auditor", AUDITOR))
         response = self.client.get(reverse("reports:production"), {"start": date(2026, 1, 1).isoformat()})
         self.assertContains(response, "No batches were completed")
+
+
+class QuickPeriodTests(TestCase):
+    def test_a_quick_period_keeps_the_other_filters_and_marks_the_one_shown(self):
+        from apps.reports.views import SalesReportView
+
+        request = RequestFactory().get("/", {"group_by": "customer", "format": "csv"})
+        view = SalesReportView(request=request)
+        links = view.period_links(SalesForm(request.GET))
+        self.assertEqual(
+            [link["label"] for link in links], ["Today", "Yesterday", "This month", "Last month"]
+        )
+        for link in links:
+            self.assertIn("group_by=customer", link["url"])
+            self.assertNotIn("format", link["url"])
+        self.assertTrue(links[2]["current"] or links[0]["current"])

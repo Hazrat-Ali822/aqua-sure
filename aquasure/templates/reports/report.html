@@ -15,6 +15,12 @@
   </div>
 </div>
 
+{% if periods %}
+<nav class="header-actions period-links" aria-label="Quick periods">
+  {% for p in periods %}<a class="btn btn-sm {% if p.current %}btn-primary{% else %}btn-outline{% endif %}" href="{{ p.url }}"{% if p.current %} aria-current="true"{% endif %}>{{ p.label }}</a>{% endfor %}
+</nav>
+{% endif %}
+
 {% if form %}
 <form method="get" class="filter-bar list-filters" data-auto-submit>
   {% for field in form %}

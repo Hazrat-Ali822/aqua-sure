@@ -28,7 +28,7 @@ from apps.route_sales.models import OPEN_LOAD_STATUSES, LoadStatus, SalesmanLoad
 from apps.sales.models import SalesChannel, SalesInvoice, SalesInvoiceItem, SalesReturn, SalesReturnItem
 from apps.suppliers.models import Supplier
 
-from .forms import DateRangeForm, ReportForm, RouteForm, SalesForm, StockForm
+from .forms import DateRangeForm, ReportForm, RouteForm, SalesForm, StockForm, quick_periods
 
 AMOUNT = DecimalField(max_digits=16, decimal_places=3)
 ROW_LIMIT = 2000
@@ -78,8 +78,24 @@ class ReportView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
                 "notes": report.notes,
                 "tables": [html_rows(table) for table in report.tables],
                 "csv_url": f"?{params.urlencode()}",
+                "periods": self.period_links(form),
             }
         )
+
+    def period_links(self, form) -> list[dict]:
+        """One-click periods that keep the other filters (group by, salesman, godown)."""
+        if not isinstance(form, DateRangeForm):
+            return []
+        current = None if form.is_bound and not form.is_valid() else form.dates()
+        links = []
+        for label, start, end in quick_periods():
+            params = self.request.GET.copy()
+            params.pop("format", None)
+            params["start"], params["end"] = start.isoformat(), end.isoformat()
+            links.append(
+                {"label": label, "url": f"?{params.urlencode()}", "current": current == (start, end)}
+            )
+        return links
 
 
 def limited(rows: list, report: Report) -> list:

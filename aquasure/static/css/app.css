@@ -1263,6 +1263,10 @@ body.app {
   gap: 4px;
 }
 
+.period-links {
+  margin-bottom: 12px;
+}
+
 .report-list a {
   display: block;
   padding: 10px 4px;
