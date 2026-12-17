@@ -124,7 +124,11 @@ class SidebarSectionTests(TestCase):
         self.assertIn('<nav class="topbar-tabs" aria-label="Selling pages">', top_bar)
         self.assertEqual(top_bar.count('aria-current="page"'), 1)
         self.assertIn(f'<a href="{reverse("sales:invoice_list")}" aria-current="page">Sales</a>', top_bar)
-        self.assertIn(f'<a href="{reverse("payments:payment_list")}">Money received</a>', top_bar)
+        # Sales shares a tab; the tab is marked as the group one is in, the page itself in the row below.
+        self.assertIn(
+            f'<a href="{reverse("sales:invoice_list")}" aria-current="true">Bills and orders</a>', top_bar
+        )
+        self.assertIn(f'<a href="{reverse("payments:account_list")}">Customer accounts</a>', top_bar)
 
     def test_a_page_with_no_section_of_its_own_has_no_tabs(self):
         _, top_bar = self.parts(render_shell(self.owner, {"nav_key": ""}))

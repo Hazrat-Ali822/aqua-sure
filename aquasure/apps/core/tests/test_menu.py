@@ -55,17 +55,11 @@ class MenuTests(TestCase):
         self.assertEqual(section(menu, "Selling")["current"], "true")
         self.assertEqual(menu["tabs_label"], "Selling")
         self.assertEqual(
-            [tab["label"] for tab in menu["tabs"]],
-            [
-                "Start selling",
-                "Customer orders",
-                "Sales",
-                "Returns",
-                "Money received",
-                "Customer balances",
-            ],
+            [tab["label"] for tab in menu["tabs"]], ["Sell", "Bills and orders", "Customer accounts"]
         )
-        self.assertEqual([tab["label"] for tab in menu["tabs"] if tab["current"]], ["Money received"])
+        self.assertEqual([tab["label"] for tab in menu["tabs"] if tab["current"]], ["Customer accounts"])
+        self.assertEqual([page["label"] for page in menu["subtabs"]], ["Customer balances", "Money received"])
+        self.assertEqual([page["label"] for page in menu["subtabs"] if page["current"]], ["Money received"])
         self.assertEqual([item["label"] for item in menu["sections"] if item["current"]], ["Selling"])
 
     def test_keys_match_whole_keys_only(self):
@@ -73,7 +67,8 @@ class MenuTests(TestCase):
         self.assertEqual([tab["label"] for tab in menu["tabs"] if tab["current"]], ["Chart of accounts"])
         self.assertEqual(menu["tabs_label"], "For accountant")
         menu = build_menu(self.owner, nav_key="accounts")
-        self.assertEqual([tab["label"] for tab in menu["tabs"] if tab["current"]], ["Customer balances"])
+        current = [page["label"] for page in menu["subtabs"] if page["current"]]
+        self.assertEqual(current, ["Customer balances"])
 
     def test_pages_without_a_nav_key_are_found_by_their_url_namespace(self):
         menu = build_menu(self.owner, namespace="audit")

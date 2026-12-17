@@ -363,7 +363,7 @@
   if (!tabs) {
     return;
   }
-  const open = tabs.querySelector("a[aria-current='page']");
+  const open = tabs.querySelector("a[aria-current]");
   if (open) {
     // Only the row moves; the page never shifts up or down.
     tabs.scrollLeft = open.offsetLeft - (tabs.clientWidth - open.offsetWidth) / 2;

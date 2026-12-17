@@ -21,6 +21,8 @@ class Page:
     namespace: str = ""
     # "waiting": the label carries the count of entries waiting to be sent (filled in by script).
     badge: str = ""
+    # Pages of a section that name the same tab share it; a second row under the tabs lists them.
+    tab: str = ""
 
 
 @dataclass(frozen=True)
@@ -29,6 +31,9 @@ class Section:
     icon: str
     pages: tuple[Page, ...]
 
+
+BILLS = "Bills and orders"
+ACCOUNTS = "Customer accounts"
 
 SECTIONS = (
     Section("Home", "grid", (Page("Home", "dashboard:home", namespace="dashboard"),)),
@@ -96,12 +101,24 @@ SECTIONS = (
         "Selling",
         "tag",
         (
-            Page("Start selling", "sales:home", "sales.add_salesinvoice", "sales_home"),
-            Page("Customer orders", "sales:order_list", "sales.view_salesorder", "sales_orders"),
-            Page("Sales", "sales:invoice_list", "sales.view_salesinvoice", "invoices"),
-            Page("Returns", "sales:return_list", "sales.view_salesreturn", "returns"),
-            Page("Money received", "payments:payment_list", "payments.view_customerpayment", "payments"),
-            Page("Customer balances", "payments:account_list", "payments.view_customerpayment", "accounts"),
+            Page("Sell", "sales:home", "sales.add_salesinvoice", "sales_home"),
+            Page("Sales", "sales:invoice_list", "sales.view_salesinvoice", "invoices", tab=BILLS),
+            Page("Customer orders", "sales:order_list", "sales.view_salesorder", "sales_orders", tab=BILLS),
+            Page("Returns", "sales:return_list", "sales.view_salesreturn", "returns", tab=BILLS),
+            Page(
+                "Customer balances",
+                "payments:account_list",
+                "payments.view_customerpayment",
+                "accounts",
+                tab=ACCOUNTS,
+            ),
+            Page(
+                "Money received",
+                "payments:payment_list",
+                "payments.view_customerpayment",
+                "payments",
+                tab=ACCOUNTS,
+            ),
         ),
     ),
     Section(
@@ -282,6 +299,8 @@ def build_menu(user, nav_key: str = "", namespace: str = ""):
 
     sections = []
     tabs = []
+    subtabs = []
+    subtabs_label = ""
     tabs_label = ""
     all_pages = []
     for section, pages in allowed:
@@ -301,7 +320,31 @@ def build_menu(user, nav_key: str = "", namespace: str = ""):
         )
         if is_current and not single:
             tabs_label = section.label
-            tabs = [
-                {"label": page.label, "url": urls[page], "current": page == current_page} for page in pages
-            ]
-    return {"sections": sections, "tabs": tabs, "tabs_label": tabs_label, "pages": " ".join(all_pages)}
+            groups = {}
+            for page in pages:
+                groups.setdefault(page.tab or page.label, []).append(page)
+            for label, group in groups.items():
+                # A shared tab is only marked as the section one is in; the exact page is marked below it.
+                current = current_page in group
+                shared = len(group) > 1
+                tabs.append(
+                    {
+                        "label": label if shared else group[0].label,
+                        "url": urls[group[0]],
+                        "current": ("true" if shared else "page") if current else "",
+                    }
+                )
+                if current and shared:
+                    subtabs_label = label
+                    subtabs = [
+                        {"label": page.label, "url": urls[page], "current": page == current_page}
+                        for page in group
+                    ]
+    return {
+        "sections": sections,
+        "tabs": tabs,
+        "tabs_label": tabs_label,
+        "subtabs": subtabs,
+        "subtabs_label": subtabs_label,
+        "pages": " ".join(all_pages),
+    }

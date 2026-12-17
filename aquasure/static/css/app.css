@@ -354,7 +354,7 @@ body.app {
   outline-offset: -2px;
 }
 
-.topbar-tabs a[aria-current="page"] {
+.topbar-tabs a[aria-current] {
   border-bottom-color: var(--aqua);
   font-weight: 600;
   color: var(--aqua-700);
@@ -2359,4 +2359,22 @@ html.is-locked body > :not(.lock-screen) {
   cursor: pointer;
   font-weight: 600;
   margin-bottom: 12px;
+}
+
+.subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 24px 0;
+}
+
+.subtabs a {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+
+.subtabs a[aria-current="page"] {
+  background: var(--ice);
+  font-weight: 600;
 }

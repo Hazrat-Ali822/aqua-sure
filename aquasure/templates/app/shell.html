@@ -54,7 +54,7 @@
         <nav class="topbar-tabs" aria-label="{{ menu.tabs_label }} pages">
           <span class="topbar-section">{{ menu.tabs_label }}</span>
           <ul>
-            {% for tab in menu.tabs %}<li><a href="{{ tab.url }}"{% if tab.current %} aria-current="page"{% endif %}>{{ tab.label }}</a></li>{% endfor %}
+            {% for tab in menu.tabs %}<li><a href="{{ tab.url }}"{% if tab.current %} aria-current="{{ tab.current }}"{% endif %}>{{ tab.label }}</a></li>{% endfor %}
           </ul>
         </nav>
         {% endif %}
@@ -73,6 +73,11 @@
           </details>
         </div>
       </div>
+      {% if menu.subtabs %}
+      <nav class="subtabs" aria-label="{{ menu.subtabs_label }} pages">
+        {% for tab in menu.subtabs %}<a href="{{ tab.url }}"{% if tab.current %} aria-current="page"{% endif %}>{{ tab.label }}</a>{% endfor %}
+      </nav>
+      {% endif %}
       {% block topbar_links %}
       {% if back_link or related_links %}
       <nav class="topbar-links" aria-label="Related pages">
