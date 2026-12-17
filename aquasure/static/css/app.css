@@ -2350,3 +2350,13 @@ html.is-locked body > :not(.lock-screen) {
 .waiting-item .alert p {
   margin: 0;
 }
+
+.more-fields {
+  margin: 16px 0;
+}
+
+.more-fields summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin-bottom: 12px;
+}

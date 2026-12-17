@@ -12,7 +12,9 @@ from apps.core.documents import Table, table_row
 from apps.core.forms import AccessibleErrorsMixin, MasterDataForm
 from apps.core.numbers import is_whole
 from apps.core.suggestions import suggest_from
+from apps.customers.forms import BuyerNameMixin
 from apps.customers.models import Customer, CustomerAddress
+from apps.customers.services import walk_in
 from apps.employees.models import WORKING_STATUSES
 from apps.inventory.models import Warehouse, WarehouseType
 from apps.payments.models import PaymentMethod
@@ -205,7 +207,9 @@ class EmptiesFieldsMixin:
         ]
 
 
-class CounterSaleForm(PaymentFieldsMixin, EmptiesFieldsMixin, AccessibleErrorsMixin, forms.Form):
+class CounterSaleForm(
+    BuyerNameMixin, PaymentFieldsMixin, EmptiesFieldsMixin, AccessibleErrorsMixin, forms.Form
+):
     customer = forms.ModelChoiceField(queryset=Customer.objects.filter(active=True))
     warehouse = forms.ModelChoiceField(
         label="Sell from godown",
@@ -223,6 +227,18 @@ class CounterSaleForm(PaymentFieldsMixin, EmptiesFieldsMixin, AccessibleErrorsMi
         default = Warehouse.objects.filter(is_default=True).first()
         if default is not None:
             self.initial.setdefault("warehouse", default.pk)
+        self.add_buyer_fields()
+        buyer = walk_in()
+        if buyer is not None:
+            self.initial.setdefault("customer", buyer.pk)
+        self.fields["pay"] = forms.ChoiceField(
+            label="Payment",
+            required=False,
+            initial="full",
+            choices=[("full", "Paid in full"), ("credit", "On credit (udhaar)"), ("part", "Paid a part")],
+        )
+        self.fields["amount_received"].label = "Amount received (PKR)"
+        self.fields["amount_received"].show_when = "pay:part"
 
     def clean_invoice_date(self):
         return not_in_future(self.cleaned_data["invoice_date"])
@@ -230,6 +246,13 @@ class CounterSaleForm(PaymentFieldsMixin, EmptiesFieldsMixin, AccessibleErrorsMi
     def clean(self):
         cleaned = super().clean()
         cleaned["amount_received"] = self.clean_payment(cleaned)
+        self.clean_buyer(cleaned)
+        pay = cleaned.get("pay")
+        if pay in ("full", "credit"):
+            cleaned["amount_received"] = 0
+        needs_reference = pay == "full" and cleaned.get("method") != PaymentMethod.CASH
+        if needs_reference and not cleaned.get("reference", "").strip():
+            self.add_error("reference", "Enter the cheque number or transaction ID for a non-cash payment.")
         return cleaned
 
 

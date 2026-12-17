@@ -1,0 +1,64 @@
+{% extends "app/shell.html" %}
+{% load offline %}
+
+{% block title %}{{ heading }}{% endblock %}
+
+{% block topbar_links %}{% include "app/_topbar_back.html" with url=list_url label="Sales" %}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ heading }}</h1>
+  </div>
+</div>
+
+<form method="post" class="panel form-panel" novalidate data-offline="{% offline_mode request.path %}">
+  {% csrf_token %}
+  {% if form.non_field_errors %}
+  <div class="alert alert-error" role="alert">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+  {% endif %}
+
+  <div class="form-grid">
+    {% include "app/_form_field.html" with field=form.customer %}
+    {% include "app/_form_field.html" with field=form.new_name %}
+    {% include "app/_form_field.html" with field=form.new_phone %}
+  </div>
+
+  <section class="subforms" aria-label="Items" data-formset="{{ formset.prefix }}">
+    {{ formset.management_form }}
+    {% if formset.non_form_errors %}
+    <div class="alert alert-error" role="alert">{% for error in formset.non_form_errors %}<p>{{ error }}</p>{% endfor %}</div>
+    {% endif %}
+    <div class="subform-list" data-formset-rows>
+      {% for subform in formset %}{% include "app/_subform.html" with number=forloop.counter %}{% endfor %}
+    </div>
+    <template data-formset-template>{% include "app/_subform.html" with subform=formset.empty_form number="__num__" %}</template>
+    <button class="btn btn-outline btn-sm add-row" type="button" data-add-row hidden>{% include "website/_icon.html" with name="plus" %}Add another {{ formset_item_name }}</button>
+    {{ price_table|json_script:"price-table" }}
+    <p class="sale-total" data-sale-total hidden><span>Total at today's prices</span> <strong data-sale-total-amount></strong></p>
+  </section>
+
+  <div class="form-grid">
+    {% for field in form %}{% if field.name|slice:":8" == "empties_" %}{% include "app/_form_field.html" %}{% endif %}{% endfor %}
+    {% include "app/_form_field.html" with field=form.pay %}
+    {% include "app/_form_field.html" with field=form.amount_received %}
+    {% include "app/_form_field.html" with field=form.method %}
+  </div>
+
+  <details class="more-fields"{% if form.warehouse.errors or form.invoice_date.errors or form.reference.errors or form.notes.errors %} open{% endif %}>
+    <summary>More: godown, date, cheque number, notes</summary>
+    <div class="form-grid">
+      {% include "app/_form_field.html" with field=form.warehouse %}
+      {% include "app/_form_field.html" with field=form.invoice_date %}
+      {% include "app/_form_field.html" with field=form.reference %}
+      {% include "app/_form_field.html" with field=form.notes %}
+    </div>
+  </details>
+  {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">Save</button>
+    <a class="btn btn-outline" href="{{ list_url }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

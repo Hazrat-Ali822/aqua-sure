@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+from django.db import transaction
 from django.db.models import F, Q
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404
@@ -22,6 +23,7 @@ from apps.core.formats import show_date, show_datetime
 from apps.core.printing import PrintDocumentView, PrintTable
 from apps.core.suggestions import most_used
 from apps.customers.models import Customer, CustomerAddress
+from apps.customers.services import named_buyer
 from apps.payments.services import PaymentInput
 
 from .forms import CounterSaleForm, OrderItemFormSet, ReturnForm, SaleLineFormSet, SalesOrderForm
@@ -362,32 +364,30 @@ def sale_price_table() -> dict:
     customers = {
         str(pk): kind for pk, kind in Customer.objects.filter(active=True).values_list("pk", "price_type")
     }
-    return {"customers": customers, "general": general, "special": special}
+    credit = [str(pk) for pk in Customer.objects.filter(credit_limit__gt=0).values_list("pk", flat=True)]
+    return {"customers": customers, "general": general, "special": special, "credit": credit}
 
 
 class CounterSaleView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
     permission_required = "sales.add_salesinvoice"
-    template_name = "masterdata/form.html"
+    template_name = "sales/sale_form.html"
 
     def forms(self):
         data = self.request.POST if self.request.method == "POST" else None
-        return CounterSaleForm(data), SaleLineFormSet(data, prefix="items")
+        formset = SaleLineFormSet(data, prefix="items")
+        formset.extra = 1  # one row to start with; "Add another item" gives more
+        return CounterSaleForm(data), formset
 
     def render_forms(self, form, formset, status=200):
         return self.render_to_response(
             {
                 "form": form,
                 "formset": formset,
-                "formset_title": "Items",
                 "formset_item_name": "item",
-                "formset_hint": "Leave unused rows empty. Prices come from the customer's price list.",
                 "price_table": sale_price_table(),
                 "nav_key": "invoices",
                 "heading": "New sale",
                 "list_url": reverse("sales:invoice_list"),
-                "verbose_name_plural": "sales",
-                "form_note": "Saving the sale takes the bottles out of stock. Anything not paid now is added "
-                "to the customer's balance, within their credit limit.",
             },
             status=status,
         )
@@ -400,20 +400,30 @@ class CounterSaleView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView)
         if not (form.is_valid() and formset.is_valid()):
             return self.render_forms(form, formset, status=400)
         data = form.cleaned_data
-        amount = data["amount_received"]
+        amount, full = data["amount_received"], data["pay"] == "full"
         try:
-            invoice = post_counter_sale(
-                customer=data["customer"],
-                warehouse=data["warehouse"],
-                lines=[InvoiceLine(variant, qty) for variant, qty in formset.lines()],
-                invoice_date=data["invoice_date"],
-                user=request.user,
-                payment=PaymentInput(amount, data["method"], data["reference"]) if amount else None,
-                empties=form.empties(),
-                submission_key=data["submission_key"],
-                notes=data["notes"],
-                request=request,
-            )
+            # A walk-in's new customer is saved only if the sale is.
+            with transaction.atomic():
+                customer = data["customer"]
+                if data["new_name"]:
+                    customer = named_buyer(
+                        name=data["new_name"], phone=data["new_phone"], user=request.user, request=request
+                    )
+                invoice = post_counter_sale(
+                    customer=customer,
+                    warehouse=data["warehouse"],
+                    lines=[InvoiceLine(variant, qty) for variant, qty in formset.lines()],
+                    invoice_date=data["invoice_date"],
+                    user=request.user,
+                    payment=PaymentInput(amount, data["method"], data["reference"])
+                    if amount or full
+                    else None,
+                    pay_in_full=full,
+                    empties=form.empties(),
+                    submission_key=data["submission_key"],
+                    notes=data["notes"],
+                    request=request,
+                )
         except SalesError as exc:
             form.add_error(None, str(exc))
             return self.render_forms(form, formset, status=400)

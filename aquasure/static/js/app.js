@@ -253,6 +253,15 @@
     totalAmount.textContent = "PKR " + money.format(total);
   }
 
+  // A customer who may buy on credit starts on "On credit", everyone else on "Paid in full".
+  const pay = customer.form.elements.pay;
+  if (pay && table.credit) {
+    customer.addEventListener("change", function () {
+      pay.value = table.credit.indexOf(customer.value) === -1 ? "full" : "credit";
+      pay.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  }
+
   document.addEventListener("input", update);
   document.addEventListener("change", update);
   document.addEventListener("rows-changed", update);

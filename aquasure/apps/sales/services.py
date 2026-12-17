@@ -2,7 +2,7 @@
 
 import uuid
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -168,6 +168,7 @@ def post_invoice(
     salesman=None,
     order: SalesOrder | None = None,
     prepaid: Decimal = ZERO,
+    pay_in_full: bool = False,
     empties: list[tuple[ContainerType, int]] = (),
     handled_by=None,
     submission_key=None,
@@ -228,6 +229,8 @@ def post_invoice(
         priced.append((variant, quantity, unit_price, order_item))
 
     total = round_money(sum((round_money(qty * price) for _, qty, price, _ in priced), ZERO))
+    if pay_in_full:
+        prepaid = total
     try:
         check_credit(customer, increase=total - round_money(prepaid))
     except PaymentError as exc:
@@ -337,6 +340,7 @@ def post_counter_sale(
     user,
     payment: PaymentInput | None,
     empties: list[tuple[ContainerType, int]] = (),
+    pay_in_full: bool = False,
     submission_key: uuid.UUID,
     notes: str = "",
     request=None,
@@ -358,11 +362,15 @@ def post_counter_sale(
         invoice_date=invoice_date,
         user=user,
         prepaid=paid,
+        pay_in_full=pay_in_full,
         empties=empties,
         submission_key=submission_key,
         notes=notes,
         request=request,
     )
+    if pay_in_full:
+        paid = invoice.total
+        payment = replace(payment, amount=paid)
     if paid > invoice.total:
         raise SalesError(
             f"The amount received (PKR {paid:,.2f}) is more than the invoice total "
