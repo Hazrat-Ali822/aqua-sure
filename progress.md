@@ -755,3 +755,7 @@ Every control account still reconciled. Measured on SQLite with the test client:
 - Checked in a browser on a copy of the local database with sample data (walk-in refused, walk-in named, receive one of two, pending list, wholesale on credit). Not pushed.
 - Guides not updated: their Selling tabs and New sale steps are older than these screens.
 - Deploy: one migration (containers 0003) and new role permissions, so `migrate` and `sync_roles` (both in the usual line); collectstatic and Ctrl+F5.
+
+## 2026-12-17 — Date choices everywhere
+
+- Added 1 day, 7 days, 30 days, This month, Last month and Custom (From/To) to reports, dated lists, activity log, website messages, pending bottles, accounting reports, Profit and production and Home. No migration; static files changed. Not pushed.

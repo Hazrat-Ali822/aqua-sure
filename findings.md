@@ -422,3 +422,11 @@ The owner asked to shorten the sales path. These choices were made while doing i
 - Empties received on the new screen name the giving they are against (`ContainerTransaction.against`). Empties taken at a sale or delivery, and older records, name none and count against the oldest giving (`pending_issues`), so pending numbers always add up to what the customer holds.
 - New permission `containers.receive_empties` (owner, sales officer, storekeeper). Corrections stay owner only.
 - The walk-in is the customer whose type is "Walk-in (unregistered)"; the sale screen chooses it when there is one.
+
+## 2026-12-17 — Choosing dates
+
+- One helper, `apps/core/periods.py`, feeds reports, lists, accounting reports, Profit and production and Home.
+- No range on purpose: Trial balance, Balance sheet, the who-owes reports and stock or bottle balances show one day's position; master data has no date. Staff cost goes by salary month, so it offers only the two month choices.
+- Monthly records (salaries, commission) match any chosen date inside their month.
+- The Home profit card stays monthly so that it agrees with Profit and production.
+- "Yesterday" was removed from the report buttons; Custom covers it.
