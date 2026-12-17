@@ -375,6 +375,9 @@ class RecordFormMixin(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMix
                 "heading": self.heading(),
                 "form_note": self.form_note(context["form"]),
                 "offers_approve": self.offers_approve(),
+                # Not when the page was opened from another form's "add" link: that goes back there.
+                "offers_another": (self.object is None or self.object.pk is None)
+                and "next" not in self.request.GET,
             }
         )
         return context
@@ -492,6 +495,8 @@ class RecordFormMixin(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMix
         for made in getattr(form, "created_choices", {}).values():
             messages.info(self.request, f"New {made._meta.verbose_name} “{made}” added.")
         self.then_approve()
+        if creating and self.request.POST.get("then") == "another":
+            return HttpResponseRedirect(self.request.get_full_path())
         return HttpResponseRedirect(self.get_success_url())
 
 

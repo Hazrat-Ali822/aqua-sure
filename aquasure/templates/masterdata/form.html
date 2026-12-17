@@ -55,6 +55,7 @@
   <div class="form-actions">
     <button class="btn btn-primary" type="submit">Save</button>
     {% if offers_approve %}<button class="btn btn-outline" type="submit" name="then" value="approve">Save and approve</button>{% endif %}
+    {% if offers_another %}<button class="btn btn-outline" type="submit" name="then" value="another">Save and add another</button>{% endif %}
     <a class="btn btn-outline" href="{{ list_url }}">Cancel</a>
   </div>
 </form>

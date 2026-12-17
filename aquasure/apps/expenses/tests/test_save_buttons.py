@@ -45,6 +45,21 @@ class SaveButtonTests(ExpenseFixtures, TestCase):
         self.post("approve")
         self.assertEqual(Expense.objects.get().status, ExpenseStatus.DRAFT)
 
+    def test_save_and_add_another_comes_back_to_an_empty_form(self):
+        response = self.post("another")
+        self.assertRedirects(response, reverse("expenses:expense_create"))
+        self.assertEqual(Expense.objects.get().status, ExpenseStatus.DRAFT)
+
+    def test_add_another_is_not_offered_on_edit_or_when_another_form_asked_for_the_record(self):
+        url = reverse("expenses:expense_create")
+        self.assertContains(self.client.get(url), "Save and add another")
+        self.assertNotContains(self.client.get(url + "?next=/app/"), "Save and add another")
+        self.post()
+        edit = reverse("expenses:expense_update", args=[Expense.objects.get().pk])
+        page = self.client.get(edit)
+        self.assertNotContains(page, "Save and add another")
+        self.assertContains(page, "Save and approve")
+
     @staticmethod
     def permission(app_label, codename):
         from django.contrib.auth.models import Permission
