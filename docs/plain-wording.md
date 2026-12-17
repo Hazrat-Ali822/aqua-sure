@@ -217,7 +217,7 @@ Rules for every screen:
 
 | A customer order | Draft, then Confirm order | A new order is saved as Confirmed. It can still be edited until it is on a load. (A person who may add orders but not change them leaves it as Draft, with Confirm order for someone who may.) |
 | A customer order | (Add pre-booked order, found on the load) | Put on a load: a button on the order that asks "Salesman load" (Choose a load) |
-| Delivery, return and check-in buttons | Post delivery / Post return / Post check-in / Post | Save delivery / Save return / Save count / Save |
+| Delivery, return and check-in buttons | Post delivery / Post return / Post check-in / Post | Save delivery / Save return / Save count / Save |
 | Messages about a planned delivery | drop, planned drop, posted | delivery, planned delivery, saved |
 | Customer orders and sales | Channel (box, column and line) | Not asked or shown: an order with a salesman is a salesman order (the Sales report can still group by Channel) |
 | A return | Credit goes to that sale only; the rest is applied by hand | Credit goes to that sale, then by itself to the customer's oldest unpaid sales |
