@@ -91,11 +91,11 @@ SECTIONS = (
         ),
     ),
     Section(
-        "Ready bottles",
+        "Inventory",
         "store",
         (
             Page(
-                "Ready bottles",
+                "Inventory",
                 "inventory:bottle_stock_list",
                 "inventory.view_stockbalance",
                 "bottle_stock",

@@ -1,6 +1,6 @@
 """Forms for entering stock adjustments (opening stock, count corrections, damage, loss).
 
-There are two: one for materials (Stock), which can add or remove, and one for ready bottles
+There are two: one for materials (Stock), which can add or remove, and one for ready bottles (Inventory)
 (Inventory), which can only remove. Bottles come into inventory when a production batch is completed.
 """
 
@@ -25,7 +25,7 @@ MATERIALS = "materials"
 BOTTLES = "bottles"
 
 BOTTLES_COME_FROM_PRODUCTION = (
-    "Choose a material. Bottles are not added here: they go into Ready bottles by themselves "
+    "Choose a material. Bottles are not added here: they go into Inventory by themselves "
     "when you save them under Make bottles."
 )
 

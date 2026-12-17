@@ -327,7 +327,7 @@ class ProductionScreenTests(TestCase):
     def test_the_complete_page_says_the_bottles_go_to_inventory_by_themselves(self):
         batch = self.plan_for_completion()
         page = self.client.get(reverse("production:batch_complete", args=[batch.pk]))
-        self.assertContains(page, "puts the good bottles into Ready bottles by itself")
+        self.assertContains(page, "puts the good bottles into Inventory by itself")
         self.assertContains(
             page, "Leave empty if all the bottles made are good, or if you filled in the bad ones."
         )

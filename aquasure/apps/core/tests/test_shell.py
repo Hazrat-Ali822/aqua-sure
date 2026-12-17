@@ -93,7 +93,7 @@ class SidebarSectionTests(TestCase):
                 "Buying",
                 "Making",
                 "Stock",
-                "Ready bottles",
+                "Inventory",
                 "Selling",
                 "Empty bottles",
                 "Delivery",

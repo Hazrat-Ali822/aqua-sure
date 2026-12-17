@@ -77,7 +77,7 @@ class SidebarTests(TestCase):
         for text in (
             "History",
             "Make bottles",
-            "Ready bottles",
+            "Inventory",
             "Material in godown",
             "Money received",
             "Customer balances",
