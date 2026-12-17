@@ -1869,6 +1869,7 @@ body.app {
 
   .card-table .row-action {
     justify-content: flex-end;
+    align-items: center;
   }
 
   .card-table .empty-row td {
