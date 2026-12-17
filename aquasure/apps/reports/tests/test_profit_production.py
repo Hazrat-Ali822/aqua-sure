@@ -322,6 +322,12 @@ class ProfitProductionTests(TestCase):
         self.assertContains(response, "Bottles made this month")
         self.assertContains(response, "Bottles sold this month")
 
+    def test_from_and_to_dates_replace_the_month(self):
+        response = self.get(start=TODAY.isoformat(), end=TODAY.isoformat(), month="bad")
+        self.assertEqual((response.context["start"], response.context["end"]), (TODAY, TODAY))
+        this_month = self.get(start=MONTH_START.isoformat(), end=TODAY.isoformat())
+        self.assertContains(this_month, "Money this month")
+
     def test_headings_name_a_past_month(self):
         label = f"{LAST_MONTH_START:%B %Y}"
         response = self.get(month=f"{LAST_MONTH_START:%Y-%m}")

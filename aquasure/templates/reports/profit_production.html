@@ -6,14 +6,27 @@
 <div class="page-header">
   <div>
     <h1>Profit and production</h1>
-    <p>Money and bottles for {{ start|date:"F Y" }} ({{ start|date:"j M Y" }} to {{ end|date:"j M Y" }}).</p>
+    <p>Money and bottles for {% if whole_month %}{{ start|date:"F Y" }} ({{ start|date:"j M Y" }} to {{ end|date:"j M Y" }}){% else %}{{ start|date:"j M Y" }} to {{ end|date:"j M Y" }}{% endif %}.</p>
   </div>
 </div>
+
+{% include "app/_period_links.html" %}
+
+<form method="get" class="filter-bar list-filters" data-auto-submit>
+  {% for field in range_form %}
+  <div class="field">
+    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field }}
+  </div>
+  {% endfor %}
+  <button class="btn btn-outline btn-sm" type="submit">Show</button>
+</form>
 
 <form method="get" class="filter-bar list-filters" data-auto-submit>
   <div class="field">
     <label for="id_month">Month</label>
     <select name="month" id="id_month">
+      {% if not selected_month %}<option value="" selected>Choose a month</option>{% endif %}
       {% for value, label in months %}<option value="{{ value }}"{% if value == selected_month %} selected{% endif %}>{{ label }}</option>{% endfor %}
     </select>
   </div>
