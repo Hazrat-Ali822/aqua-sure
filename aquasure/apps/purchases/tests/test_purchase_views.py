@@ -178,8 +178,8 @@ class PurchaseScreenTests(TestCase):
         self.assertContains(
             response,
             'class="account-link topbar-back" href="'
-            + reverse("purchases:receipt_list")
-            + '">&larr; Material that arrived</a>',
+            + reverse("purchases:purchase_history")
+            + '">&larr; History</a>',
         )
         # Unit cost is shown with 2 decimals.
         self.assertNotContains(response, ".0000")

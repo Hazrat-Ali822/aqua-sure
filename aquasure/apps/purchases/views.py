@@ -81,7 +81,7 @@ class PurchaseListView(PurchaseViewMixin, RecordListView):
     )
     search_fields = ("purchase_number", "supplier__name", "supplier__supplier_code")
     select_related = ("supplier",)
-    description = "Orders still to come. Once everything has arrived, the order moves to History."
+    description = "Orders still to come. A fully received order leaves this list; History has them all."
 
     def base_queryset(self):
         return super().base_queryset().filter(status__in=OPEN_STATUSES)
@@ -489,8 +489,8 @@ class ReceiptListView(RecordListView):
 class ReceiptDetailView(DocumentDetailView):
     model = PurchaseReceipt
     nav_key = "purchase_history"
-    list_url_name = "purchases:receipt_list"
-    list_label = "Material that arrived"
+    list_url_name = "purchases:purchase_history"
+    list_label = "History"
 
     def status(self):
         return "Received", "ok"

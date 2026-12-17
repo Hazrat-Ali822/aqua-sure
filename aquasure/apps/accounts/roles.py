@@ -394,7 +394,7 @@ def _records(key: str, label: str, section: str, *models: str, add: bool = True,
 # shows for an area is always what that area alone gave.
 ACCESS_AREAS: tuple[Area, ...] = (
     _records("purchase_orders", "Order material", "Buying", *PURCHASE_ORDERS),
-    Area("receipts", "Material that arrived", "Buying", view=VIEW_RECEIPTS, add=POST_RECEIPTS),
+    Area("receipts", "Receive material", "Buying", view=VIEW_RECEIPTS, add=POST_RECEIPTS),
     _records("batches", "Make bottles", "Making", *BATCHES),
     _records("recipes", "What goes in a bottle", "Making", *RECIPES),
     _records("quality", "Water tests", "Making", *QUALITY_PARAMETERS),
