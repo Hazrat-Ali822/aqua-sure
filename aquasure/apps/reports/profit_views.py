@@ -4,10 +4,11 @@ from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMix
 from django.utils import timezone
 from django.views.generic import TemplateView
 
+from apps.accounting.services import month_bounds
 from apps.core.formats import show_date
 from apps.core.periods import PeriodForm, period_links
 
-from .profit import batch_rows, month_choices, month_range, month_summary, product_sales
+from .profit import batch_rows, month_summary, product_sales
 
 
 class ProfitProductionView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView):
@@ -20,10 +21,10 @@ class ProfitProductionView(LoginRequiredMixin, PermissionRequiredMixin, Template
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         today = timezone.localdate()
-        month_start, month_end = month_range(self.request.GET.get("month"), today)
+        month_start, month_end = month_bounds(today)
         range_form = PeriodForm(self.request.GET)
         first, last = range_form.dates()
-        # From and To win over the month list; a side left empty keeps the month's own day.
+        # Without From or To the page shows this month; a side left empty keeps the month's own day.
         chosen = bool(first or last)
         start, end = first or month_start, last or month_end
         if start > end:
@@ -33,7 +34,7 @@ class ProfitProductionView(LoginRequiredMixin, PermissionRequiredMixin, Template
         can_see_products = self.request.user.has_perm("reports.view_sales_report")
         # Days after today hold nothing yet, so the 1st to today counts as the whole of this month.
         shown = (start, min(end, today))
-        month_first, month_last = month_range(f"{start:%Y-%m}", today)
+        month_first, month_last = month_bounds(start)
         whole_month = shown == (month_first, min(month_last, today))
         is_this_month = whole_month and start == today.replace(day=1)
         between = f"from {show_date(start)} to {show_date(end)}"
@@ -47,8 +48,6 @@ class ProfitProductionView(LoginRequiredMixin, PermissionRequiredMixin, Template
         context.update(
             {
                 "nav_key": "profit_production",
-                "months": month_choices(today),
-                "selected_month": f"{month_start:%Y-%m}" if not chosen else "",
                 "whole_month": whole_month,
                 "periods": periods,
                 "custom": chosen and not any(link["current"] for link in periods),

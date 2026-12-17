@@ -4,7 +4,6 @@ Money comes only from ``profit_and_loss()``, so the profit always equals the acc
 Profit and loss report for the same month.
 """
 
-import calendar
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -16,42 +15,6 @@ from apps.catalog.models import ProductVariant
 from apps.core.numbers import ZERO, round_money
 from apps.production.models import BatchStatus, ProductionBatch
 from apps.sales.models import SalesInvoiceItem, SalesReturnItem
-
-MONTHS_OFFERED = 12
-
-
-# ---- Month ------------------------------------------------------------------------------------------
-
-
-def _month_start(year: int, month: int) -> date:
-    return date(year, month, 1)
-
-
-def _month_end(start: date) -> date:
-    return start.replace(day=calendar.monthrange(start.year, start.month)[1])
-
-
-def month_choices(today: date) -> list[tuple[str, str]]:
-    """This month and the 11 before it, newest first, as ("2026-12", "December 2026")."""
-    choices = []
-    year, month = today.year, today.month
-    for _ in range(MONTHS_OFFERED):
-        start = _month_start(year, month)
-        choices.append((f"{start:%Y-%m}", f"{start:%B %Y}"))
-        year, month = (year - 1, 12) if month == 1 else (year, month - 1)
-    return choices
-
-
-def month_range(value: str | None, today: date) -> tuple[date, date]:
-    """First and last day of the chosen month; anything not offered in the picker means this month."""
-    offered = {choice for choice, _label in month_choices(today)}
-    if value in offered:
-        year, month = (int(part) for part in value.split("-"))
-        start = _month_start(year, month)
-    else:
-        start = today.replace(day=1)
-    return start, _month_end(start)
-
 
 # ---- Section 1: money ---------------------------------------------------------------------------------
 

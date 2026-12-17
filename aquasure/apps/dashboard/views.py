@@ -2,10 +2,11 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.utils import timezone
 from django.views.generic import TemplateView
 
+from apps.accounting.services import month_bounds
 from apps.core.formats import show_date
 from apps.core.menu import has_work_pages
 from apps.core.periods import PeriodForm, period_links
-from apps.reports.profit import month_range, month_summary
+from apps.reports.profit import month_summary
 from apps.reports.queries import total_receivable
 
 from . import metrics
@@ -48,7 +49,7 @@ class DashboardView(LoginRequiredMixin, TemplateView):
 
         money_to_collect = total_receivable() if can_see_receivables else None
         # The same call and month as the Profit and production page, so the figures always agree.
-        profit = month_summary(*month_range(None, today)) if can_see_profit else None
+        profit = month_summary(*month_bounds(today)) if can_see_profit else None
         # Today and This month, unless other dates were chosen. The profit card stays monthly.
         shown = [(label, *ranges[key]) for label, key in PERIODS]
         first, last = PeriodForm(self.request.GET).dates()

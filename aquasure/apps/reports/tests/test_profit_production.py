@@ -2,7 +2,7 @@
 
 import re
 import uuid
-from datetime import date, timedelta
+from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib.auth.models import Permission
@@ -27,7 +27,7 @@ from apps.payments.models import PaymentMethod
 from apps.payments.services import PaymentInput
 from apps.production.models import ProductionBatch, Recipe, RecipeItem
 from apps.production.services import approve_recipe, assign_recipe_version, complete_batch, plan_batch
-from apps.reports.profit import month_choices, month_range, month_summary, product_sales
+from apps.reports.profit import month_summary, product_sales
 from apps.sales.services import InvoiceLine, post_counter_sale
 
 D = Decimal
@@ -195,22 +195,19 @@ class ProfitProductionTests(TestCase):
         lines = month_summary(MONTH_START, MONTH_END).other_cost_lines
         self.assertEqual([line.name for line in lines], ["Rent", "Electricity and utilities"])
 
-    # ---- Month picker ----------------------------------------------------------------------------
+    # ---- Which dates ---------------------------------------------------------------------------
 
-    def test_month_picker_offers_twelve_months_and_no_future_month(self):
-        choices = month_choices(TODAY)
-        self.assertEqual(len(choices), 12)
-        self.assertEqual(choices[0][0], f"{TODAY:%Y-%m}")
-        self.assertEqual(choices[1][0], f"{LAST_MONTH_START:%Y-%m}")
-        self.assertTrue(all(value <= f"{TODAY:%Y-%m}" for value, _label in choices))
-        self.assertEqual(choices[0][1], f"{TODAY:%B %Y}")
+    def past_month(self):
+        return self.get(start=LAST_MONTH_START.isoformat(), end=LAST_MONTH_END.isoformat())
+
+    def test_there_is_no_month_list_only_the_date_buttons(self):
         response = self.get()
-        self.assertContains(response, f'<option value="{TODAY:%Y-%m}" selected>')
-        self.assertContains(response, '<select name="month" id="id_month">')
+        self.assertNotContains(response, 'name="month"')
+        self.assertContains(response, "Last month")
+        self.assertEqual(response.context["start"], MONTH_START)
 
-    def test_a_past_month_shows_its_first_to_last_day(self):
-        self.assertEqual(month_range(f"{LAST_MONTH_START:%Y-%m}", TODAY), (LAST_MONTH_START, LAST_MONTH_END))
-        response = self.get(month=f"{LAST_MONTH_START:%Y-%m}")
+    def test_last_month_shows_its_first_to_last_day(self):
+        response = self.past_month()
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             (response.context["start"], response.context["end"]), (LAST_MONTH_START, LAST_MONTH_END)
@@ -221,23 +218,6 @@ class ProfitProductionTests(TestCase):
         self.assertEqual(response.context["products"].lines, [])
         self.assertIsNone(response.context["products"].other)
         self.assertNotContains(response, OTHER_LINE)
-        self.assertContains(response, f'<option value="{LAST_MONTH_START:%Y-%m}" selected>')
-
-    def test_bad_or_future_month_falls_back_to_this_month(self):
-        future = MONTH_END + timedelta(days=1)
-        old = MONTH_START.replace(year=MONTH_START.year - 2)
-        for value in ("bad", "2026-13", "", f"{future:%Y-%m}", f"{old:%Y-%m}", "2026-1"):
-            with self.subTest(value=value):
-                self.assertEqual(month_range(value, TODAY), (MONTH_START, MONTH_END))
-                response = self.get(month=value)
-                self.assertEqual(response.status_code, 200)
-                self.assertEqual(response.context["start"], MONTH_START)
-
-    def test_month_boundaries_include_first_and_last_day(self):
-        self.assertEqual(month_range("2024-02", date(2024, 12, 31)), (date(2024, 2, 1), date(2024, 2, 29)))
-        self.assertEqual(month_range("2024-12", date(2024, 12, 31)), (date(2024, 12, 1), date(2024, 12, 31)))
-        self.assertEqual(month_range("2024-01", date(2024, 12, 31)), (date(2024, 1, 1), date(2024, 1, 31)))
-        self.assertEqual(month_range("2023-12", date(2024, 12, 31)), (date(2024, 12, 1), date(2024, 12, 31)))
 
     # ---- Section 2 ---------------------------------------------------------------------------------
 
@@ -323,14 +303,14 @@ class ProfitProductionTests(TestCase):
         self.assertContains(response, "Bottles sold this month")
 
     def test_from_and_to_dates_replace_the_month(self):
-        response = self.get(start=TODAY.isoformat(), end=TODAY.isoformat(), month="bad")
+        response = self.get(start=TODAY.isoformat(), end=TODAY.isoformat())
         self.assertEqual((response.context["start"], response.context["end"]), (TODAY, TODAY))
         this_month = self.get(start=MONTH_START.isoformat(), end=TODAY.isoformat())
         self.assertContains(this_month, "Money this month")
 
     def test_headings_name_a_past_month(self):
         label = f"{LAST_MONTH_START:%B %Y}"
-        response = self.get(month=f"{LAST_MONTH_START:%Y-%m}")
+        response = self.past_month()
         self.assertContains(response, f"Money in {label}")
         self.assertContains(response, f"Bottles made in {label}")
         self.assertContains(response, f"Bottles sold in {label}")

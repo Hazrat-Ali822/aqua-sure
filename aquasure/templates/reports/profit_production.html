@@ -22,18 +22,6 @@
   <button class="btn btn-outline btn-sm" type="submit">Show</button>
 </form>
 
-{# Not .list-filters: a second folded panel would put two "Filters" buttons on a phone. #}
-<form method="get" class="filter-bar" data-auto-submit>
-  <div class="field">
-    <label for="id_month">Month</label>
-    <select name="month" id="id_month">
-      {% if not selected_month %}<option value="" selected>Choose a month</option>{% endif %}
-      {% for value, label in months %}<option value="{{ value }}"{% if value == selected_month %} selected{% endif %}>{{ label }}</option>{% endfor %}
-    </select>
-  </div>
-  <button class="btn btn-outline btn-sm" type="submit">Show</button>
-</form>
-
 <section class="detail-section" aria-labelledby="money-title">
   <h2 id="money-title">Money {{ in_month }}</h2>
   <div class="table-wrap">
