@@ -9,7 +9,7 @@
 <div class="page-header">
   <div>
     <h1>Receive stock</h1>
-    <p>{{ purchase.supplier }}. Only the good quantity goes into stock. Rejected items stay on the order for the supplier to replace.</p>
+    <p>{{ purchase.supplier }}. The quantity ordered is already filled in. If everything came, just press Receive stock. If some is missing or bad, change the numbers first.</p>
   </div>
 </div>
 
@@ -66,7 +66,7 @@
   </section>
 
   <div class="form-actions">
-    <button class="btn btn-primary" type="submit">Save stock received</button>
+    <button class="btn btn-primary" type="submit">Receive stock</button>
     <a class="btn btn-outline" href="{{ detail_url }}">Cancel</a>
   </div>
 </form>

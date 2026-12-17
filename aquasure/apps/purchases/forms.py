@@ -118,7 +118,22 @@ class ReceiptForm(AccessibleErrorsMixin, forms.Form):
                     decimal_places=3,
                     min_value=Decimal("0"),
                     required=False,
+                    # Usually everything ordered has come, so only a shortfall has to be typed.
+                    initial=quantity(item.outstanding_qty).replace(",", "") if kind == "accepted" else None,
                 )
+
+    def clean(self):
+        cleaned = super().clean()
+        for item in self.items:
+            accepted = cleaned.get(f"accepted_{item.pk}") or Decimal("0")
+            rejected = cleaned.get(f"rejected_{item.pk}") or Decimal("0")
+            # With the good quantity filled in for them, someone may type the rejected one and stop there.
+            if rejected and accepted + rejected > item.outstanding_qty:
+                self.add_error(
+                    f"accepted_{item.pk}",
+                    "Good and rejected together are more than was ordered. Lower the good quantity.",
+                )
+        return cleaned
 
     def clean_received_date(self):
         value = self.cleaned_data["received_date"]

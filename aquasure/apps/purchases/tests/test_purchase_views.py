@@ -155,10 +155,9 @@ class PurchaseScreenTests(TestCase):
         page = self.client.get(reverse("purchases:receipt_create", args=[purchase.pk]))
         self.assertContains(
             page,
-            "Only the good quantity goes into stock. Rejected items stay on the order "
-            "for the supplier to replace.",
+            "The quantity ordered is already filled in. If everything came, just press Receive stock.",
         )
-        self.assertContains(page, "Save stock received")
+        self.assertContains(page, "Receive stock</button>")
         self.assertNotContains(page, "Post goods receipt")
         self.assertNotContains(page, "Only accepted quantities")
         key = page.context["form"]["submission_key"].value()
@@ -208,6 +207,27 @@ class PurchaseScreenTests(TestCase):
         }
         response = self.client.post(reverse("purchases:receipt_create", args=[purchase.pk]), data)
         self.assertContains(response, "still on order", status_code=400)
+        self.assertFalse(PurchaseReceipt.objects.exists())
+
+    def test_receive_screen_is_filled_in_and_refuses_rejected_on_top_of_everything(self):
+        self.create_order()
+        purchase = PurchaseOrder.objects.get()
+        self.approve(purchase)
+        item = purchase.items.get()
+        self.client.force_login(self.store)
+        url = reverse("purchases:receipt_create", args=[purchase.pk])
+        form = self.client.get(url).context["form"]
+        self.assertEqual(form[f"accepted_{item.pk}"].value(), "1000")
+        self.assertIsNone(form[f"rejected_{item.pk}"].value())
+        data = {
+            "warehouse": str(self.main.pk),
+            "received_date": timezone.localdate().isoformat(),
+            "submission_key": form["submission_key"].value(),
+            f"accepted_{item.pk}": "1000",
+            f"rejected_{item.pk}": "10",
+        }
+        response = self.client.post(url, data)
+        self.assertContains(response, "Lower the good quantity", status_code=400)
         self.assertFalse(PurchaseReceipt.objects.exists())
 
     def test_future_receipt_date_is_rejected(self):
