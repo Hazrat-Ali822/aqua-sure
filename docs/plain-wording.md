@@ -228,3 +228,8 @@ Rules for every screen:
 | Selling | (none) | Start selling: the first page of Selling for a person who may make a sale, with Sell now / Book an order / Today's route |
 
 Accountant screens under "For accountant" keep their accounting words.
+
+
+## Empty bottles and the sale screen
+
+Section "Empty bottles": "Pending bottles", "Bottles with customers", "Bottles in and out". Buttons "Receive" and "Receive empties"; columns "Given", "Came back", "Still out". Selling tabs: "Sell", "Bills and orders", "Customer accounts". The sale asks "Payment": "Paid in full", "On credit (udhaar)", "Paid a part"; the rest is under "More".

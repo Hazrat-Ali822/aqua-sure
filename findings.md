@@ -414,3 +414,11 @@ The owner asked to shorten the sales path. These choices were made while doing i
 - Approval is still a separate, explicit act: "Save and approve" is a second button next to Save (expenses, orders to suppliers), shown only to someone who holds the approve permission, and it calls the same approval service. Plain Save still leaves a draft. Unlike customer orders, nothing is approved just by saving, because an approved expense cannot be edited.
 - An entry kept on a device and sent later is never approved by that button; it is saved as a draft with a message.
 - Left as they are on purpose: stock adjustments (owner only), the three-role salary steps, recipe approval.
+
+
+## 2026-12-17 — Empty bottles and the shorter sale
+
+- Owner's rule: a walk-in takes no returnable bottle away without a name and a phone number. A swap (empties given back for all the full ones) needs neither. Enforced in `post_container_transactions`, so it holds at the counter and on a delivery; owner corrections are not blocked. A phone number already known reuses that customer. The new customer is cash only.
+- Empties received on the new screen name the giving they are against (`ContainerTransaction.against`). Empties taken at a sale or delivery, and older records, name none and count against the oldest giving (`pending_issues`), so pending numbers always add up to what the customer holds.
+- New permission `containers.receive_empties` (owner, sales officer, storekeeper). Corrections stay owner only.
+- The walk-in is the customer whose type is "Walk-in (unregistered)"; the sale screen chooses it when there is one.

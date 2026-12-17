@@ -746,3 +746,12 @@ Every control account still reconciled. Measured on SQLite with the test client:
 - Tests: 812 pass (5 PostgreSQL-only skipped); ruff clean; no migration. Not checked in a browser. Not pushed.
 - Guides not updated: the old steps in them still work.
 - Deploy: no migration, no new setting; `app.css` changed, so collectstatic (in the usual line) and Ctrl+F5.
+
+
+## 2026-12-17 — Empty bottles section, shorter sale screen, three Selling tabs
+
+- Request (owner): too many Selling tabs for a simple sale; a separate section for 19 L bottles coming back, received against the sale they went out on, with full history; name and phone when a walk-in takes a bottle away.
+- Done, one commit each: the Empty bottles section; the walk-in rule; the shorter sale screen; Receive empties on a saved sale; Selling as Sell / Bills and orders / Customer accounts.
+- Checked in a browser on a copy of the local database with sample data (walk-in refused, walk-in named, receive one of two, pending list, wholesale on credit). Not pushed.
+- Guides not updated: their Selling tabs and New sale steps are older than these screens.
+- Deploy: one migration (containers 0003) and new role permissions, so `migrate` and `sync_roles` (both in the usual line); collectstatic and Ctrl+F5.
