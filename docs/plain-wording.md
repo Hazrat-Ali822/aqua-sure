@@ -237,3 +237,20 @@ Section "Empty bottles": "Pending bottles", "Bottles with customers", "Bottles i
 ## Choosing dates
 
 Every report and dated list has the same buttons: **All dates** (lists only), **1 day** (today), **7 days**, **30 days** (both count today), **This month**, **Last month** and **Custom** (the **From** and **To** boxes). "Custom", not "Date range". The Staff cost report goes by salary month, so it offers only This month, Last month and Custom. Trial balance, Balance sheet and the "who owes" reports are as of one day, so they have no range.
+
+## Easier menu names (17 December 2026)
+
+The owner found these hard to understand. These names replace the ones in the tables above.
+
+| Was | Now |
+|---|---|
+| Orders to suppliers | Order material |
+| Stock received (screen) | Material that arrived |
+| Payments to suppliers | Pay supplier |
+| Bottles made (screen) | Make bottles |
+| Recipes | What goes in a bottle |
+| Quality checks | Water tests |
+| Material stock | Material in godown |
+| Stock in and out | Stock history |
+
+Figures and reports keep **Bottles made** (how many were filled), and buttons such as **Receive stock** and **Mark bottles made** are unchanged.
