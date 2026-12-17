@@ -25,6 +25,7 @@ from django.utils import timezone
 import apps
 from apps.accounting.services import close_period, period_for
 from apps.core.tests import factories
+from apps.customers.models import WALK_IN
 from apps.offline.middleware import ENTRY_KEY_FIELDS
 from apps.offline.models import OfflineEntry
 from apps.offline.rules import FIELD_ACTION_URL_NAMES, ONLINE_ONLY, QUEUE, entry_mode
@@ -328,3 +329,26 @@ class OneTimeKeyTests(TestCase):
         self.assertEqual(set(re.findall(r'"([a-z_]+)"', match.group(1))), set(ENTRY_KEY_FIELDS))
         self.assertIn("newKeys(document)", source)  # on a saved copy, when the page opens
         self.assertIn("newKeys(form)", source)  # after a form kept on the device is cleared
+
+
+class WalkInDeliveryTests(FieldActionTestCase):
+    """A bottle cannot stay with a walk-in on the road either, unless a name and phone are given."""
+
+    def setUp(self):
+        super().setUp()
+        self.walk_in = factories.customer("WALK", "Walk-in", customer_type=WALK_IN)
+
+    def data(self, **extra):
+        return self.drop_data(customer=self.walk_in.pk, **extra)
+
+    def test_refused_on_the_page_and_when_sent_later(self):
+        response = self.client.post(self.spot_url, self.data())
+        self.assertContains(response, "would leave with a walk-in", status_code=400)
+        _, answer = self.send(self.spot_url, self.data())
+        self.assertEqual(answer["status"], "refused", answer)
+        self.assertFalse(self.load.drops.exists())
+
+    def test_a_name_and_phone_make_the_customer(self):
+        _, answer = self.send(self.spot_url, self.data(new_name="Ahmed", new_phone="03001234567"))
+        self.assertEqual(answer["status"], "sent", answer)
+        self.assertEqual(self.load.drops.get().customer.name, "Ahmed")
