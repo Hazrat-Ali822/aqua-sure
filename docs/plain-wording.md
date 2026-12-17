@@ -58,7 +58,9 @@ The menu shows only these section names; the pages of the open section are tabs 
 
 ## Page and button names
 
-Every list, create, edit, detail and report page uses the same name as its menu link (for example "Stock received", "New stock received", "Bottles made"). Action buttons use plain verbs ("Save", "Approve", "Receive stock", "Mark bottles made").
+Every list, create, edit, detail and report page uses the same name as its menu link (for example "Stock received", "New stock received", "Bottles made"). Action buttons use plain verbs ("Save", "Approve", "Receive stock", "Mark bottles made"). A new-record form also has "Save and add another"; an expense or an order to a supplier has "Save and approve" for someone who may approve. Dated reports have "Today", "Yesterday", "This month" and "Last month".
+
+Report columns: "Earned on bottles" (not "Gross margin"), "Sales made" (not "Invoices"), "Credit not used" (not "Unapplied credit"), "Total to collect", "Still to pay".
 
 ## Report titles
 
@@ -219,7 +221,7 @@ Rules for every screen:
 | A customer order | (Add pre-booked order, found on the load) | Put on a load: a button on the order that asks "Salesman load" (Choose a load) |
 | Delivery, return and check-in buttons | Post delivery / Post return / Post check-in / Post | Save delivery / Save return / Save count / Save |
 | Messages about a planned delivery | drop, planned drop, posted | delivery, planned delivery, saved |
-| Customer orders and sales | Channel (box, column and line) | Not asked or shown: an order with a salesman is a salesman order (the Sales report can still group by Channel) |
+| Customer orders and sales | Channel (box, column and line) | Not asked or shown: an order with a salesman is a salesman order (the Sales report can still group by it, shown as "Counter or salesman") |
 | A return | Credit goes to that sale only; the rest is applied by hand | Credit goes to that sale, then by itself to the customer's oldest unpaid sales |
 | Salesman load | Accept load and start route (a step before any delivery) | Not needed: the salesman's first delivery starts the route. "Accept load" stays for one who wants to confirm first |
 | Salesman load | Check in returned stock, then Settle cash (two screens) | End of day: one screen for someone who may do both. Those who may do only one keep the old button |

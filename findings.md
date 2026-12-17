@@ -408,3 +408,9 @@ The owner asked to shorten the sales path. These choices were made while doing i
 - **Left-over return credit pays the customer's oldest unpaid sales.** Before, it paid only the returned sale and the rest waited as credit until somebody applied it.
 - **The channel of an order is not asked.** An order with a salesman is a salesman order. Editing an old order recalculates it the same way.
 - **End of day needs both permissions** (check in and settle), so the storekeeper and the accountant keep two separate people and screens. Anything that stops the cash part, such as a draft route expense, stops the whole screen.
+
+## 2026-12-17 — Shorter data entry
+
+- Approval is still a separate, explicit act: "Save and approve" is a second button next to Save (expenses, orders to suppliers), shown only to someone who holds the approve permission, and it calls the same approval service. Plain Save still leaves a draft. Unlike customer orders, nothing is approved just by saving, because an approved expense cannot be edited.
+- An entry kept on a device and sent later is never approved by that button; it is saved as a draft with a message.
+- Left as they are on purpose: stock adjustments (owner only), the three-role salary steps, recipe approval.

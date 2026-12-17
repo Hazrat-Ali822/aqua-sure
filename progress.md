@@ -738,3 +738,11 @@ Every control account still reconciled. Measured on SQLite with the test client:
 - Tests: 803 pass (5 PostgreSQL-only skipped); ruff clean; no migration. Not checked in a browser. Not pushed.
 - Guides: test guide, demo guide and one-page map updated and rebuilt; demo guide screenshots are older than these screens.
 - Deploy: no migration, no new setting, no static file changed; the usual update line.
+
+## 2026-12-17 — Data entry and reports: fewer clicks
+
+- Request (owner): after sales, fix the data entry and reports workflow the same way.
+- Done, one commit each: "Pay supplier" on a stock receipt with the supplier chosen; "Save and approve" on expenses and orders to suppliers; "Save and add another" on new-record forms; Today / Yesterday / This month / Last month above dated reports; report list says what each report tells, and report words are plain.
+- Tests: 810 pass (5 PostgreSQL-only skipped); ruff clean; no migration. Not checked in a browser. Not pushed.
+- Guides not updated: the old steps in them still work.
+- Deploy: no migration, no new setting; `app.css` changed, so collectstatic (in the usual line) and Ctrl+F5.
