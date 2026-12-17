@@ -133,7 +133,7 @@ class ReportTests(TestCase):
         # The old invoice: 5,000 - 2,000 paid - 500 returned = 2,500, 31-60 days overdue.
         self.assertEqual(D(customer[header.index("31-60 days")]), D("2500.00"))
         # The route drop invoice (1,000, paid in full) is not open; 100 receipt is unapplied credit.
-        self.assertEqual(D(customer[header.index("Unapplied credit")]), D("100.00"))
+        self.assertEqual(D(customer[header.index("Credit not used")]), D("100.00"))
         self.assertEqual(D(rows[-1][header.index("Balance")]), balance("accounts_receivable"))
 
     def test_csv_neutralises_formulas_but_keeps_numbers(self):

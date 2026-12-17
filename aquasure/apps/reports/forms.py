@@ -54,7 +54,7 @@ class SalesForm(DateRangeForm):
         ("product", "Product"),
         ("customer", "Customer"),
         ("salesman", "Salesman"),
-        ("channel", "Channel"),
+        ("channel", "Counter or salesman"),
         ("day", "Day"),
     )
     group_by = forms.ChoiceField(label="Group by", choices=GROUPS, required=False, initial="product")

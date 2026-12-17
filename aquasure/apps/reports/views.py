@@ -113,8 +113,8 @@ class SalesReportView(ReportView):
     slug = "sales"
     title = "Sales and profit"
     description = (
-        "Invoiced sales less returns, with the cost the goods left stock at. Net sales and cost agree "
-        "with sales revenue, sales returns and cost of goods sold in the profit and loss."
+        "What was sold, less returns, what those goods cost, and the profit made on them. "
+        "These agree with the profit and loss."
     )
     form_class = SalesForm
     GROUP_FIELDS = {
@@ -196,7 +196,7 @@ class SalesReportView(ReportView):
         report.summary = [
             ("Period", f"{show_date(start)} to {show_date(end)}"),
             ("Net sales", f"PKR {net:,.2f}"),
-            ("Gross margin", f"PKR {net - cost:,.2f}"),
+            ("Earned on bottles", f"PKR {net - cost:,.2f}"),
         ]
         group_label = dict(SalesForm.GROUPS)[group]
         report.tables.append(
@@ -204,15 +204,15 @@ class SalesReportView(ReportView):
                 f"By {group_label.lower()}",
                 [
                     Col(group_label),
-                    Col("Invoices", "int"),
+                    Col("Sales made", "int"),
                     Col("Qty sold", "qty"),
                     Col("Sales", "money"),
                     Col("Qty returned", "qty"),
                     Col("Returns", "money"),
                     Col("Net sales", "money"),
                     Col("Cost", "money"),
-                    Col("Gross margin", "money"),
-                    Col("Margin", "pct"),
+                    Col("Earned on bottles", "money"),
+                    Col("Earned %", "pct"),
                 ],
                 limited(rows, report),
                 footer=[
@@ -242,8 +242,8 @@ class ReceivablesReportView(ReportView):
     slug = "receivables-ageing"
     title = "Money to collect"
     description = (
-        "What each customer owes today, by how long it is overdue, less unapplied receipts and return "
-        "credits. The total balance agrees with accounts receivable in the ledger."
+        "What each customer owes today and how late it is, less money and return credit not yet used "
+        "on a sale."
     )
     form_class = None
 
@@ -301,7 +301,7 @@ class ReceivablesReportView(ReportView):
             )
         report = Report()
         balance = total(row[8] for row in rows)
-        report.summary = [("As of", show_date(today)), ("Total receivable", f"PKR {balance:,.2f}")]
+        report.summary = [("As of", show_date(today)), ("Total to collect", f"PKR {balance:,.2f}")]
         report.tables.append(
             Table(
                 "Customers",
@@ -309,7 +309,7 @@ class ReceivablesReportView(ReportView):
                     Col("Customer"),
                     *(Col(label, "money") for label in BUCKETS),
                     Col("Total due", "money"),
-                    Col("Unapplied credit", "money"),
+                    Col("Credit not used", "money"),
                     Col("Balance", "money"),
                     Col("Credit limit", "money"),
                     Col("Status"),
@@ -327,8 +327,8 @@ class PayablesReportView(ReportView):
     slug = "payables-ageing"
     title = "Money we owe"
     description = (
-        "What is owed to each supplier for goods received, by age. Payments are applied to the oldest "
-        "receipts first. The total agrees with accounts payable in the ledger."
+        "What we owe each supplier for stock received, and how old it is. Payments count against the "
+        "oldest stock first."
     )
     form_class = None
 
@@ -472,9 +472,7 @@ class VehicleStockReportView(ReportView):
     permission_required = "reports.view_route_report"
     slug = "vehicle-stock"
     title = "Stock in vehicles"
-    description = (
-        "Stock in each vehicle's custody right now (SRS section 9), with the open load and salesman."
-    )
+    description = "What is in each vehicle right now, with the open load and salesman."
     form_class = None
 
     def build(self, form):
@@ -531,7 +529,7 @@ class ProductionReportView(ReportView):
     permission_required = "reports.view_production_report"
     slug = "production"
     title = "Bottles made"
-    description = "Completed batches in the period: output, yield, rejects, material cost and failed checks."
+    description = "Bottles made in the period: good, bad, material cost and failed checks."
 
     def build(self, form):
         start, end = form.dates()
@@ -724,8 +722,7 @@ class ExpenseReportView(ReportView):
     slug = "expenses"
     title = "Expenses by type"
     description = (
-        "Approved expenses in the period by category, with how much was paid from route cash or is "
-        "still payable."
+        "Approved expenses in the period by type, with how much came from route cash or is still to be paid."
     )
 
     def build(self, form):
@@ -763,7 +760,7 @@ class ExpenseReportView(ReportView):
                     Col("Expenses", "int"),
                     Col("Amount", "money"),
                     Col("Paid from route cash", "money"),
-                    Col("Still payable", "money"),
+                    Col("Still to pay", "money"),
                 ],
                 rows,
                 footer=[
@@ -794,7 +791,7 @@ class EmployeeCostReportView(ReportView):
     permission_required = "reports.view_payroll_report"
     slug = "employee-cost"
     title = "Staff cost"
-    description = "Approved and paid payrolls of the periods starting in the range, per employee."
+    description = "Pay of each employee, from approved and paid salaries of the chosen months."
     form_class = PayrollReportForm
 
     def build(self, form):
@@ -864,15 +861,60 @@ class EmployeeCostReportView(ReportView):
 # ---- Index ----------------------------------------------------------------------------------------------
 
 REPORTS = (
-    ("Sales and profit", "reports:sales", "reports.view_sales_report"),
-    ("Money to collect", "reports:receivables", "reports.view_receivables_report"),
-    ("Money we owe", "reports:payables", "reports.view_payables_report"),
-    ("Salesman cash check", "reports:route", "reports.view_route_report"),
-    ("Stock in vehicles", "reports:vehicle_stock", "reports.view_route_report"),
-    ("Bottles made", "reports:production", "reports.view_production_report"),
-    ("Stock in and out", "reports:stock_movement", "reports.view_stock_report"),
-    ("Expenses by type", "reports:expenses", "reports.view_expense_report"),
-    ("Staff cost", "reports:employee_cost", "reports.view_payroll_report"),
+    (
+        "Sales and profit",
+        "reports:sales",
+        "reports.view_sales_report",
+        "What sold, and the profit on it.",
+    ),
+    (
+        "Money to collect",
+        "reports:receivables",
+        "reports.view_receivables_report",
+        "Which customers owe us, and how late.",
+    ),
+    (
+        "Money we owe",
+        "reports:payables",
+        "reports.view_payables_report",
+        "Which suppliers we owe, and for how long.",
+    ),
+    (
+        "Salesman cash check",
+        "reports:route",
+        "reports.view_route_report",
+        "For each load: sold, returned, short, and the cash handed over.",
+    ),
+    (
+        "Stock in vehicles",
+        "reports:vehicle_stock",
+        "reports.view_route_report",
+        "What is in the vehicles right now.",
+    ),
+    (
+        "Bottles made",
+        "reports:production",
+        "reports.view_production_report",
+        "How many bottles were made, and how many were bad.",
+    ),
+    (
+        "Stock in and out",
+        "reports:stock_movement",
+        "reports.view_stock_report",
+        "Stock at the start, in, out, and what is left.",
+    ),
+    (
+        "Expenses by type",
+        "reports:expenses",
+        "reports.view_expense_report",
+        "Where the money was spent.",
+    ),
+    (
+        "Staff cost",
+        "reports:employee_cost",
+        "reports.view_payroll_report",
+        "What each employee cost in salary and commission.",
+    ),
 )
 
 
@@ -885,7 +927,9 @@ class ReportIndexView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
     def available(self) -> list[dict]:
         user = self.request.user
         return [
-            {"title": title, "url": reverse(name)} for title, name, perm in REPORTS if user.has_perm(perm)
+            {"title": title, "url": reverse(name), "about": about}
+            for title, name, perm, about in REPORTS
+            if user.has_perm(perm)
         ]
 
     def test_func(self) -> bool:
