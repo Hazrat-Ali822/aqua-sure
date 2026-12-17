@@ -53,8 +53,13 @@
   {% for list_id, values in suggestions.items %}<datalist id="{{ list_id }}">{% for value in values %}<option value="{{ value }}">{% endfor %}</datalist>{% endfor %}
 
   <div class="form-actions">
+    {% if offers_approve and place_label %}
+    <button class="btn btn-primary" type="submit" name="then" value="approve">{{ place_label }}</button>
+    <button class="btn btn-outline" type="submit">Save as draft</button>
+    {% else %}
     <button class="btn btn-primary" type="submit">Save</button>
     {% if offers_approve %}<button class="btn btn-outline" type="submit" name="then" value="approve">Save and approve</button>{% endif %}
+    {% endif %}
     {% if offers_another %}<button class="btn btn-outline" type="submit" name="then" value="another">Save and add another</button>{% endif %}
     <a class="btn btn-outline" href="{{ list_url }}">Cancel</a>
   </div>

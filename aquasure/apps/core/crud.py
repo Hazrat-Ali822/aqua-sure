@@ -311,6 +311,9 @@ class RecordFormMixin(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMix
     # that sets it also sets approve_errors and approve(), which calls the ordinary approval service.
     approve_permission = ""
     approve_errors: tuple[type[Exception], ...] = ()
+    # Set where saving normally places the document: that button then comes first under this
+    # name, and plain saving is offered as "Save as draft".
+    place_label = ""
 
     def get_permission_required(self):
         return (self.permission_name(self.permission_action),)
@@ -396,6 +399,7 @@ class RecordFormMixin(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMix
                 "heading": self.heading(),
                 "form_note": self.form_note(context["form"]),
                 "offers_approve": self.offers_approve(),
+                "place_label": self.place_label,
                 # Not when the page was opened from another form's "add" link: that goes back there.
                 "offers_another": (self.object is None or self.object.pk is None)
                 and "next" not in self.request.GET,

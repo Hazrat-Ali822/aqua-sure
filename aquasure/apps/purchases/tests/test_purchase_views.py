@@ -302,7 +302,7 @@ class PurchaseScreenTests(TestCase):
         self.assertContains(self.client.get(reverse("purchases:receipt_detail", args=[receipt.pk])), url)
         self.assertEqual(self.client.get(url).context["form"]["supplier"].value(), str(self.supplier.pk))
 
-    def test_save_and_approve_needs_the_approve_permission(self):
+    def test_place_order_needs_the_approve_permission(self):
         row = {"raw_material": str(self.cap.pk), "ordered_qty": "10", "unit_price": "2"}
         data = {
             "supplier": str(self.supplier.pk),
@@ -314,12 +314,12 @@ class PurchaseScreenTests(TestCase):
         url = reverse("purchases:purchase_create")
 
         self.client.force_login(self.buyer)
-        self.assertNotContains(self.client.get(url), "Save and approve")
+        self.assertNotContains(self.client.get(url), "Place order")
         self.client.post(url, data)
         self.assertEqual(PurchaseOrder.objects.get().status, PurchaseStatus.DRAFT)
 
         self.client.force_login(self.owner)
-        self.assertContains(self.client.get(url), "Save and approve")
+        self.assertContains(self.client.get(url), 'value="approve">Place order</button>')
         self.client.post(url, data)
         newest = PurchaseOrder.objects.order_by("pk").last()
         self.assertEqual((newest.status, newest.approved_by), (PurchaseStatus.APPROVED, self.owner))

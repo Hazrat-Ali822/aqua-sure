@@ -134,6 +134,7 @@ class PurchaseFormMixin(PurchaseViewMixin):
     success_to_detail = True
     approve_permission = "purchases.approve_purchaseorder"
     approve_errors = (PurchaseError,)
+    place_label = "Place order"
 
     def approve(self, obj):
         approve_purchase(obj, user=self.request.user, request=self.request)
