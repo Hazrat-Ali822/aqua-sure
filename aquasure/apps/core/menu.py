@@ -72,9 +72,7 @@ SECTIONS = (
         (
             Page("Make bottles", "production:batch_list", "production.view_productionbatch", "batches"),
             Page("What goes in a bottle", "production:recipe_list", "production.view_recipe", "recipes"),
-            Page(
-                "Water tests", "production:parameter_list", "production.view_qualityparameter", "quality"
-            ),
+            Page("Water tests", "production:parameter_list", "production.view_qualityparameter", "quality"),
         ),
     ),
     Section(
