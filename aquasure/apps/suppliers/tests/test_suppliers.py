@@ -7,7 +7,15 @@ from apps.accounts import roles
 from apps.catalog.models import Unit, UnitType
 from apps.core.tests.helpers import make_user, sync_roles
 from apps.materials.models import RawMaterial
-from apps.suppliers.models import Supplier
+from apps.suppliers.models import Supplier, SupplierContact
+
+# The part of the supplier form that lists "More contacts"; the browser always sends it.
+NO_CONTACT_ROWS = {
+    "items-TOTAL_FORMS": "0",
+    "items-INITIAL_FORMS": "0",
+    "items-MIN_NUM_FORMS": "0",
+    "items-MAX_NUM_FORMS": "1000",
+}
 
 
 class PurchasingMasterDataTests(TestCase):
@@ -33,6 +41,7 @@ class PurchasingMasterDataTests(TestCase):
             "tax_number": "",
             "payment_terms_days": "30",
             "active": "on",
+            **NO_CONTACT_ROWS,
         }
         self.assertRedirects(
             self.client.post(reverse("suppliers:supplier_create"), data), reverse("suppliers:supplier_list")
@@ -100,6 +109,7 @@ class SupplierAddressTests(TestCase):
                 "tax_number": "",
                 "payment_terms_days": "30",
                 "active": "on",
+                **NO_CONTACT_ROWS,
             },
         )
 
@@ -133,3 +143,59 @@ class SupplierAddressTests(TestCase):
     def test_suppliers_are_found_by_a_word_of_the_address(self):
         response = self.client.get(reverse("suppliers:supplier_list"), {"q": "mall"})
         self.assertEqual([row["object"].name for row in response.context["rows"]], ["Film Traders"])
+
+
+class SupplierContactTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        sync_roles()
+        cls.supplier = Supplier.objects.create(supplier_code="SES", name="SES Group")
+
+    def setUp(self):
+        self.client.force_login(make_user("buyer", roles.PURCHASING_OFFICER))
+
+    def post_edit(self, rows, existing=0):
+        data = {
+            "supplier_code": "SES",
+            "name": "SES Group",
+            "payment_terms_days": "0",
+            "active": "on",
+            "items-TOTAL_FORMS": str(len(rows)),
+            "items-INITIAL_FORMS": str(existing),
+            "items-MIN_NUM_FORMS": "0",
+            "items-MAX_NUM_FORMS": "1000",
+        }
+        for number, row in enumerate(rows):
+            for key, value in row.items():
+                data[f"items-{number}-{key}"] = value
+        return self.client.post(reverse("suppliers:supplier_update", args=[self.supplier.pk]), data)
+
+    def test_several_contacts_are_saved_and_an_empty_row_is_ignored(self):
+        response = self.post_edit(
+            [
+                {"name": "Shahadat Qari", "role": "Label incharge", "phone": "+92 301 1117881"},
+                {"name": "Accounts desk", "role": "Accounts"},
+                {"name": "", "role": "", "phone": ""},
+            ]
+        )
+        self.assertRedirects(response, reverse("suppliers:supplier_list"))
+        self.assertEqual(
+            sorted(self.supplier.contacts.values_list("name", flat=True)), ["Accounts desk", "Shahadat Qari"]
+        )
+
+    def test_a_contact_can_be_removed_and_a_phone_is_checked(self):
+        contact = SupplierContact.objects.create(supplier=self.supplier, name="Old contact")
+        bad = self.post_edit([{"id": str(contact.pk), "name": "Old contact", "phone": "abc"}], existing=1)
+        self.assertEqual(bad.status_code, 400)
+        gone = self.post_edit([{"id": str(contact.pk), "name": "Old contact", "DELETE": "on"}], existing=1)
+        self.assertEqual(gone.status_code, 302)
+        self.assertFalse(self.supplier.contacts.exists())
+
+    def test_the_page_offers_more_contacts_and_the_list_finds_a_contact(self):
+        SupplierContact.objects.create(supplier=self.supplier, name="Shahadat Qari", phone="+923011117881")
+        SupplierContact.objects.create(supplier=self.supplier, name="Shahadat Ali", phone="+923001234567")
+        page = self.client.get(reverse("suppliers:supplier_update", args=[self.supplier.pk]))
+        self.assertContains(page, "More contacts")
+        self.assertContains(page, "Add another contact")
+        listing = self.client.get(reverse("suppliers:supplier_list"), {"q": "Shahadat"})
+        self.assertEqual(len(listing.context["rows"]), 1)

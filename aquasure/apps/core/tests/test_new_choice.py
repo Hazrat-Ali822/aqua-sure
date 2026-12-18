@@ -187,6 +187,8 @@ class AddLinkTests(TestCase):
                 "name": "New Supplier",
                 "payment_terms_days": "30",
                 "active": "on",
+                "items-TOTAL_FORMS": "0",
+                "items-INITIAL_FORMS": "0",
             },
             "catalog:unit_create": {
                 "name": "Dozen",

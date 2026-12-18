@@ -38,3 +38,19 @@ class Supplier(TimeStampedModel):
 
     def __str__(self) -> str:
         return f"{self.name} ({self.supplier_code})"
+
+
+class SupplierContact(TimeStampedModel):
+    """Another person to call at a supplier, besides the main contact kept on the supplier itself."""
+
+    supplier = models.ForeignKey(Supplier, on_delete=models.CASCADE, related_name="contacts")
+    name = models.CharField(max_length=120)
+    role = models.CharField(max_length=80, blank=True, help_text="For example Label incharge, Accounts.")
+    phone = models.CharField(max_length=20, blank=True, validators=[phone_validator])
+    email = models.EmailField(blank=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self) -> str:
+        return f"{self.name} ({self.role})" if self.role else self.name

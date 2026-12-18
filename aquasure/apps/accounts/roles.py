@@ -34,7 +34,7 @@ CATALOG = (
 )
 PRICES = ("catalog.productprice",)
 MATERIALS = ("materials.rawmaterialcategory", "materials.rawmaterial")
-SUPPLIERS = ("suppliers.supplier",)
+SUPPLIERS = ("suppliers.supplier", "suppliers.suppliercontact")
 CUSTOMERS = ("customers.customer", "customers.customeraddress")
 EMPLOYEES = ("employees.employee",)
 VEHICLES = ("delivery.vehicle",)

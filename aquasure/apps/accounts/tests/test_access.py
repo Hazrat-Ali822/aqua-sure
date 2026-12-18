@@ -209,7 +209,10 @@ class KeepingAndLoweringTests(TestCase):
         person = make_user("pat")
         access.save_levels(person, {"customers": "change", "suppliers": "view"})
         access.save_levels(person, {"suppliers": "view"})
-        self.assertEqual(sorted(access.permission_names(person)), ["suppliers.view_supplier"])
+        self.assertEqual(
+            sorted(access.permission_names(person)),
+            ["suppliers.view_supplier", "suppliers.view_suppliercontact"],
+        )
 
     def test_a_permission_given_outside_the_table_is_kept(self):
         person = make_user("pat")
