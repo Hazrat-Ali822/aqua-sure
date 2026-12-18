@@ -457,6 +457,14 @@ body.app {
   box-shadow: var(--shadow-card);
 }
 
+/* The "More" button beside the page title links: its panel opens under it, at the left. */
+.more-links .account-panel {
+  right: auto;
+  left: 0;
+  width: max-content;
+  min-width: 180px;
+}
+
 .account-panel form {
   margin: 0;
 }

@@ -82,7 +82,17 @@
       {% if back_link or related_links %}
       <nav class="topbar-links" aria-label="Related pages">
         {% if back_link %}<a class="account-link topbar-back" href="{{ back_link.url }}">&larr; {{ back_link.label }}</a>{% endif %}
+        {% if related_links|length > 2 %}
+        {# Many links (Products has four): one "More" button keeps the bar short. #}
+        <details class="account-menu more-links">
+          <summary class="account-link">More{% include "website/_icon.html" with name="chevron-down" %}</summary>
+          <div class="account-panel">
+            {% for link in related_links %}<a class="account-link" href="{{ link.url }}">{{ link.label }}</a>{% endfor %}
+          </div>
+        </details>
+        {% else %}
         {% for link in related_links %}<a class="account-link" href="{{ link.url }}">{{ link.label }}</a>{% endfor %}
+        {% endif %}
       </nav>
       {% endif %}
       {% endblock %}

@@ -146,6 +146,12 @@ class ProductViewTests(CatalogFixtures, TestCase):
         self.assertEqual(len(response.context["rows"]), 1)
         self.assertEqual(response.context["object_list"][0].active_variant_count, 2)
 
+    def test_the_four_setup_links_sit_under_one_more_button(self):
+        page = self.client.get(reverse("catalog:product_list"))
+        self.assertContains(page, '<details class="account-menu more-links">')
+        self.assertContains(self.client.get(reverse("catalog:unit_list")), "Products")
+        self.assertNotContains(self.client.get(reverse("catalog:price_list")), "more-links")
+
     def test_setup_links_and_pages_use_plain_names(self):
         page = self.client.get(reverse("catalog:product_list"))
         for label in ("Categories", "Units", "Convert units", "Returnable bottles"):
