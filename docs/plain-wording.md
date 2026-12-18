@@ -262,3 +262,7 @@ Buying has three tabs: **Order material** (open orders only), **History** (every
 The section and its page are both **Inventory** (they were called Ready bottles for a short time). The page has **Make bottles** as its main button, then **Add bottles** (for filled bottles not saved under Make bottles) and **Remove bottles**. The reasons for adding read **Filled before we started using the system** and **Counting found more bottles**; the cost field is **Cost of one bottle (PKR)**.
 
 Figures and reports keep **Bottles made** (how many were filled), and buttons such as **Receive stock** and **Mark bottles made** are unchanged.
+
+## Products (18 December 2026)
+
+The Products list shows **Sizes and retail rate** (for example "1 L: PKR 60.00, 19 L: PKR 250.00"; "no rate yet" when none is set) instead of a count. The four pages that are set up once sit under a **More** button: **Categories**, **Units**, **Convert units** (was Unit conversions) and **Returnable bottles** (was Container types).

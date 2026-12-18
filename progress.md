@@ -789,3 +789,10 @@ Every control account still reconciled. Measured on SQLite with the test client:
 - Request (owner): This month, Last month, the Month list and Custom did the same work.
 - Done: the Month list is removed; the date buttons stay, older months go through Custom. `?month=` in an old link now shows this month.
 - Deploy: no migration, setting or static file change.
+
+## 2026-12-18 — Products page made plainer
+
+- Request (owner): rate the product setup; then do the three fixes offered.
+- Done, one commit each: Convert units and Returnable bottles names; one More button for the four setup links; sizes and today's retail rate in the products list.
+- Not done: SKU and Packaging type on the product form keep their names.
+- Deploy: `app.css` changed, so collectstatic (in the usual line) and Ctrl+F5; no migration.
