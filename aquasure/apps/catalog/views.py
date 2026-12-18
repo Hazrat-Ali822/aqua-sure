@@ -1,5 +1,4 @@
-from django.db.models import Count, IntegerField, OuterRef, Q, Subquery
-from django.db.models.functions import Coalesce
+from django.db.models import Prefetch, Q
 from django.utils import timezone
 
 from apps.core.crud import (
@@ -32,6 +31,7 @@ from .models import (
     ProductVariant,
     Unit,
     UnitConversion,
+    plain_number,
 )
 
 SETTINGS_LINKS = (
@@ -177,6 +177,16 @@ class ProductViewMixin(CatalogViewMixin):
         return {**super().suggestions(), "packaging-types": packaging}
 
 
+def sizes_and_rates(product) -> str:
+    """Each active size with today's retail rate, for example "1 L: PKR 60.00, 19 L: PKR 250.00"."""
+    parts = []
+    for size in product.sizes_now:
+        label = f"{plain_number(size.capacity_value)} {size.capacity_unit.symbol}"
+        rate = money(size.retail_now[0].unit_price) if size.retail_now else "no rate yet"
+        parts.append(f"{label}: {rate}")
+    return ", ".join(parts) or "No sizes"
+
+
 class ProductListView(ProductViewMixin, RecordListView):
     related_links = SETTINGS_LINKS
     description = (
@@ -186,7 +196,7 @@ class ProductListView(ProductViewMixin, RecordListView):
         Column("Code", "product_code"),
         Column("Name", "name"),
         Column("Category", "category"),
-        Column("Sizes in use", "active_variant_count"),
+        Column("Sizes and retail rate", sizes_and_rates),
         Column("Active", "active"),
     )
     search_fields = ("product_code", "name", "variants__sku")
@@ -194,22 +204,17 @@ class ProductListView(ProductViewMixin, RecordListView):
     filters = (ACTIVE_FILTER,)
 
     def get_queryset(self):
-        # A subquery keeps the count independent of the SKU search join.
-        active_variants = (
-            ProductVariant.objects.filter(product=OuterRef("pk"), active=True)
-            .order_by()
-            .values("product")
-            .annotate(total=Count("pk"))
-            .values("total")
+        today = timezone.localdate()
+        rates = ProductPrice.objects.filter(price_type=PriceType.RETAIL, effective_from__lte=today).filter(
+            Q(effective_to__isnull=True) | Q(effective_to__gte=today)
         )
-        return (
-            super()
-            .get_queryset()
-            .annotate(
-                active_variant_count=Coalesce(Subquery(active_variants, output_field=IntegerField()), 0)
-            )
-            .distinct()
+        sizes = ProductVariant.objects.filter(active=True).select_related("capacity_unit")
+        sizes = sizes.prefetch_related(
+            Prefetch("prices", queryset=rates.order_by("-effective_from"), to_attr="retail_now")
         )
+        sizes_now = Prefetch("variants", queryset=sizes, to_attr="sizes_now")
+        # distinct: searching by size code joins the sizes, which would repeat a product.
+        return super().get_queryset().prefetch_related(sizes_now).distinct()
 
 
 class ProductCreateView(ProductViewMixin, RecordCreateView):

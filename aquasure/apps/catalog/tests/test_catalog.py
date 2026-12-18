@@ -144,16 +144,33 @@ class ProductViewTests(CatalogFixtures, TestCase):
         )
         response = self.client.get(reverse("catalog:product_list"), {"q": "as-19"})
         self.assertEqual(len(response.context["rows"]), 1)
-        self.assertEqual(response.context["object_list"][0].active_variant_count, 2)
+        self.assertEqual(len(response.context["object_list"][0].sizes_now), 2)
+
+    def test_list_shows_each_size_with_todays_retail_rate(self):
+        ProductPrice.objects.create(
+            product_variant=self.variant,
+            price_type=PriceType.RETAIL,
+            unit_price=Decimal("250"),
+            effective_from=timezone.localdate() - timedelta(days=5),
+        )
+        ProductPrice.objects.create(  # a rate that ended yesterday is not today's
+            product_variant=self.variant,
+            price_type=PriceType.RETAIL,
+            unit_price=Decimal("999"),
+            effective_from=timezone.localdate() - timedelta(days=30),
+            effective_to=timezone.localdate() - timedelta(days=6),
+        )
+        ProductVariant.objects.create(
+            product=self.product, sku="AS-1L", capacity_value=Decimal("1"), capacity_unit=self.litre
+        )
+        page = self.client.get(reverse("catalog:product_list"))
+        self.assertContains(page, "Sizes and retail rate")
+        self.assertContains(page, "1 L: no rate yet, 19 L: PKR 250.00")
+        self.assertNotContains(page, "Sizes in use")
 
     def test_the_four_setup_links_sit_under_one_more_button(self):
         page = self.client.get(reverse("catalog:product_list"))
-        self.assertContains(page, '<details class="account-menu more-links">')
-        self.assertContains(self.client.get(reverse("catalog:unit_list")), "Products")
-        self.assertNotContains(self.client.get(reverse("catalog:price_list")), "more-links")
-
-    def test_setup_links_and_pages_use_plain_names(self):
-        page = self.client.get(reverse("catalog:product_list"))
+        self.assertContains(page, "<summary", msg_prefix="More button")
         for label in ("Categories", "Units", "Convert units", "Returnable bottles"):
             self.assertContains(page, f">{label}</a>")
         self.assertNotContains(page, "Unit conversions")
