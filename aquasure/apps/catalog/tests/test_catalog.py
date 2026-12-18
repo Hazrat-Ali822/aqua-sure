@@ -175,7 +175,12 @@ class ProductViewTests(CatalogFixtures, TestCase):
             self.assertContains(page, f">{label}</a>")
         self.assertNotContains(page, "Unit conversions")
         self.assertNotContains(page, "Container types")
-        self.assertContains(self.client.get(reverse("catalog:conversion_list")), "<h1>Convert units</h1>")
+        conversions = self.client.get(reverse("catalog:conversion_list"))
+        self.assertContains(conversions, "<h1>Convert units</h1>")
+        self.assertContains(conversions, "New conversion")
+        self.assertContains(conversions, "No conversions yet.")
+        self.assertNotContains(conversions, "No convert units")
+        self.assertNotContains(conversions, "Only one direction")
         self.assertContains(
             self.client.get(reverse("catalog:container_type_list")), "<h1>Returnable bottles</h1>"
         )

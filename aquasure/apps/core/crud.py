@@ -156,6 +156,8 @@ class RecordListView(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMixi
     # False where records are created from another screen (receipts from an order).
     create_allowed = True
     add_label = ""
+    # What an empty list says it has none of ("" uses the page title).
+    empty_name = ""
     # The date a list can be narrowed by ("" for records that have none, like products or stock in hand).
     # For a record that covers a span, such as a month of salaries, date_field is its last day and
     # date_until_field its first, so any chosen date inside the month shows it.
@@ -249,6 +251,7 @@ class RecordListView(LoginRequiredMixin, PermissionRequiredMixin, RecordViewMixi
                 "rows": rows,
                 "has_links": has_links,
                 "can_add": can_add,
+                "empty_name": self.empty_name or (self.title or self.model._meta.verbose_name_plural).lower(),
                 "add_label": self.add_label or f"New {self.model._meta.verbose_name}",
                 "create_url": reverse(self.url_name("create")) if can_add else "",
                 "query": self.search_query(),

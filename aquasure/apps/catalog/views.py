@@ -91,8 +91,10 @@ class ConversionViewMixin(CatalogViewMixin):
 
 class ConversionListView(ConversionViewMixin, RecordListView):
     title = "Convert units"
+    add_label = "New conversion"
+    empty_name = "conversions"
     back_link = BACK_TO_PRODUCTS
-    description = "Only one direction is stored for each pair of units; the reverse is calculated."
+    description = "Tells the system how one unit turns into another, for example 1 kg = 1000 g."
     columns = (Column("Conversion", str), Column("Type", "from_unit.get_unit_type_display"))
     select_related = ("from_unit", "to_unit")
 
