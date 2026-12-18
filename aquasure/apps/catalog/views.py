@@ -37,8 +37,8 @@ from .models import (
 SETTINGS_LINKS = (
     ("Categories", "catalog:category_list", "catalog.view_productcategory"),
     ("Units", "catalog:unit_list", "catalog.view_unit"),
-    ("Unit conversions", "catalog:conversion_list", "catalog.view_unitconversion"),
-    ("Container types", "catalog:container_type_list", "catalog.view_containertype"),
+    ("Convert units", "catalog:conversion_list", "catalog.view_unitconversion"),
+    ("Returnable bottles", "catalog:container_type_list", "catalog.view_containertype"),
 )
 
 
@@ -90,6 +90,7 @@ class ConversionViewMixin(CatalogViewMixin):
 
 
 class ConversionListView(ConversionViewMixin, RecordListView):
+    title = "Convert units"
     back_link = BACK_TO_PRODUCTS
     description = "Only one direction is stored for each pair of units; the reverse is calculated."
     columns = (Column("Conversion", str), Column("Type", "from_unit.get_unit_type_display"))
@@ -136,9 +137,12 @@ class ContainerTypeViewMixin(CatalogViewMixin):
     model = ContainerType
     form_class = ContainerTypeForm
     url_prefix = "container_type"
+    record_name = "returnable bottle"
 
 
 class ContainerTypeListView(ContainerTypeViewMixin, RecordListView):
+    title = "Returnable bottles"
+    add_label = "New returnable bottle"
     back_link = BACK_TO_PRODUCTS
     description = (
         "Returnable containers such as the 19 L bottle. Each returnable size names its container type."

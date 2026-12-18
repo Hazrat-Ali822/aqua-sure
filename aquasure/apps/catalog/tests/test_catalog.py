@@ -146,6 +146,17 @@ class ProductViewTests(CatalogFixtures, TestCase):
         self.assertEqual(len(response.context["rows"]), 1)
         self.assertEqual(response.context["object_list"][0].active_variant_count, 2)
 
+    def test_setup_links_and_pages_use_plain_names(self):
+        page = self.client.get(reverse("catalog:product_list"))
+        for label in ("Categories", "Units", "Convert units", "Returnable bottles"):
+            self.assertContains(page, f">{label}</a>")
+        self.assertNotContains(page, "Unit conversions")
+        self.assertNotContains(page, "Container types")
+        self.assertContains(self.client.get(reverse("catalog:conversion_list")), "<h1>Convert units</h1>")
+        self.assertContains(
+            self.client.get(reverse("catalog:container_type_list")), "<h1>Returnable bottles</h1>"
+        )
+
 
 class UnitConversionTests(CatalogFixtures, TestCase):
     def test_incompatible_unit_types_are_rejected(self):
