@@ -266,3 +266,8 @@ Figures and reports keep **Bottles made** (how many were filled), and buttons su
 ## Products (18 December 2026)
 
 The Products list shows **Sizes and retail rate** (for example "1 L: PKR 60.00, 19 L: PKR 250.00"; "no rate yet" when none is set) instead of a count. The four pages that are set up once sit under a **More** button: **Categories**, **Units**, **Convert units** (was Unit conversions) and **Returnable bottles** (was Container types).
+
+## Suppliers (18 December 2026)
+
+- The supplier page has a **More contacts** section: other people to call, each with name, role, phone and email. Button: "Add another contact".
+- The main contact (Contact person, Phone) stays on the supplier. The supplier list search also finds a supplier by a contact's name or phone.

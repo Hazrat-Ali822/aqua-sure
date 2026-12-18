@@ -796,3 +796,9 @@ Every control account still reconciled. Measured on SQLite with the test client:
 - Done, one commit each: Convert units and Returnable bottles names; one More button for the four setup links; sizes and today's retail rate in the products list.
 - Not done: SKU and Packaging type on the product form keep their names.
 - Deploy: `app.css` changed, so collectstatic (in the usual line) and Ctrl+F5; no migration.
+
+## 2026-12-18 — Suppliers can have several contacts
+
+- Request (owner): one supplier (SES Group) has several people to call.
+- Done: new SupplierContact (name, role, phone, email) shown as "More contacts" on the supplier page; list search finds them; Owner and Purchasing roles manage them like suppliers.
+- Deploy: one migration (suppliers 0002), so the usual update line (it runs migrate); no static file or setting change.
