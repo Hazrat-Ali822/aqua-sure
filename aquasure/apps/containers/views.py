@@ -152,6 +152,10 @@ class PendingListView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView)
         everything = self.request.GET.get("show") == "all"
         start, end = PeriodForm(self.request.GET).dates()
         rows = []
+        holding = {
+            (balance.customer_id, balance.container_type_id): balance.quantity
+            for balance in CustomerContainerBalance.objects.all()
+        }
         for row in pending_issues():
             issue = row.issue
             given = issue.transaction_date
@@ -161,7 +165,14 @@ class PendingListView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView)
                 continue
             text = f"{issue.customer.name} {issue.customer.phone} {source_text(issue)}".lower()
             if query in text:
-                rows.append({"row": row, "issue": issue, "source": source_text(issue)})
+                rows.append(
+                    {
+                        "row": row,
+                        "issue": issue,
+                        "source": source_text(issue),
+                        "holding": holding.get((issue.customer_id, issue.container_type_id), 0),
+                    }
+                )
         context.update(period_context(self.request.GET))
         context.update(
             {
@@ -170,6 +181,7 @@ class PendingListView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView)
                 "query": self.request.GET.get("q", ""),
                 "everything": everything,
                 "total": sum(item["row"].pending for item in rows),
+                "customer_count": len({item["issue"].customer_id for item in rows if item["row"].pending}),
             }
         )
         return context

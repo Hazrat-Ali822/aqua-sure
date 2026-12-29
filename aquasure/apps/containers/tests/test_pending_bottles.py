@@ -82,7 +82,10 @@ class PendingBottleTests(TestCase):
         issue = self.post(ContainerTransactionType.ISSUE, 5)
         url = reverse("containers:receive", args=[issue.pk])
         self.client.force_login(self.owner)
-        self.assertContains(self.client.get(reverse("containers:pending_list")), url)
+        pending_page = self.client.get(reverse("containers:pending_list"))
+        self.assertContains(pending_page, url)
+        self.assertContains(pending_page, "Still out: 5 with 1 customer(s).")
+        self.assertContains(pending_page, "Customer holds in all")
         data = {"quantity": "2", "transaction_date": TODAY.isoformat(), "submission_key": str(uuid.uuid4())}
         self.assertRedirects(self.client.post(url, data), url)
         self.assertContains(self.client.get(url), "2 came back")

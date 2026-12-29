@@ -6,7 +6,8 @@
 <div class="page-header">
   <div>
     <h1>Pending bottles</h1>
-    <p>Empty bottles still to come back, for each sale or delivery. Still out: {{ total }}.</p>
+    <p>Empty bottles still to come back, for each sale or delivery. Still out: {{ total }}{% if customer_count %} with {{ customer_count }} customer(s){% endif %}.</p>
+    <p>When a customer brings empties back, press <strong>Receive</strong> on that line.</p>
   </div>
 </div>
 
@@ -31,7 +32,7 @@
 <div class="table-wrap">
   <table class="data-table">
     <thead>
-      <tr><th scope="col">Customer</th><th scope="col">Phone</th><th scope="col">Bill</th><th scope="col">Given on</th><th scope="col" class="num">Given</th><th scope="col" class="num">Came back</th><th scope="col" class="num">Still out</th><th scope="col"></th></tr>
+      <tr><th scope="col">Customer</th><th scope="col">Phone</th><th scope="col">Bill</th><th scope="col">Given on</th><th scope="col" class="num">Given</th><th scope="col" class="num">Came back</th><th scope="col" class="num">Still out</th><th scope="col" class="num">Customer holds in all</th><th scope="col"></th></tr>
     </thead>
     <tbody>
       {% for item in rows %}
@@ -43,10 +44,11 @@
         <td class="num">{{ item.issue.quantity }}</td>
         <td class="num">{{ item.row.returned }}</td>
         <td class="num">{{ item.row.pending }}</td>
+        <td class="num">{{ item.holding }}</td>
         <td><a href="{% url 'containers:receive' item.issue.pk %}">{% if item.row.pending %}Receive{% else %}Open{% endif %}</a></td>
       </tr>
       {% empty %}
-      <tr><td colspan="8"><div class="empty-state">No bottles are pending{% if periods and not periods.0.current %} for these dates{% endif %}.</div></td></tr>
+      <tr><td colspan="9"><div class="empty-state">No bottles are pending{% if periods and not periods.0.current %} for these dates{% endif %}.</div></td></tr>
       {% endfor %}
     </tbody>
   </table>
