@@ -31,6 +31,25 @@ class MenuTests(TestCase):
                 keys = [page.key for page in item.pages if page.key]
                 self.assertEqual(len(set(keys)), len(keys))
 
+    def test_stock_has_materials_bottles_and_history_as_tabs_of_one_section(self):
+        menu = build_menu(self.owner, nav_key="bottle_stock")
+        self.assertEqual(section(menu, "Stock")["current"], "true")
+        self.assertEqual(menu["tabs_label"], "Stock")
+        self.assertEqual(
+            [tab["label"] for tab in menu["tabs"]], ["Material in godown", "Inventory", "Stock history"]
+        )
+        self.assertEqual([tab["label"] for tab in menu["tabs"] if tab["current"]], ["Inventory"])
+        self.assertNotIn("Inventory", [item["label"] for item in menu["sections"]])
+
+    def test_salary_advances_and_commission_share_one_staff_pay_tab(self):
+        menu = build_menu(self.owner, nav_key="advances")
+        self.assertEqual([tab["label"] for tab in menu["tabs"]], ["Expenses", "Staff pay"])
+        self.assertEqual([tab["label"] for tab in menu["tabs"] if tab["current"]], ["Staff pay"])
+        self.assertEqual(
+            [page["label"] for page in menu["subtabs"]],
+            ["Salaries", "Salary setup", "Advances", "Commission"],
+        )
+
     def test_a_section_links_to_its_first_page_the_user_may_open(self):
         # A salesman who may see deliveries but not loads lands on deliveries.
         user = self.clerk("view_delivery", "view_employeeshortage")

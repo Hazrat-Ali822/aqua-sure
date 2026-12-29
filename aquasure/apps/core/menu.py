@@ -34,6 +34,7 @@ class Section:
 
 BILLS = "Bills and orders"
 ACCOUNTS = "Customer accounts"
+STAFF_PAY = "Staff pay"
 
 SECTIONS = (
     Section("Home", "grid", (Page("Home", "dashboard:home", namespace="dashboard"),)),
@@ -85,19 +86,13 @@ SECTIONS = (
                 "inventory.view_stockbalance",
                 "material_stock",
             ),
-            Page("Stock history", "inventory:movement_list", "inventory.view_stockmovement", "movements"),
-        ),
-    ),
-    Section(
-        "Inventory",
-        "store",
-        (
             Page(
                 "Inventory",
                 "inventory:bottle_stock_list",
                 "inventory.view_stockbalance",
                 "bottle_stock",
             ),
+            Page("Stock history", "inventory:movement_list", "inventory.view_stockmovement", "movements"),
         ),
     ),
     Section(
@@ -167,14 +162,21 @@ SECTIONS = (
         "calendar",
         (
             Page("Expenses", "expenses:expense_list", "expenses.view_expense", "expenses"),
-            Page("Salaries", "payroll:period_list", "payroll.view_payrollperiod", "payroll"),
-            Page("Salary setup", "payroll:structure_list", "payroll.view_salarystructureline", "salary"),
-            Page("Advances", "payroll:advance_list", "payroll.view_salaryadvance", "advances"),
+            Page("Salaries", "payroll:period_list", "payroll.view_payrollperiod", "payroll", tab=STAFF_PAY),
+            Page(
+                "Salary setup",
+                "payroll:structure_list",
+                "payroll.view_salarystructureline",
+                "salary",
+                tab=STAFF_PAY,
+            ),
+            Page("Advances", "payroll:advance_list", "payroll.view_salaryadvance", "advances", tab=STAFF_PAY),
             Page(
                 "Commission",
                 "commission:calculation_list",
                 "commission.view_commissioncalculation",
                 "commission",
+                tab=STAFF_PAY,
             ),
         ),
     ),

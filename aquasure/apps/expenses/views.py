@@ -21,7 +21,16 @@ from apps.core.crud import (
     RecordUpdateView,
     money,
 )
-from apps.core.documents import Action, DocumentActionView, DocumentDetailView, link
+from apps.core.documents import (
+    STEP_DONE,
+    STEP_LATER,
+    STEP_NOW,
+    Action,
+    DocumentActionView,
+    DocumentDetailView,
+    Step,
+    link,
+)
 from apps.core.formats import show_date, show_datetime
 
 from .forms import ExpenseCategoryForm, ExpenseForm, PayExpenseForm
@@ -199,6 +208,26 @@ class ExpenseDetailView(DocumentDetailView):
         if expense.status == ExpenseStatus.CANCELLED:
             return "Cancelled", "muted"
         return "Draft", "warn"
+
+    def flow_steps(self):
+        expense = self.object
+        if expense.status == ExpenseStatus.CANCELLED:
+            return []
+        approved = expense.status == ExpenseStatus.APPROVED
+        paid = approved and expense.is_paid
+        return [
+            Step("Write the expense", STEP_DONE),
+            Step("Approve", STEP_DONE if approved else STEP_NOW),
+            Step("Pay", STEP_DONE if paid else (STEP_NOW if approved else STEP_LATER)),
+        ]
+
+    def next_step(self):
+        expense = self.object
+        if expense.status == ExpenseStatus.DRAFT:
+            return "Check the amount, then press Approve."
+        if expense.status == ExpenseStatus.APPROVED:
+            return "Done. This expense is paid." if expense.is_paid else "Press Pay when you pay it."
+        return ""
 
     def document_fields(self):
         expense = self.object

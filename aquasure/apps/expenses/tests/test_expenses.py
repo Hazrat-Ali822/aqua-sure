@@ -250,16 +250,21 @@ class ExpenseViewTests(ExpenseFixtures, TestCase):
         expense = Expense.objects.get()
         self.assertRedirects(response, reverse("expenses:expense_detail", args=[expense.pk]))
         self.assertIsNone(expense.paid_from)
+        draft = self.client.get(reverse("expenses:expense_detail", args=[expense.pk]))
+        self.assertEqual([s.state for s in draft.context["flow_steps"]], ["done", "now", "later"])
         self.client.post(reverse("expenses:expense_approve", args=[expense.pk]))
-        self.assertContains(
-            self.client.get(reverse("expenses:expense_detail", args=[expense.pk])), "Approved, payable"
-        )
+        approved = self.client.get(reverse("expenses:expense_detail", args=[expense.pk]))
+        self.assertContains(approved, "Approved, payable")
+        self.assertEqual([s.state for s in approved.context["flow_steps"]], ["done", "done", "now"])
+        self.assertContains(approved, "Press Pay when you pay it.")
         self.client.post(
             reverse("expenses:expense_pay", args=[expense.pk]),
             {"paid_from": account_for("bank").pk, "payment_date": TODAY.isoformat()},
         )
         expense.refresh_from_db()
         self.assertTrue(expense.is_paid)
+        paid = self.client.get(reverse("expenses:expense_detail", args=[expense.pk]))
+        self.assertEqual([s.state for s in paid.context["flow_steps"]], ["done", "done", "done"])
         edit = self.client.get(reverse("expenses:expense_update", args=[expense.pk]))
         self.assertRedirects(edit, reverse("expenses:expense_detail", args=[expense.pk]))
 

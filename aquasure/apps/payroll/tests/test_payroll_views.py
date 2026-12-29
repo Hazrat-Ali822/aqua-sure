@@ -50,8 +50,13 @@ class PayrollViewTests(TestCase):
         response = self.client.post(reverse("payroll:period_create"), {"month": TODAY.strftime("%Y-%m")})
         period = PayrollPeriod.objects.get()
         self.assertRedirects(response, reverse("payroll:period_detail", args=[period.pk]))
+        self.assertContains(
+            self.client.get(reverse("payroll:period_detail", args=[period.pk])), "Press Prepare payrolls"
+        )
         self.client.post(reverse("payroll:period_prepare", args=[period.pk]))
         payroll = Payroll.objects.get()
+        draft_page = self.client.get(reverse("payroll:payroll_detail", args=[payroll.pk]))
+        self.assertEqual([s.state for s in draft_page.context["flow_steps"]], ["done", "now", "later"])
         self.assertEqual(payroll.net_pay, D("40000"))
 
         basic = payroll.items.get(category=ItemCategory.BASIC)
@@ -84,6 +89,9 @@ class PayrollViewTests(TestCase):
         )
         payroll.refresh_from_db()
         self.assertEqual(payroll.status, PayrollStatus.PAID)
+        paid_page = self.client.get(reverse("payroll:payroll_detail", args=[payroll.pk]))
+        self.assertEqual([s.state for s in paid_page.context["flow_steps"]], ["done", "done", "done"])
+        self.assertContains(paid_page, "Done. This salary is paid.")
         # A second click returns to the payroll instead of paying again.
         again = self.client.post(
             reverse("payroll:payroll_pay", args=[payroll.pk]),

@@ -19,7 +19,17 @@ from apps.core.crud import (
     RecordUpdateView,
     money,
 )
-from apps.core.documents import Action, DocumentActionView, DocumentDetailView, Section, link
+from apps.core.documents import (
+    STEP_DONE,
+    STEP_LATER,
+    STEP_NOW,
+    Action,
+    DocumentActionView,
+    DocumentDetailView,
+    Section,
+    Step,
+    link,
+)
 from apps.core.formats import show_date, show_datetime
 
 from .forms import (
@@ -366,6 +376,9 @@ class PeriodDetailView(DocumentDetailView):
             )
         ]
 
+    def next_step(self):
+        return "Press Prepare payrolls to make a salary slip for each employee, then approve and pay each."
+
     def document_actions(self):
         if self.request.user.has_perm("payroll.add_payroll"):
             return [Action("Prepare payrolls", reverse("payroll:period_prepare", args=[self.object.pk]))]
@@ -431,6 +444,23 @@ class PayrollDetailView(DocumentDetailView):
     def status(self):
         tone = {PayrollStatus.DRAFT: "warn", PayrollStatus.APPROVED: "warn", PayrollStatus.PAID: "ok"}
         return self.object.get_status_display(), tone[self.object.status]
+
+    def flow_steps(self):
+        status = self.object.status
+        approved = status != PayrollStatus.DRAFT
+        paid = status == PayrollStatus.PAID
+        return [
+            Step("Prepare the salary", STEP_DONE),
+            Step("Approve", STEP_DONE if approved else STEP_NOW),
+            Step("Pay", STEP_DONE if paid else (STEP_NOW if approved else STEP_LATER)),
+        ]
+
+    def next_step(self):
+        return {
+            PayrollStatus.DRAFT: "Check the amounts and deductions, then press Approve.",
+            PayrollStatus.APPROVED: "Press Pay when you hand over the salary.",
+            PayrollStatus.PAID: "Done. This salary is paid.",
+        }[self.object.status]
 
     def document_fields(self):
         payroll = self.object
