@@ -17,7 +17,17 @@ from apps.core.crud import (
     money,
     quantity,
 )
-from apps.core.documents import Action, DocumentActionView, DocumentDetailView, Section, link
+from apps.core.documents import (
+    STEP_DONE,
+    STEP_LATER,
+    STEP_NOW,
+    Action,
+    DocumentActionView,
+    DocumentDetailView,
+    Section,
+    Step,
+    link,
+)
 from apps.core.formats import show_date, show_datetime
 from apps.customers.services import named_buyer
 from apps.expenses.services import approved_route_expenses
@@ -169,6 +179,35 @@ class LoadDetailView(VisibleLoadMixin, DocumentDetailView):
 
     def status(self):
         return self.object.get_status_display(), LOAD_TONES[self.object.status]
+
+    def flow_steps(self):
+        status = self.object.status
+        if status == LoadStatus.CANCELLED:
+            return []
+        labels = ("Plan the load", "Give stock", "Deliver", "Check in returned stock", "Settle cash")
+        # How many steps are finished; the next one is the step to do now.
+        finished = {
+            LoadStatus.DRAFT: 1,
+            LoadStatus.ISSUED: 2,
+            LoadStatus.ON_ROUTE: 2,
+            LoadStatus.CHECKED_IN: 4,
+            LoadStatus.SETTLED: 5,
+        }[status]
+        return [
+            Step(label, STEP_DONE if i < finished else STEP_NOW if i == finished else STEP_LATER)
+            for i, label in enumerate(labels)
+        ]
+
+    def next_step(self):
+        return {
+            LoadStatus.DRAFT: "Press Issue stock to hand the bottles to the salesman.",
+            LoadStatus.ISSUED: "The salesman presses Accept load, then records each delivery.",
+            LoadStatus.ON_ROUTE: (
+                "Record each delivery. At the end of the day press End of day, or Check in returned stock."
+            ),
+            LoadStatus.CHECKED_IN: "Count the cash and press Settle cash.",
+            LoadStatus.SETTLED: "Done. This load is settled.",
+        }.get(self.object.status, "")
 
     def document_fields(self):
         load = self.object
@@ -875,6 +914,14 @@ class DropDetailView(VisibleLoadMixin, DocumentDetailView):
             DropStatus.CANCELLED: "danger",
         }
         return self.object.get_status_display(), tones[self.object.status]
+
+    def next_step(self):
+        drop = self.object
+        if drop.status == DropStatus.PLANNED:
+            return "Press Save delivery once the bottles are handed over."
+        if drop.status == DropStatus.DELIVERED and drop.invoice_id:
+            return f"Delivered. Sale {drop.invoice.invoice_number} is saved. Open it for money or empties."
+        return ""
 
     def document_fields(self):
         drop = self.object

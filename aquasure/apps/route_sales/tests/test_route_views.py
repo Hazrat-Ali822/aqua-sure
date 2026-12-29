@@ -98,9 +98,20 @@ class RouteFixtures:
 
 
 class RouteViewTests(RouteFixtures, TestCase):
+    def load_steps(self, load):
+        self.client.force_login(self.owner)
+        context = self.client.get(reverse("route_sales:load_detail", args=[load.pk])).context
+        return [step.state for step in context["flow_steps"]], context["next_step"]
+
     def test_full_day_through_the_screens(self):
         load = self.create_load()
+        states, next_step = self.load_steps(load)
+        self.assertEqual(states, ["done", "now", "later", "later", "later"])
+        self.assertIn("Press Issue stock", next_step)
         self.issue(load)
+        states, next_step = self.load_steps(load)
+        self.assertEqual(states, ["done", "done", "now", "later", "later"])
+        self.assertIn("Accept load", next_step)
         self.accept(load)
 
         # Spot drop by the salesman.
@@ -166,6 +177,10 @@ class RouteViewTests(RouteFixtures, TestCase):
             self.client.post(check_url, counts), reverse("route_sales:load_detail", args=[load.pk])
         )
         self.assertEqual(StockBalance.objects.get(warehouse=self.van).quantity_on_hand, D("0"))
+        states, next_step = self.load_steps(load)
+        self.assertEqual(states, ["done", "done", "done", "done", "now"])
+        self.assertIn("Settle cash", next_step)
+        self.login(self.storekeeper)
 
         # The storekeeper cannot settle cash; the accountant can.
         settle_url = reverse("route_sales:load_settle", args=[load.pk])
