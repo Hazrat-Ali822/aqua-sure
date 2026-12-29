@@ -139,6 +139,53 @@ class SalesViewTests(TestCase):
         self.login(self.accountant)
         self.assertContains(self.client.get(url), "Cost of these bottles")
 
+    def sale_page(self, user, **overrides):
+        self.counter_sale(user=user, **overrides)
+        invoice = SalesInvoice.objects.get()
+        return self.client.get(reverse("sales:invoice_detail", args=[invoice.pk]))
+
+    def test_sale_page_shows_the_steps_and_what_to_do_next(self):
+        page = self.sale_page(
+            self.owner, amount_received="400", **{f"empties_{self.bottle.container_type_id}": "0"}
+        )
+        states = {step.label: step.state for step in page.context["flow_steps"]}
+        self.assertEqual(
+            states, {"Sale saved": "done", "Money received": "now", "Empty bottles back": "later"}
+        )
+        self.assertContains(page, "The customer owes PKR 600.00")
+        self.assertContains(page, "10 empty bottle(s) are still with the customer")
+
+    def test_a_settled_sale_says_nothing_more_to_do(self):
+        page = self.sale_page(
+            self.owner, amount_received="1000", **{f"empties_{self.bottle.container_type_id}": "10"}
+        )
+        self.assertTrue(all(step.state == "done" for step in page.context["flow_steps"]))
+        self.assertContains(page, "Paid in full. Nothing more to do.")
+
+    def test_someone_who_cannot_take_empties_sees_no_empties_step(self):
+        self.counter_sale(amount_received="400")
+        self.login(self.accountant)
+        page = self.client.get(reverse("sales:invoice_detail", args=[SalesInvoice.objects.get().pk]))
+        labels = [step.label for step in page.context["flow_steps"]]
+        self.assertEqual(labels, ["Sale saved", "Money received"])
+        self.assertNotContains(page, "empty bottle(s)")
+
+    def test_a_confirmed_order_points_to_putting_it_on_a_load(self):
+        self.login(self.officer)
+        self.client.post(reverse("sales:order_create"), self.order_data())
+        order = SalesOrder.objects.get()
+        page = self.client.get(reverse("sales:order_detail", args=[order.pk]))
+        self.assertEqual(
+            [step.state for step in page.context["flow_steps"]], ["done", "done", "now", "later"]
+        )
+        self.assertContains(page, "Press Put on a load")
+
+    def test_customer_page_says_how_much_is_owed(self):
+        self.counter_sale()
+        self.login(self.owner)
+        page = self.client.get(reverse("payments:account_detail", args=[self.shop.pk]))
+        self.assertContains(page, "This customer owes PKR 1,000.00 on 1 open sale(s). Press Money received.")
+
     def test_printable_bill_shows_the_sale_and_what_is_still_to_pay(self):
         self.counter_sale(amount_received="400")
         invoice = SalesInvoice.objects.get()

@@ -418,6 +418,16 @@ class AccountDetailView(DocumentDetailView):
             return "Owes", "warn"
         return ("In credit", "ok") if balance < 0 else ("Clear", "ok")
 
+    def next_step(self):
+        customer = self.object
+        owed = customer_balance(customer)
+        if owed > 0:
+            count = len(open_invoices(customer))
+            return f"This customer owes {money(owed)} on {count} open sale(s). Press Money received."
+        if owed < 0:
+            return "This customer is in credit. The credit can be used against a new sale."
+        return "Nothing is owed."
+
     def document_fields(self):
         customer = self.object
         return [

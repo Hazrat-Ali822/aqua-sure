@@ -10,6 +10,7 @@ from django.views.generic import TemplateView
 
 from apps.catalog.models import PriceType, ProductPrice
 from apps.containers.models import ContainerTransactionType
+from apps.containers.services import pending_issues
 from apps.core.crud import (
     Column,
     ListFilter,
@@ -19,7 +20,17 @@ from apps.core.crud import (
     money,
     quantity,
 )
-from apps.core.documents import Action, DocumentActionView, DocumentDetailView, Section, link
+from apps.core.documents import (
+    STEP_DONE,
+    STEP_LATER,
+    STEP_NOW,
+    Action,
+    DocumentActionView,
+    DocumentDetailView,
+    Section,
+    Step,
+    link,
+)
 from apps.core.formats import show_date, show_datetime
 from apps.core.printing import PrintDocumentView, PrintTable
 from apps.core.suggestions import most_used
@@ -193,6 +204,36 @@ class OrderDetailView(DocumentDetailView):
 
     def status(self):
         return self.object.get_status_display(), ORDER_TONES[self.object.status]
+
+    def flow_steps(self):
+        order = self.object
+        if order.status == OrderStatus.CANCELLED:
+            return []
+        confirmed = order.status != OrderStatus.DRAFT
+        delivered = order.status == OrderStatus.DELIVERED
+        invoices = list(order.invoices.all())
+        paid = delivered and bool(invoices) and all(invoice.balance_due <= 0 for invoice in invoices)
+        states = [
+            STEP_DONE,
+            STEP_DONE if confirmed else STEP_NOW,
+            STEP_DONE if delivered else (STEP_NOW if confirmed else STEP_LATER),
+            STEP_DONE if paid else (STEP_NOW if delivered else STEP_LATER),
+        ]
+        labels = ("Write the order", "Confirm", "Deliver", "Money received")
+        return [Step(label, state) for label, state in zip(labels, states, strict=True)]
+
+    def next_step(self):
+        order = self.object
+        if order.status == OrderStatus.DRAFT:
+            return "Check the items, then press Confirm order."
+        if order.is_open:
+            return "Press Put on a load so a salesman delivers it. The sale is saved on delivery."
+        if order.status == OrderStatus.DELIVERED:
+            owing = sum((invoice.balance_due for invoice in order.invoices.all()), 0)
+            if owing > 0:
+                return f"The customer still owes {money(owing)}. Open the sale and press Money received."
+            return "Delivered and paid."
+        return ""
 
     def document_fields(self):
         order = self.object
@@ -446,6 +487,46 @@ class InvoiceDetailView(DocumentDetailView):
             return "Overdue", "danger"
         tone = {"Paid": "ok", "Partly paid": "warn", "Unpaid": "muted"}[invoice.payment_status]
         return invoice.payment_status, tone
+
+    def empties_still_out(self):
+        """Empty bottles still to come back from this sale, or None when none were given or not allowed."""
+        invoice = self.object
+        if not self.request.user.has_perm("containers.receive_empties"):
+            return None
+        given = invoice.container_transactions.filter(transaction_type=ContainerTransactionType.ISSUE).first()
+        drop = getattr(invoice, "drop", None)
+        if given is None and drop is not None:
+            given = drop.container_transactions.filter(
+                transaction_type=ContainerTransactionType.ISSUE
+            ).first()
+        if given is None:
+            return None
+        return sum(row.pending for row in pending_issues(invoice.customer) if row.issue.pk == given.pk)
+
+    def flow_steps(self):
+        invoice = self.object
+        paid = invoice.balance_due <= 0
+        steps = [Step("Sale saved", STEP_DONE), Step("Money received", STEP_DONE if paid else STEP_NOW)]
+        out = self.empties_still_out()
+        if out is not None:
+            if out == 0:
+                steps.append(Step("Empty bottles back", STEP_DONE))
+            else:
+                steps.append(Step("Empty bottles back", STEP_NOW if paid else STEP_LATER))
+        return steps
+
+    def next_step(self):
+        invoice = self.object
+        parts = []
+        if invoice.balance_due > 0:
+            parts.append(
+                f"The customer owes {money(invoice.balance_due)} (due {date_text(invoice.due_date)}). "
+                "Press Money received."
+            )
+        out = self.empties_still_out()
+        if out:
+            parts.append(f"{out} empty bottle(s) are still with the customer. Press Receive empties.")
+        return " ".join(parts) or "Paid in full. Nothing more to do."
 
     def document_fields(self):
         invoice = self.object
