@@ -15,6 +15,7 @@ from django.utils import timezone
 from apps.catalog.models import ProductVariant
 from apps.core.forms import AccessibleErrorsMixin
 from apps.core.numbers import is_whole
+from apps.materials.entry_units import convert_field, entry_unit_field
 from apps.materials.models import RawMaterial
 
 from .models import AdjustmentReason, Warehouse
@@ -92,13 +93,14 @@ class AdjustmentLineForm(AccessibleErrorsMixin, forms.Form):
         choices=((DIRECTION_IN, "Add to stock"), (DIRECTION_OUT, "Remove from stock")), initial=DIRECTION_IN
     )
     quantity = forms.DecimalField(max_digits=14, decimal_places=3, min_value=Decimal("0.001"))
+    quantity_unit = entry_unit_field()
     unit_cost = forms.DecimalField(
         label="Unit cost (PKR)",
         max_digits=16,
         decimal_places=4,
         min_value=Decimal("0"),
         required=False,
-        help_text="Needed when adding stock.",
+        help_text="Needed when adding stock. The cost of one piece (or one stock unit), even if you type kg.",
     )
 
     def __init__(self, *args, choices=None, kind=MATERIALS, adding=False, **kwargs):
@@ -110,6 +112,7 @@ class AdjustmentLineForm(AccessibleErrorsMixin, forms.Form):
         if kind == BOTTLES:
             # The page decides the direction. Only adding needs a cost.
             del self.fields["direction"]
+            del self.fields["quantity_unit"]
             if adding:
                 cost = self.fields["unit_cost"]
                 cost.label = "Cost of one bottle (PKR)"
@@ -129,6 +132,8 @@ class AdjustmentLineForm(AccessibleErrorsMixin, forms.Form):
             cleaned["stock_item"] = resolve_item(value)
             if cleaned["stock_item"] is None:
                 self.add_error("item", "Choose an active bottle size or material.")
+            elif self.kind == MATERIALS:
+                convert_field(self, cleaned["stock_item"], "quantity", "quantity_unit")
             elif self.kind == BOTTLES and not is_whole(cleaned.get("quantity") or 0):
                 self.add_error("quantity", "Enter a whole number: bottles and packs are counted one by one.")
         if cleaned.get("direction") == DIRECTION_IN and cleaned.get("unit_cost") is None:

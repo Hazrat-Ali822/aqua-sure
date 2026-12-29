@@ -15,7 +15,15 @@ class RawMaterialForm(NewChoiceMixin, MasterDataForm):
 
     class Meta:
         model = RawMaterial
-        fields = ["material_code", "name", "category", "unit", "minimum_stock", "active"]
+        fields = [
+            "material_code",
+            "name",
+            "category",
+            "unit",
+            "minimum_stock",
+            "piece_weight_grams",
+            "active",
+        ]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

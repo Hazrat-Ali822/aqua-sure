@@ -10,6 +10,7 @@ from apps.catalog.forms import require_whole_if_counted
 from apps.core.crud import quantity
 from apps.core.forms import AccessibleErrorsMixin, MasterDataForm
 from apps.inventory.models import Warehouse, WarehouseType
+from apps.materials.entry_units import convert_field, entry_unit_field, to_stock_quantity
 
 from .models import PurchaseOrder, PurchaseOrderItem
 
@@ -36,6 +37,8 @@ class PurchaseOrderForm(MasterDataForm):
 
 
 class PurchaseItemForm(MasterDataForm):
+    ordered_qty_unit = entry_unit_field()
+
     class Meta:
         model = PurchaseOrderItem
         fields = ["raw_material", "ordered_qty", "unit_price", "discount", "tax"]
@@ -46,15 +49,20 @@ class PurchaseItemForm(MasterDataForm):
             "discount": "Discount (PKR)",
             "tax": "Tax (PKR)",
         }
+        help_texts = {
+            "unit_price": "The price of one piece (or one stock unit), even if the quantity is typed in kg.",
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.limit_to_active("raw_material")
         self.fields["raw_material"].queryset = self.fields["raw_material"].queryset.select_related("unit")
+        self.order_fields(["raw_material", "ordered_qty", "ordered_qty_unit"])
 
     def clean(self):
         cleaned = super().clean()
         material = cleaned.get("raw_material")
+        convert_field(self, material, "ordered_qty", "ordered_qty_unit")
         require_whole_if_counted(self, "ordered_qty", material.unit if material else None)
         return cleaned
 
@@ -107,6 +115,7 @@ class ReceiptForm(AccessibleErrorsMixin, forms.Form):
         super().__init__(*args, **kwargs)
         self.items = items
         for item in items:
+            self.fields[f"unit_{item.pk}"] = entry_unit_field()
             for kind, label, help_text in (
                 ("accepted", "good quantity", "Goes into stock."),
                 ("rejected", "rejected quantity", "Not taken into stock; stays on the order."),
@@ -124,6 +133,20 @@ class ReceiptForm(AccessibleErrorsMixin, forms.Form):
 
     def clean(self):
         cleaned = super().clean()
+        for item in self.items:
+            for kind in ("accepted", "rejected"):
+                name = f"{kind}_{item.pk}"
+                if cleaned.get(name) is None:
+                    continue
+                converted, error = to_stock_quantity(
+                    item.raw_material, cleaned[name], cleaned.get(f"unit_{item.pk}")
+                )
+                if error:
+                    self.add_error(name, error)
+                else:
+                    cleaned[name] = converted
+        if self.errors:
+            return cleaned
         for item in self.items:
             accepted = cleaned.get(f"accepted_{item.pk}") or Decimal("0")
             rejected = cleaned.get(f"rejected_{item.pk}") or Decimal("0")
@@ -150,6 +173,7 @@ class ReceiptForm(AccessibleErrorsMixin, forms.Form):
                 "outstanding": quantity(item.outstanding_qty),
                 "accepted": self[f"accepted_{item.pk}"],
                 "rejected": self[f"rejected_{item.pk}"],
+                "unit": self[f"unit_{item.pk}"],
             }
             for item in self.items
         ]

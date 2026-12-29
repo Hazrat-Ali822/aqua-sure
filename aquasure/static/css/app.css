@@ -2394,6 +2394,13 @@ html.is-locked body > :not(.lock-screen) {
   font-weight: 600;
 }
 
+/* A quantity box with its pieces / kg drop-down beside it. */
+.qty-with-unit {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
 /* The steps of a job (order, approve, receive, pay) above a document, with what to do next. */
 .flow {
   margin-bottom: 20px;

@@ -44,7 +44,7 @@
             <td class="num">{{ row.planned }}</td>
             <td>
               <label class="visually-hidden" for="{{ row.field.id_for_label }}">{{ row.field.label }}</label>
-              {{ row.field }}
+              <div class="qty-with-unit">{{ row.field }} <label class="visually-hidden" for="{{ row.unit.id_for_label }}">{{ row.unit.label }}</label>{{ row.unit }}</div>
               {% if row.field.errors %}<p class="field-error" id="{{ row.field.auto_id }}-error">{{ row.field.errors|join:" " }}</p>{% endif %}
             </td>
           </tr>

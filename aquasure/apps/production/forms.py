@@ -13,6 +13,7 @@ from apps.core.forms import AccessibleErrorsMixin, MasterDataForm
 from apps.core.numbers import round_quantity
 from apps.employees.models import WORKING_STATUSES, Employee
 from apps.inventory.models import Warehouse, WarehouseType
+from apps.materials.entry_units import convert_field, entry_unit_field, to_stock_quantity
 
 from .models import ProductionBatch, QualityParameter, Recipe, RecipeItem
 
@@ -59,6 +60,8 @@ class RecipeForm(MasterDataForm):
 
 
 class RecipeItemForm(MasterDataForm):
+    quantity_required_unit = entry_unit_field()
+
     class Meta:
         model = RecipeItem
         fields = ["raw_material", "quantity_required", "wastage_percent"]
@@ -66,10 +69,13 @@ class RecipeItemForm(MasterDataForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.limit_to_active("raw_material")
+        self.fields["raw_material"].queryset = self.fields["raw_material"].queryset.select_related("unit")
+        self.order_fields(["raw_material", "quantity_required", "quantity_required_unit", "wastage_percent"])
 
     def clean(self):
         cleaned = super().clean()
         material = cleaned.get("raw_material")
+        convert_field(self, material, "quantity_required", "quantity_required_unit")
         require_whole_if_counted(self, "quantity_required", material.unit if material else None)
         return cleaned
 
@@ -180,6 +186,7 @@ class CompleteBatchForm(AccessibleErrorsMixin, forms.Form):
             self.fields[f"used_{row.raw_material_id}"] = forms.DecimalField(
                 label=f"{row.raw_material} used", min_value=Decimal("0"), initial=row.planned_qty, **QTY
             )
+            self.fields[f"used_unit_{row.raw_material_id}"] = entry_unit_field()
         for parameter in self.parameters:
             self.fields[f"measured_{parameter.pk}"] = forms.DecimalField(
                 label=f"{parameter} measured", max_digits=14, decimal_places=4, required=False
@@ -211,6 +218,17 @@ class CompleteBatchForm(AccessibleErrorsMixin, forms.Form):
 
     def clean(self):
         cleaned = super().clean()
+        for row in self.rows:
+            name = f"used_{row.raw_material_id}"
+            if cleaned.get(name) is None:
+                continue
+            converted, error = to_stock_quantity(
+                row.raw_material, cleaned[name], cleaned.get(f"used_unit_{row.raw_material_id}")
+            )
+            if error:
+                self.add_error(name, error)
+            else:
+                cleaned[name] = converted
         self._fill_good_and_bad(cleaned, cleaned.get("actual_qty"))
         actual, accepted, rejected = (
             cleaned.get(name) for name in ("actual_qty", "accepted_qty", "rejected_qty")
@@ -263,6 +281,7 @@ class CompleteBatchForm(AccessibleErrorsMixin, forms.Form):
                 "material": row.raw_material,
                 "planned": f"{quantity(row.planned_qty)} {row.raw_material.unit.symbol}",
                 "field": self[f"used_{row.raw_material_id}"],
+                "unit": self[f"used_unit_{row.raw_material_id}"],
             }
             for row in self.rows
         ]

@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Q
 
@@ -30,12 +31,26 @@ class RawMaterial(TimeStampedModel):
     )
     unit = models.ForeignKey("catalog.Unit", on_delete=models.PROTECT, related_name="+")
     minimum_stock = models.DecimalField(**QUANTITY, default=Decimal("0"), validators=NON_NEGATIVE)
+    piece_weight_grams = models.DecimalField(
+        "weight of one piece (grams)",
+        **QUANTITY,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(Decimal("0.001"))],
+        help_text="Optional. For counted items such as caps: lets a quantity also be typed in kg.",
+    )
     active = models.BooleanField(default=True)
 
     class Meta:
         ordering = ["name"]
         constraints = [
-            models.CheckConstraint(condition=Q(minimum_stock__gte=0), name="materials_min_stock_non_negative")
+            models.CheckConstraint(
+                condition=Q(minimum_stock__gte=0), name="materials_min_stock_non_negative"
+            ),
+            models.CheckConstraint(
+                condition=Q(piece_weight_grams__isnull=True) | Q(piece_weight_grams__gt=0),
+                name="materials_piece_weight_positive",
+            ),
         ]
 
     def __str__(self) -> str:

@@ -41,7 +41,7 @@
         <tbody>
           {% for row in form.line_rows %}
           <tr>
-            <th scope="row">{{ row.item.raw_material }}</th>
+            <th scope="row">{{ row.item.raw_material }}<br><label class="field-help" for="{{ row.unit.id_for_label }}">Type quantities in:</label> {{ row.unit }}</th>
             <td class="num">{{ row.ordered }}</td>
             <td class="num">{{ row.outstanding }}</td>
             <td>
