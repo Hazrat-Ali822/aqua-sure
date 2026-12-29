@@ -119,9 +119,10 @@ class ProductionScreenTests(TestCase):
         )
         batch = ProductionBatch.objects.get()
         self.assertRedirects(response, reverse("production:batch_detail", args=[batch.pk]))
-        self.assertContains(
-            self.client.get(reverse("production:batch_detail", args=[batch.pk])), "Available now"
-        )
+        planned_page = self.client.get(reverse("production:batch_detail", args=[batch.pk]))
+        self.assertContains(planned_page, "Available now")
+        self.assertEqual([s.state for s in planned_page.context["flow_steps"]], ["done", "now", "later"])
+        self.assertContains(planned_page, "Material is ready. When the bottles are made")
 
         form = self.client.get(reverse("production:batch_complete", args=[batch.pk])).context["form"]
         data = {
@@ -142,6 +143,33 @@ class ProductionScreenTests(TestCase):
         detail = self.client.get(reverse("production:batch_detail", args=[batch.pk]))
         self.assertContains(detail, "Cost per good bottle")
         self.assertContains(detail, "Pass")
+        self.assertEqual([s.state for s in detail.context["flow_steps"]], ["done", "done", "done"])
+        self.assertContains(detail, "Done. 198 good bottles were added to inventory.")
+
+    def test_recipe_page_points_to_approval_and_then_to_making_bottles(self):
+        self.create_and_approve_recipe()
+        recipe = Recipe.objects.get()
+        page = self.client.get(reverse("production:recipe_detail", args=[recipe.pk]))
+        self.assertEqual([s.state for s in page.context["flow_steps"]], ["done", "done", "now"])
+        self.assertContains(page, "Plan bottles under Make bottles")
+
+    def test_a_batch_short_of_material_says_so_and_offers_to_order(self):
+        self.create_and_approve_recipe()
+        self.client.force_login(self.owner)
+        self.client.post(
+            reverse("production:batch_create"),
+            {
+                "product_variant": str(self.bottle.pk),
+                "warehouse": str(self.main.pk),
+                "production_date": timezone.localdate().isoformat(),
+                "planned_qty": "200",
+                "plan_anyway": "on",
+            },
+        )
+        batch = ProductionBatch.objects.get()
+        page = self.client.get(reverse("production:batch_detail", args=[batch.pk]))
+        self.assertContains(page, "Not enough")
+        self.assertContains(page, reverse("purchases:purchase_create"))
 
     def test_batch_pages_use_plain_words(self):
         self.adjust_in()

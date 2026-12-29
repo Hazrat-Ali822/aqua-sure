@@ -17,7 +17,16 @@ from apps.core.crud import (
     money,
     quantity,
 )
-from apps.core.documents import Action, DocumentActionView, DocumentDetailView, Section
+from apps.core.documents import (
+    STEP_DONE,
+    STEP_LATER,
+    STEP_NOW,
+    Action,
+    DocumentActionView,
+    DocumentDetailView,
+    Section,
+    Step,
+)
 from apps.core.formats import show_date, show_datetime
 from apps.inventory.models import Warehouse
 from apps.inventory.services import available_quantity
@@ -162,6 +171,19 @@ class RecipeDetailView(DocumentDetailView):
             self.object.get_status_display(),
             "ok" if self.object.status == RecipeStatus.APPROVED else "muted",
         )
+
+    def flow_steps(self):
+        approved = self.object.status == RecipeStatus.APPROVED
+        return [
+            Step("Write the recipe", STEP_DONE),
+            Step("Approve", STEP_DONE if approved else STEP_NOW),
+            Step("Use it to make bottles", STEP_NOW if approved else STEP_LATER),
+        ]
+
+    def next_step(self):
+        if self.object.status == RecipeStatus.APPROVED:
+            return "Ready. Plan bottles under Make bottles. To change this recipe, press New version."
+        return "Check the materials, then press Approve. Only an approved recipe can be used to make bottles."
 
     def document_fields(self):
         recipe = self.object
@@ -338,6 +360,42 @@ class BatchDetailView(DocumentDetailView):
             return "Completed, quality check failed", "danger"
         return batch.get_status_display(), BATCH_TONES[batch.status]
 
+    def short_materials(self) -> list[str]:
+        """Names of the materials the godown does not hold enough of for this planned batch."""
+        b = self.object
+        return [
+            str(row.raw_material)
+            for row in b.consumptions.select_related("raw_material")
+            if available_quantity(b.warehouse, row.raw_material) < row.planned_qty
+        ]
+
+    def flow_steps(self):
+        b = self.object
+        if b.status == BatchStatus.CANCELLED:
+            return []
+        made = b.status == BatchStatus.COMPLETED
+        return [
+            Step("Plan the batch", STEP_DONE),
+            Step("Make the bottles", STEP_DONE if made else STEP_NOW),
+            Step("Bottles in inventory", STEP_DONE if made else STEP_LATER),
+        ]
+
+    def next_step(self):
+        b = self.object
+        if b.status == BatchStatus.PLANNED:
+            short = self.short_materials()
+            if short:
+                return (
+                    f"Not enough {', '.join(short)} in the godown. Order the material first. "
+                    "When the bottles are made, press Mark bottles made."
+                )
+            return "Material is ready. When the bottles are made, press Mark bottles made."
+        if b.status == BatchStatus.COMPLETED:
+            if b.has_failed_checks:
+                return "A water test is outside its limits. Check these bottles before selling them."
+            return f"Done. {quantity(b.accepted_qty)} good bottles were added to inventory."
+        return ""
+
     def document_fields(self):
         b = self.object
         fields = [
@@ -440,6 +498,15 @@ class BatchDetailView(DocumentDetailView):
             actions.append(
                 Action("Mark bottles made", reverse("production:batch_complete", args=[b.pk]), method="get")
             )
+            if self.short_materials() and user.has_perm("purchases.add_purchaseorder"):
+                actions.append(
+                    Action(
+                        "Order material",
+                        reverse("purchases:purchase_create"),
+                        method="get",
+                        style="outline",
+                    )
+                )
             actions.append(
                 Action(
                     "Cancel plan",
