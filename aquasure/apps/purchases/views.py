@@ -7,6 +7,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.generic import TemplateView
 
+from apps.accounting.services import balance
 from apps.core.crud import (
     Column,
     ListFilter,
@@ -16,7 +17,16 @@ from apps.core.crud import (
     money,
     quantity,
 )
-from apps.core.documents import Action, DocumentActionView, DocumentDetailView, Section
+from apps.core.documents import (
+    STEP_DONE,
+    STEP_LATER,
+    STEP_NOW,
+    Action,
+    DocumentActionView,
+    DocumentDetailView,
+    Section,
+    Step,
+)
 from apps.core.formats import show_date
 from apps.core.printing import PrintDocumentView, PrintTable, person_name, price_text
 
@@ -35,6 +45,9 @@ from .services import (
 
 # Orders that may go to the supplier: a draft can still change and a cancelled order is void.
 SENDABLE_STATUSES = (PurchaseStatus.APPROVED, PurchaseStatus.PARTIALLY_RECEIVED, PurchaseStatus.RECEIVED)
+
+# Orders where some material has come in, so there is something to pay for.
+ARRIVED_STATUSES = (PurchaseStatus.PARTIALLY_RECEIVED, PurchaseStatus.RECEIVED, PurchaseStatus.CLOSED)
 
 STATUS_TONES = {
     PurchaseStatus.DRAFT: "muted",
@@ -169,10 +182,62 @@ class PurchaseDetailView(DocumentDetailView):
     def status(self):
         return self.object.get_status_display(), STATUS_TONES[self.object.status]
 
+    def can_pay_supplier(self) -> bool:
+        return self.request.user.has_perm("payments.add_supplierpayment")
+
+    def can_see_payables(self) -> bool:
+        return self.request.user.has_perm("payments.view_supplierpayment")
+
+    def owed_to_supplier(self):
+        """What AQUA SURE owes this supplier now, or None for someone who may not see it."""
+        if not self.can_see_payables():
+            return None
+        return balance("accounts_payable", party=self.object.supplier)
+
+    def has_arrived(self) -> bool:
+        return self.object.status in ARRIVED_STATUSES
+
+    def flow_steps(self):
+        po = self.object
+        if po.status == PurchaseStatus.CANCELLED:
+            return []
+        approved = po.status != PurchaseStatus.DRAFT
+        arrived = self.has_arrived()
+        owed = self.owed_to_supplier() if arrived else None
+        paid = arrived and owed is not None and owed <= 0
+        states = [
+            STEP_DONE,
+            STEP_DONE if approved else STEP_NOW,
+            STEP_DONE if arrived else (STEP_NOW if approved else STEP_LATER),
+            STEP_DONE if paid else (STEP_NOW if arrived else STEP_LATER),
+        ]
+        labels = ("Write the order", "Approve", "Receive material", "Pay supplier")
+        return [Step(label, state) for label, state in zip(labels, states, strict=True)]
+
+    def next_step(self):
+        po = self.object
+        if po.status == PurchaseStatus.DRAFT:
+            return "Check the items, then press Approve."
+        if po.status == PurchaseStatus.APPROVED:
+            return "Print the order for the supplier. When the material comes, press Receive stock."
+        if po.status == PurchaseStatus.PARTIALLY_RECEIVED:
+            return "Press Receive stock when the rest comes, or close the order if it will not come."
+        if self.has_arrived():
+            owed = self.owed_to_supplier()
+            if owed is None:
+                return ""
+            if owed > 0:
+                return f"We owe this supplier {money(owed)}. Press Pay supplier when you pay."
+            return "Nothing is owed to this supplier."
+        return ""
+
     def document_fields(self):
         po = self.object
+        owed = self.owed_to_supplier()
+        owed_field = [("We owe this supplier", money(owed))] if owed is not None else []
         return [
             ("Supplier", str(po.supplier)),
+            *owed_field,
             ("Receive into", str(po.warehouse)),
             ("Order date", show_date(po.order_date)),
             ("Expected", show_date(po.expected_date) if po.expected_date else ""),
@@ -285,6 +350,9 @@ class PurchaseDetailView(DocumentDetailView):
                     reason_label="Why will the rest not come?",
                 )
             )
+        if self.has_arrived() and self.can_pay_supplier():
+            pay_url = reverse("payments:supplier_payment_create")
+            actions.append(Action("Pay supplier", f"{pay_url}?supplier={po.supplier_id}", method="get"))
         if (
             po.status in (PurchaseStatus.DRAFT, PurchaseStatus.APPROVED)
             and not po.receipts.exists()

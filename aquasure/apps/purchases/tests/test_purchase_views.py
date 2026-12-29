@@ -379,3 +379,71 @@ class PurchaseScreenTests(TestCase):
         )
         purchase.refresh_from_db()
         self.assertEqual(purchase.status, PurchaseStatus.CANCELLED)
+
+
+class PurchaseFlowGuideTests(PurchaseScreenTests):
+    """The order page shows the steps of buying and what to do next."""
+
+    def detail(self, purchase, user):
+        self.client.force_login(user)
+        return self.client.get(reverse("purchases:purchase_detail", args=[purchase.pk]))
+
+    def receive_everything(self, purchase):
+        self.client.force_login(self.store)
+        item = purchase.items.get()
+        self.client.post(
+            reverse("purchases:receipt_create", args=[purchase.pk]),
+            {
+                "warehouse": str(self.main.pk),
+                "received_date": timezone.localdate().isoformat(),
+                "submission_key": "6b1f6d0e-6f0a-4d8e-9a38-2d7c2f3b9a10",
+                f"accepted_{item.pk}": "1000",
+                f"rejected_{item.pk}": "0",
+            },
+        )
+
+    def states(self, response):
+        return [step.state for step in response.context["flow_steps"]]
+
+    def test_a_draft_points_to_approve(self):
+        self.create_order()
+        response = self.detail(PurchaseOrder.objects.get(), self.owner)
+        self.assertEqual(self.states(response), ["done", "now", "later", "later"])
+        self.assertContains(response, "then press Approve")
+
+    def test_an_approved_order_points_to_receiving(self):
+        self.create_order()
+        purchase = PurchaseOrder.objects.get()
+        self.approve(purchase)
+        response = self.detail(purchase, self.owner)
+        self.assertEqual(self.states(response), ["done", "done", "now", "later"])
+        self.assertContains(response, "press Receive stock")
+
+    def test_a_received_order_shows_what_is_owed_and_offers_payment(self):
+        self.create_order()
+        purchase = PurchaseOrder.objects.get()
+        self.approve(purchase)
+        self.receive_everything(purchase)
+        response = self.detail(purchase, self.owner)
+        self.assertEqual(self.states(response), ["done", "done", "done", "now"])
+        self.assertContains(response, "We owe this supplier PKR 2,500.00")
+        url = f"{reverse('payments:supplier_payment_create')}?supplier={self.supplier.pk}"
+        self.assertContains(response, url)
+
+    def test_someone_without_payment_rights_sees_no_amount_owed(self):
+        self.create_order()
+        purchase = PurchaseOrder.objects.get()
+        self.approve(purchase)
+        self.receive_everything(purchase)
+        response = self.detail(purchase, self.store)
+        self.assertNotContains(response, "We owe this supplier")
+        self.assertNotContains(response, reverse("payments:supplier_payment_create"))
+
+    def test_a_cancelled_order_has_no_steps(self):
+        self.create_order()
+        purchase = PurchaseOrder.objects.get()
+        self.client.force_login(self.owner)
+        self.client.post(
+            reverse("purchases:purchase_cancel", args=[purchase.pk]), {"reason": "Ordered by mistake"}
+        )
+        self.assertEqual(self.detail(purchase, self.owner).context["flow_steps"], [])
