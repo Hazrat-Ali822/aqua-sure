@@ -802,3 +802,47 @@ Every control account still reconciled. Measured on SQLite with the test client:
 - Request (owner): one supplier (SES Group) has several people to call.
 - Done: new SupplierContact (name, role, phone, email) shown as "More contacts" on the supplier page; list search finds them; Owner and Purchasing roles manage them like suppliers.
 - Deploy: one migration (suppliers 0002), so the usual update line (it runs migrate); no static file or setting change.
+
+## 2026-12-29 — Material quantities in pieces or kg
+
+- Request (owner): quantities can be typed by weight (for example 1 kg of caps) as well as by count.
+- Done: a material can store the weight of one piece (grams). Where a material quantity is typed (purchase order line, receive goods, recipe line, batch "used", stock adjustment) there is a Pieces / Kg drop-down. Kg is turned into whole pieces (half up) before saving; stock, cost and ledgers stay in pieces. Kg is refused for a material without a piece weight.
+- Price and unit cost stay per piece (help text says so).
+- Deploy: one migration (materials 0002) and `app.css` changed, so the usual update line plus collectstatic and Ctrl+F5.
+
+## 2026-12-30 — One-page flows, step 1: Buying
+
+- Request (owner): make each module's flow easy, one by one (1 Buying, 2 Selling, 3 Making, 4 Empty bottles, 5 Delivery, 6 Stock, 7 Expenses and salary).
+- Done (1): the order page now has a steps bar (Write the order, Approve, Receive material, Pay supplier), one "Next:" line, what we owe the supplier, and a Pay supplier button (needs the payment permission). The bar is generic (`flow_steps` / `next_step` on `DocumentDetailView`) so Selling and Making reuse it.
+- Deploy: `app.css` changed, so collectstatic and Ctrl+F5; no migration.
+
+## 2026-12-30 — One-page flows, step 2: Selling
+
+- Done (2): the sale page has a steps bar (Sale saved, Money received, Empty bottles back when bottles were given and the person may take empties) and a "Next:" line with what the customer owes and how many empties are still out. The order page has Write the order, Confirm, Deliver, Money received. The customer balance page has a "Next:" line (owes, in credit, or nothing owed); it already had Money received.
+- The "Next:" line now also shows on pages that have no steps (`detail.html`).
+- Deploy: no migration; `detail.html` and `app.css` changed (from step 1 too), so collectstatic and Ctrl+F5.
+
+## 2026-12-30 — One-page flows, step 3: Making
+
+- Done (3): the batch page has a steps bar (Plan the batch, Make the bottles, Bottles in inventory) and a "Next:" line: material short (with an Order material button), material ready, a failed water test, or how many good bottles went to inventory. The recipe page has Write the recipe, Approve, Use it to make bottles. Water tests setup is left as it is (setup, not a flow).
+- Deploy: no migration, no new static file.
+
+## 2026-12-30 — One-page flows, step 4: Empty bottles
+
+- Done (4): Pending bottles page says how many customers still hold empties, tells the user to press Receive on a line, and shows what each customer holds in all next to each line. The three pages stay as tabs of one section (Pending, With customers, In and out).
+- Deploy: no migration, no static file change.
+
+## 2026-12-30 — One-page flows, step 5: Delivery
+
+- Done (5): the load page has a steps bar (Plan the load, Give stock, Deliver, Check in returned stock, Settle cash) and a "Next:" line for each stage; the delivery page says what to do next (save the delivery, or open the sale for money and empties).
+- Deploy: no migration, no static file change.
+
+## 2026-12-30 — One-page flows, step 6: Stock
+
+- Done (6): the separate "Inventory" menu section is gone. Stock is now one section with three tabs: Material in godown, Inventory (ready bottles), Stock history. No page, URL or permission changed.
+- Deploy: no migration, no static file change.
+
+## 2026-12-30 — One-page flows, step 7: Expenses and salary
+
+- Done (7): the expense page has a steps bar (Write, Approve, Pay) and a "Next:" line; the salary page has Prepare the salary, Approve, Pay; the pay period page tells the user to press Prepare payrolls. In the menu, Salaries, Salary setup, Advances and Commission are one "Staff pay" tab next to Expenses.
+- Deploy: no migration, no static file change beyond step 1.
