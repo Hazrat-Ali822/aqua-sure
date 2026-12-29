@@ -40,6 +40,17 @@
 </details>
 {% endif %}{% endfor %}
 
+{% if flow_steps or next_step %}
+<nav class="flow" aria-label="Steps of this job">
+  {% if flow_steps %}<ol class="flow-steps">
+    {% for step in flow_steps %}
+    <li class="flow-step flow-{{ step.state }}"{% if step.state == "now" %} aria-current="step"{% endif %}><span class="flow-mark" aria-hidden="true">{% if step.state == "done" %}&#10003;{% else %}{{ forloop.counter }}{% endif %}</span> {{ step.label }}{% if step.state == "done" %}<span class="visually-hidden"> (done)</span>{% endif %}</li>
+    {% endfor %}
+  </ol>{% endif %}
+  {% if next_step %}<p class="flow-next"><strong>Next:</strong> {{ next_step }}</p>{% endif %}
+</nav>
+{% endif %}
+
 {% if fields %}
 <section class="panel" aria-label="Details">
   <dl class="detail-grid">

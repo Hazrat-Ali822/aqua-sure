@@ -27,6 +27,16 @@ class Action:
     reason_label: str = "Reason"
 
 
+# How far along a step is: finished, the one to do now, or still to come.
+STEP_DONE, STEP_NOW, STEP_LATER = "done", "now", "later"
+
+
+@dataclass
+class Step:
+    label: str
+    state: str = STEP_LATER
+
+
 @dataclass
 class Section:
     title: str
@@ -62,6 +72,14 @@ class DocumentDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView
         """(label, tone) where tone is ok, warn, muted or danger."""
         return "", "muted"
 
+    def flow_steps(self) -> list[Step]:
+        """The steps of this document's job, shown as a bar; empty for none."""
+        return []
+
+    def next_step(self) -> str:
+        """One plain sentence on what to do next; empty for none."""
+        return ""
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         status_label, status_tone = self.status()
@@ -76,6 +94,8 @@ class DocumentDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView
                 "fields": self.document_fields(),
                 "sections": self.document_sections(),
                 "actions": self.document_actions(),
+                "flow_steps": self.flow_steps(),
+                "next_step": self.next_step(),
             }
         )
         return context

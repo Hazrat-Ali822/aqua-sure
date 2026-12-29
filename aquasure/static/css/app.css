@@ -2393,3 +2393,66 @@ html.is-locked body > :not(.lock-screen) {
   background: var(--ice);
   font-weight: 600;
 }
+
+/* The steps of a job (order, approve, receive, pay) above a document, with what to do next. */
+.flow {
+  margin-bottom: 20px;
+  padding: 16px 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--ice);
+}
+
+.flow-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flow-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--slate-muted);
+  font-weight: 500;
+}
+
+.flow-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--white);
+  font-size: var(--text-small);
+}
+
+.flow-done {
+  color: var(--success);
+}
+
+.flow-done .flow-mark {
+  border-color: var(--success);
+  background: var(--success-bg);
+}
+
+.flow-now {
+  color: var(--ocean);
+  font-weight: 600;
+}
+
+.flow-now .flow-mark {
+  border-color: var(--aqua-700);
+  background: var(--aqua-700);
+  color: var(--white);
+}
+
+.flow-next {
+  margin: 12px 0 0;
+  color: var(--slate);
+}
