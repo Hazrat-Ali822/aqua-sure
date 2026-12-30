@@ -387,6 +387,9 @@ class SalesViewTests(TestCase):
         self.assertEqual(payment.unapplied_amount, D("800.00"))
 
         apply_url = reverse("payments:payment_apply", args=[payment.pk])
+        # The amount to put towards the open bill comes filled in; nobody types it again.
+        form = self.client.get(apply_url).context["form"]
+        self.assertEqual(form.initial[f"apply_{invoice.pk}"], D("300.00"))
         stale = {"expected_allocated": "0.00", f"apply_{invoice.pk}": "300"}
         self.assertContains(self.client.post(apply_url, stale), "changed since", status_code=400)
         fresh = {"expected_allocated": "700.00", f"apply_{invoice.pk}": "300"}

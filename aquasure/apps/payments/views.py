@@ -27,6 +27,7 @@ from .services import (
     PaymentInput,
     allocate,
     customer_balance,
+    oldest_first_plan,
     open_invoices,
     pay_supplier,
     record_payment,
@@ -302,11 +303,15 @@ class ApplyCreditView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView)
 
     def make_form(self):
         data = self.request.POST if self.request.method == "POST" else None
+        # The credit and the open bills are already known, so the amounts come filled in (oldest bill first).
+        initial = {"expected_allocated": self.credit.allocated_amount}
+        for invoice, amount in oldest_first_plan(self.credit.customer, self.credit.unapplied_amount):
+            initial[f"apply_{invoice.pk}"] = amount
         return ApplyCreditForm(
             data,
             invoices=self.invoices,
             available=self.credit.unapplied_amount,
-            initial={"expected_allocated": self.credit.allocated_amount},
+            initial=initial,
         )
 
     def render_form(self, form, status=200):
