@@ -846,3 +846,15 @@ Every control account still reconciled. Measured on SQLite with the test client:
 
 - Done (7): the expense page has a steps bar (Write, Approve, Pay) and a "Next:" line; the salary page has Prepare the salary, Approve, Pay; the pay period page tells the user to press Prepare payrolls. In the menu, Salaries, Salary setup, Advances and Commission are one "Staff pay" tab next to Expenses.
 - Deploy: no migration, no static file change beyond step 1.
+
+## 2026-12-30 — One page for each job (all seven flows)
+
+- Added a shared hook, `inline_forms()`, on document pages. A form can now be filled in on the page itself and still posts to the screen that does the work. After a save the user comes back to the same page (`next` is checked to be a page of this site).
+- 1 Buying: receive stock and pay the supplier on the purchase order page.
+- 2 Selling: money received and empty bottles back on the sale page.
+- 3 Making: mark bottles made on the batch page.
+- 4 Empty bottles: the pending list takes the number of bottles back on each line.
+- 5 Delivery: issue stock, end of day / check in, and settle cash on the load page. Recording a delivery stays on its own screen.
+- 6 Stock: the adjust form sits under the stock list. "Add bottles" stays a separate screen, because two stock forms on one page would clash.
+- 7 Expenses and salary: pay on the expense page and on the salary page.
+- The old screens still work. They show the errors when a form is wrong.
