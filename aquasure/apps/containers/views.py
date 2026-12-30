@@ -8,6 +8,7 @@ from django.urls import reverse
 from django.views.generic import TemplateView
 
 from apps.core.crud import Column, ListFilter, RecordListView
+from apps.core.documents import next_url
 from apps.core.periods import PeriodForm, period_context
 
 from .forms import AdjustmentForm, ReceiveForm
@@ -216,6 +217,7 @@ class ReceiveEmptiesView(LoginRequiredMixin, PermissionRequiredMixin, TemplateVi
                 # Empties that came with a later sale or delivery, counted against the oldest giving.
                 "elsewhere": self.row.returned - sum(record.quantity for record in history),
                 "form": form if self.may_receive() and self.row.pending else None,
+                "next_url": next_url(self.request),
             },
             status=status,
         )
@@ -238,4 +240,4 @@ class ReceiveEmptiesView(LoginRequiredMixin, PermissionRequiredMixin, TemplateVi
             return self.show(form, status=400)
         noun = "bottle" if record.quantity == 1 else "bottles"
         messages.success(request, f"{record.quantity} empty {noun} received ({record.transaction_number}).")
-        return HttpResponseRedirect(reverse("containers:receive", args=[pk]))
+        return HttpResponseRedirect(next_url(request) or reverse("containers:receive", args=[pk]))

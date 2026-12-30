@@ -9,6 +9,7 @@ from django.utils import timezone
 from django.views.generic import TemplateView
 
 from apps.catalog.models import PriceType, ProductPrice
+from apps.containers.forms import ReceiveForm
 from apps.containers.models import ContainerTransactionType
 from apps.containers.services import pending_issues
 from apps.core.crud import (
@@ -27,6 +28,7 @@ from apps.core.documents import (
     Action,
     DocumentActionView,
     DocumentDetailView,
+    InlineForm,
     Section,
     Step,
     link,
@@ -36,6 +38,7 @@ from apps.core.printing import PrintDocumentView, PrintTable
 from apps.core.suggestions import most_used
 from apps.customers.models import Customer, CustomerAddress
 from apps.customers.services import named_buyer
+from apps.payments.forms import PaymentForm
 from apps.payments.services import PaymentInput
 
 from .forms import CounterSaleForm, OrderItemFormSet, ReturnForm, SaleLineFormSet, SalesOrderForm
@@ -231,7 +234,10 @@ class OrderDetailView(DocumentDetailView):
         if order.status == OrderStatus.DELIVERED:
             owing = sum((invoice.balance_due for invoice in order.invoices.all()), 0)
             if owing > 0:
-                return f"The customer still owes {money(owing)}. Open the sale and press Money received."
+                return (
+                    f"The customer still owes {money(owing)}. Open the sale and fill in its "
+                    "Money received form."
+                )
             return "Delivered and paid."
         return ""
 
@@ -521,12 +527,62 @@ class InvoiceDetailView(DocumentDetailView):
         if invoice.balance_due > 0:
             parts.append(
                 f"The customer owes {money(invoice.balance_due)} (due {date_text(invoice.due_date)}). "
-                "Press Money received."
+                "Fill in the Money received form below."
             )
         out = self.empties_still_out()
         if out:
-            parts.append(f"{out} empty bottle(s) are still with the customer. Press Receive empties.")
+            parts.append(
+                f"{out} empty bottle(s) are still with the customer. "
+                "Fill in the Empty bottles form below when they come back."
+            )
         return " ".join(parts) or "Paid in full. Nothing more to do."
+
+    def given_empties_issue(self):
+        invoice = self.object
+        given = invoice.container_transactions.filter(transaction_type=ContainerTransactionType.ISSUE).first()
+        drop = getattr(invoice, "drop", None)
+        if given is None and drop is not None:
+            given = drop.container_transactions.filter(
+                transaction_type=ContainerTransactionType.ISSUE
+            ).first()
+        return given
+
+    def inline_forms(self):
+        """Take the money and the empty bottles on this page, not on other screens."""
+        invoice, user, forms = self.object, self.request.user, []
+        if invoice.balance_due > 0 and user.has_perm("payments.add_customerpayment"):
+            form = PaymentForm(
+                auto_id="pay_%s",
+                invoices=[invoice],
+                initial={"amount": invoice.balance_due, f"apply_{invoice.pk}": invoice.balance_due},
+            )
+            forms.append(
+                InlineForm(
+                    "Money received",
+                    f"The customer owes {money(invoice.balance_due)} on this sale. Change the amount if "
+                    "they pay only part of it.",
+                    form,
+                    f"{reverse('payments:payment_create')}?customer={invoice.customer_id}",
+                    "documents/_inline_posting_fields.html",
+                    "Save money received",
+                    css_id="money-received",
+                )
+            )
+        out = self.empties_still_out()
+        given = self.given_empties_issue() if out else None
+        if given is not None:
+            forms.append(
+                InlineForm(
+                    "Empty bottles back",
+                    f"{out} empty bottle(s) are still with the customer.",
+                    ReceiveForm(auto_id="empties_%s", initial={"quantity": out}),
+                    reverse("containers:receive", args=[given.pk]),
+                    "documents/_inline_fields.html",
+                    "Save",
+                    css_id="empty-bottles",
+                )
+            )
+        return forms
 
     def document_fields(self):
         invoice = self.object
@@ -623,14 +679,6 @@ class InvoiceDetailView(DocumentDetailView):
                 "Print bill", reverse("sales:invoice_print", args=[invoice.pk]), method="get", style="outline"
             )
         )
-        if invoice.balance_due > 0 and user.has_perm("payments.add_customerpayment"):
-            actions.append(
-                Action(
-                    "Money received",
-                    f"{reverse('payments:payment_create')}?customer={invoice.customer_id}",
-                    method="get",
-                )
-            )
         if user.has_perm("sales.add_salesreturn"):
             actions.append(
                 Action(
@@ -640,15 +688,8 @@ class InvoiceDetailView(DocumentDetailView):
                     style="outline",
                 )
             )
-        if user.has_perm("containers.receive_empties"):
-            given = invoice.container_transactions.filter(
-                transaction_type=ContainerTransactionType.ISSUE
-            ).first()
-            drop = getattr(invoice, "drop", None)
-            if given is None and drop is not None:
-                given = drop.container_transactions.filter(
-                    transaction_type=ContainerTransactionType.ISSUE
-                ).first()
+        if user.has_perm("containers.receive_empties") and not self.empties_still_out():
+            given = self.given_empties_issue()
             if given is not None:
                 actions.append(
                     Action(

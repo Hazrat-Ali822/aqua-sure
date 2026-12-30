@@ -124,6 +124,7 @@ class PaymentCreateView(LoginRequiredMixin, PermissionRequiredMixin, TemplateVie
                 "back_url": reverse("payments:payment_list"),
                 "back_label": "Money received",
                 "submit_label": "Save money received",
+                "next_url": next_url(self.request),
             },
             status=status,
         )
@@ -157,7 +158,9 @@ class PaymentCreateView(LoginRequiredMixin, PermissionRequiredMixin, TemplateVie
             form.add_error(None, str(exc))
             return self.render_form(form, customer, status=400)
         messages.success(request, f"Money received and saved ({payment.payment_number}).")
-        return HttpResponseRedirect(reverse("payments:payment_detail", args=[payment.pk]))
+        return HttpResponseRedirect(
+            next_url(request) or reverse("payments:payment_detail", args=[payment.pk])
+        )
 
 
 class PaymentDetailView(DocumentDetailView):

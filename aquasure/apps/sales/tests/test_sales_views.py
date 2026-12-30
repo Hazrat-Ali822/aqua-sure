@@ -155,6 +155,45 @@ class SalesViewTests(TestCase):
         self.assertContains(page, "The customer owes PKR 600.00")
         self.assertContains(page, "10 empty bottle(s) are still with the customer")
 
+    def test_money_and_empties_are_taken_on_the_sale_page(self):
+        page = self.sale_page(
+            self.owner, amount_received="400", **{f"empties_{self.bottle.container_type_id}": "0"}
+        )
+        invoice = SalesInvoice.objects.get()
+        detail = reverse("sales:invoice_detail", args=[invoice.pk])
+        self.assertContains(page, 'id="money-received"')
+        self.assertContains(page, 'id="empty-bottles"')
+        money_form = page.context["inline_forms"][0].form
+        self.assertEqual(money_form["amount"].value(), D("600.00"))
+        response = self.client.post(
+            f"{reverse('payments:payment_create')}?customer={self.shop.pk}",
+            {
+                "payment_date": TODAY,
+                "amount": "600",
+                "method": "cash",
+                "reference": "",
+                "notes": "",
+                "submission_key": str(uuid.uuid4()),
+                f"apply_{invoice.pk}": "600",
+                "next": detail,
+            },
+        )
+        self.assertRedirects(response, detail)
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.balance_due, D("0.00"))
+        empties = self.client.get(detail).context["inline_forms"][0]
+        response = self.client.post(
+            empties.action_url,
+            {
+                "quantity": "10",
+                "transaction_date": TODAY,
+                "submission_key": str(uuid.uuid4()),
+                "next": detail,
+            },
+        )
+        self.assertRedirects(response, detail)
+        self.assertEqual(self.client.get(detail).context["inline_forms"], [])
+
     def test_a_settled_sale_says_nothing_more_to_do(self):
         page = self.sale_page(
             self.owner, amount_received="1000", **{f"empties_{self.bottle.container_type_id}": "10"}
