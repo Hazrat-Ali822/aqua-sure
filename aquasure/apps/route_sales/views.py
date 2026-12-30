@@ -24,6 +24,7 @@ from apps.core.documents import (
     Action,
     DocumentActionView,
     DocumentDetailView,
+    InlineForm,
     Section,
     Step,
     link,
@@ -200,12 +201,10 @@ class LoadDetailView(VisibleLoadMixin, DocumentDetailView):
 
     def next_step(self):
         return {
-            LoadStatus.DRAFT: "Press Issue stock to hand the bottles to the salesman.",
+            LoadStatus.DRAFT: "Fill in the Issue stock form below to hand the bottles to the salesman.",
             LoadStatus.ISSUED: "The salesman presses Accept load, then records each delivery.",
-            LoadStatus.ON_ROUTE: (
-                "Record each delivery. At the end of the day press End of day, or Check in returned stock."
-            ),
-            LoadStatus.CHECKED_IN: "Count the cash and press Settle cash.",
+            LoadStatus.ON_ROUTE: ("Record each delivery. At the end of the day, fill in the form below."),
+            LoadStatus.CHECKED_IN: "Count the cash and fill in the Settle cash form below.",
             LoadStatus.SETTLED: "Done. This load is settled.",
         }.get(self.object.status, "")
 
@@ -355,6 +354,37 @@ class LoadDetailView(VisibleLoadMixin, DocumentDetailView):
             ),
         ]
 
+    def inline_form(self, view_class, css_id, title):
+        """The form of one of the load's posting screens, shown on this page instead."""
+        screen = view_class()
+        screen.request, screen.load = self.request, self.object
+        form = screen.make_form()
+        form.auto_id = f"{css_id}_%s"
+        return InlineForm(
+            title,
+            getattr(screen, "form_note", ""),
+            form,
+            reverse(f"route_sales:{view_class.url_name}", args=[self.object.pk]),
+            "documents/_inline_posting_fields.html",
+            screen.submit_label,
+            css_id=css_id,
+        )
+
+    def inline_forms(self):
+        """Give the stock, count what came back and settle the cash on this page."""
+        load, user, forms = self.object, self.request.user, []
+        status = load.status
+        if status == LoadStatus.DRAFT and user.has_perm("route_sales.issue_salesmanload"):
+            forms.append(self.inline_form(IssueStockView, "issue-stock", "Issue stock"))
+        if status in (LoadStatus.ISSUED, LoadStatus.ON_ROUTE):
+            if user.has_perms(EndOfDayView.permission_required):
+                forms.append(self.inline_form(EndOfDayView, "end-of-day", "End of day"))
+            elif user.has_perm("route_sales.check_in_salesmanload"):
+                forms.append(self.inline_form(CheckInView, "check-in", "Check in returned stock"))
+        if status == LoadStatus.CHECKED_IN and user.has_perm("route_sales.settle_salesmanload"):
+            forms.append(self.inline_form(SettleCashView, "settle-cash", "Settle cash"))
+        return forms
+
     def document_actions(self):
         load, user, actions = self.object, self.request.user, []
         status = load.status
@@ -364,9 +394,12 @@ class LoadDetailView(VisibleLoadMixin, DocumentDetailView):
                     "Edit", reverse("route_sales:load_update", args=[load.pk]), method="get", style="outline"
                 )
             )
-        if status in LOADING_STATUSES and user.has_perm("route_sales.issue_salesmanload"):
-            label = "Issue stock" if status == LoadStatus.DRAFT else "Top up stock"
-            actions.append(Action(label, reverse("route_sales:load_issue", args=[load.pk]), method="get"))
+        if status in (LoadStatus.ISSUED, LoadStatus.ON_ROUTE) and user.has_perm(
+            "route_sales.issue_salesmanload"
+        ):
+            actions.append(
+                Action("Top up stock", reverse("route_sales:load_issue", args=[load.pk]), method="get")
+            )
         if status in LOADING_STATUSES and user.has_perm("route_sales.change_salesmanload"):
             actions.append(
                 Action(
@@ -387,24 +420,6 @@ class LoadDetailView(VisibleLoadMixin, DocumentDetailView):
         if load.takes_deliveries_from(user) and user.has_perm("route_sales.add_delivery"):
             actions.append(
                 Action("Record delivery", reverse("route_sales:drop_create", args=[load.pk]), method="get")
-            )
-        out = status in (LoadStatus.ISSUED, LoadStatus.ON_ROUTE)
-        if out and user.has_perms(EndOfDayView.permission_required):
-            actions.append(
-                Action("End of day", reverse("route_sales:end_of_day", args=[load.pk]), method="get")
-            )
-        elif out and user.has_perm("route_sales.check_in_salesmanload"):
-            actions.append(
-                Action(
-                    "Check in returned stock",
-                    reverse("route_sales:load_check_in", args=[load.pk]),
-                    method="get",
-                    style="outline",
-                )
-            )
-        if status == LoadStatus.CHECKED_IN and user.has_perm("route_sales.settle_salesmanload"):
-            actions.append(
-                Action("Settle cash", reverse("route_sales:load_settle", args=[load.pk]), method="get")
             )
         if status == LoadStatus.DRAFT and user.has_perm("route_sales.change_salesmanload"):
             actions.append(
@@ -506,6 +521,7 @@ class LoadFormView(VisibleLoadMixin, LoginRequiredMixin, PermissionRequiredMixin
 
 
 class IssueStockView(LoadFormView):
+    url_name = "load_issue"
     permission_required = "route_sales.issue_salesmanload"
     allowed_statuses = LOADING_STATUSES
     heading = "Issue stock"
@@ -613,6 +629,7 @@ class PutOrderOnLoadView(LoginRequiredMixin, PermissionRequiredMixin, TemplateVi
 
 
 class CheckInView(LoadFormView):
+    url_name = "load_check_in"
     permission_required = "route_sales.check_in_salesmanload"
     allowed_statuses = (LoadStatus.ISSUED, LoadStatus.ON_ROUTE)
     heading = "Check in returned stock"
@@ -646,6 +663,7 @@ class EndOfDayView(LoadFormView):
     """Count what came back and take the cash on one screen. Both are saved, or neither."""
 
     permission_required = ("route_sales.check_in_salesmanload", "route_sales.settle_salesmanload")
+    url_name = "end_of_day"
     allowed_statuses = (LoadStatus.ISSUED, LoadStatus.ON_ROUTE)
     heading = "End of day"
     submit_label = "Save end of day"
@@ -691,6 +709,7 @@ class EndOfDayView(LoadFormView):
 
 
 class SettleCashView(LoadFormView):
+    url_name = "load_settle"
     permission_required = "route_sales.settle_salesmanload"
     allowed_statuses = (LoadStatus.CHECKED_IN,)
     heading = "Settle cash"

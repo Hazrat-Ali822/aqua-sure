@@ -103,16 +103,23 @@ class RouteViewTests(RouteFixtures, TestCase):
         context = self.client.get(reverse("route_sales:load_detail", args=[load.pk])).context
         return [step.state for step in context["flow_steps"]], context["next_step"]
 
+    def inline_ids(self, load):
+        self.client.force_login(self.owner)
+        page = self.client.get(reverse("route_sales:load_detail", args=[load.pk]))
+        return [form.css_id for form in page.context["inline_forms"]]
+
     def test_full_day_through_the_screens(self):
         load = self.create_load()
         states, next_step = self.load_steps(load)
         self.assertEqual(states, ["done", "now", "later", "later", "later"])
-        self.assertIn("Press Issue stock", next_step)
+        self.assertIn("Issue stock form below", next_step)
+        self.assertEqual(self.inline_ids(load), ["issue-stock"])
         self.issue(load)
         states, next_step = self.load_steps(load)
         self.assertEqual(states, ["done", "done", "now", "later", "later"])
         self.assertIn("Accept load", next_step)
         self.accept(load)
+        self.assertTrue({"end-of-day", "check-in"} & set(self.inline_ids(load)))
 
         # Spot drop by the salesman.
         url = reverse("route_sales:drop_create", args=[load.pk])
@@ -180,6 +187,7 @@ class RouteViewTests(RouteFixtures, TestCase):
         states, next_step = self.load_steps(load)
         self.assertEqual(states, ["done", "done", "done", "done", "now"])
         self.assertIn("Settle cash", next_step)
+        self.assertEqual(self.inline_ids(load), ["settle-cash"])
         self.login(self.storekeeper)
 
         # The storekeeper cannot settle cash; the accountant can.
