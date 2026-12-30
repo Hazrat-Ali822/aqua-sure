@@ -86,13 +86,19 @@ SECTIONS = (
                 "inventory.view_stockbalance",
                 "material_stock",
             ),
+            Page("Stock history", "inventory:movement_list", "inventory.view_stockmovement", "movements"),
+        ),
+    ),
+    Section(
+        "Inventory",
+        "inbox",
+        (
             Page(
                 "Inventory",
                 "inventory:bottle_stock_list",
                 "inventory.view_stockbalance",
                 "bottle_stock",
             ),
-            Page("Stock history", "inventory:movement_list", "inventory.view_stockmovement", "movements"),
         ),
     ),
     Section(

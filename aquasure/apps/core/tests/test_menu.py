@@ -31,15 +31,14 @@ class MenuTests(TestCase):
                 keys = [page.key for page in item.pages if page.key]
                 self.assertEqual(len(set(keys)), len(keys))
 
-    def test_stock_has_materials_bottles_and_history_as_tabs_of_one_section(self):
-        menu = build_menu(self.owner, nav_key="bottle_stock")
+    def test_stock_is_raw_material_and_inventory_is_the_made_bottles(self):
+        menu = build_menu(self.owner, nav_key="material_stock")
         self.assertEqual(section(menu, "Stock")["current"], "true")
         self.assertEqual(menu["tabs_label"], "Stock")
-        self.assertEqual(
-            [tab["label"] for tab in menu["tabs"]], ["Material in godown", "Inventory", "Stock history"]
-        )
-        self.assertEqual([tab["label"] for tab in menu["tabs"] if tab["current"]], ["Inventory"])
-        self.assertNotIn("Inventory", [item["label"] for item in menu["sections"]])
+        self.assertEqual([tab["label"] for tab in menu["tabs"]], ["Material in godown", "Stock history"])
+        menu = build_menu(self.owner, nav_key="bottle_stock")
+        self.assertEqual(section(menu, "Inventory")["current"], "page")
+        self.assertEqual(section(menu, "Stock")["current"], "")
 
     def test_salary_advances_and_commission_share_one_staff_pay_tab(self):
         menu = build_menu(self.owner, nav_key="advances")
