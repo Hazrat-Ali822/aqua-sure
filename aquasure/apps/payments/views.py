@@ -113,7 +113,16 @@ class PaymentCreateView(LoginRequiredMixin, PermissionRequiredMixin, TemplateVie
 
     def make_form(self, customer):
         data = self.request.POST if self.request.method == "POST" else None
-        return PaymentForm(data, invoices=list(open_invoices(customer)))
+        invoices = list(open_invoices(customer))
+        # What the customer owes on open bills is already known, so the form starts with all of it
+        # filled in, oldest bill first. Change the amount to take less.
+        initial = {}
+        owed = sum((invoice.balance_due for invoice in invoices), Decimal("0"))
+        if owed > 0:
+            initial["amount"] = owed
+            for invoice, amount in oldest_first_plan(customer, owed):
+                initial[f"apply_{invoice.pk}"] = amount
+        return PaymentForm(data, invoices=invoices, initial=initial)
 
     def render_form(self, form, customer, status=200):
         return self.render_to_response(

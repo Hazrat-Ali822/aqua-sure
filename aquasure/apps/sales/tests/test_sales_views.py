@@ -369,7 +369,11 @@ class SalesViewTests(TestCase):
         invoice = SalesInvoice.objects.get()
         self.login(self.accountant)
         url = f"{reverse('payments:payment_create')}?customer={self.shop.pk}"
-        self.assertContains(self.client.get(url), invoice.invoice_number)
+        first_page = self.client.get(url)
+        self.assertContains(first_page, invoice.invoice_number)
+        # What the customer owes on the open bill is filled in already, amount and bill together.
+        self.assertEqual(first_page.context["form"].initial["amount"], invoice.balance_due)
+        self.assertEqual(first_page.context["form"].initial[f"apply_{invoice.pk}"], invoice.balance_due)
         response = self.client.post(
             url,
             {
