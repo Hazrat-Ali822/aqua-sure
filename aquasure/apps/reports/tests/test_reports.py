@@ -226,6 +226,7 @@ class ReportTests(TestCase):
                 self.assertContains(response, "Print or save as PDF")
                 self.assertContains(response, 'class="print-only report-period"')
                 self.assertContains(response, "2026-12-01")
+                self.assertContains(response, "report-footer")
 
     def test_the_reports_page_shows_each_report_as_a_card_with_its_picture(self):
         self.client.force_login(self.auditor)

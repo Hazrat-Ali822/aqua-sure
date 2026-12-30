@@ -2614,8 +2614,10 @@ html.is-locked body > :not(.lock-screen) {
 }
 
 @media print {
+  /* No page margin: the browser prints its own web address and date inside the margin, so with none
+     they do not appear. The space around the page comes from the padding on .app-main instead. */
   @page {
-    margin: 14mm;
+    margin: 0;
   }
 
   .print-only {
@@ -2638,12 +2640,41 @@ html.is-locked body > :not(.lock-screen) {
   }
 
   .app-shell,
-  .app-content,
-  .app-main {
+  .app-content {
     display: block;
     margin: 0;
     padding: 0;
     background: var(--white);
+  }
+
+  .app-main {
+    display: block;
+    margin: 0;
+    padding: 12mm;
+    background: var(--white);
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  /* Nothing to click on paper: no link buttons, no hints, and links look like plain text. */
+  .dash-actions,
+  .report-tip,
+  .topbar-links,
+  .subtabs,
+  .visually-hidden {
+    display: none !important;
+  }
+
+  .app-main a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .report-footer {
+    margin-top: 16px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+    font-size: 10px;
   }
 
   .app-main > *,
