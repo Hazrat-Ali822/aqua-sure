@@ -1,3 +1,5 @@
+import uuid
+
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.exceptions import PermissionDenied
@@ -5,6 +7,7 @@ from django.db.models import Q
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
+from django.utils import timezone
 from django.views.generic import TemplateView
 
 from apps.core.crud import Column, ListFilter, RecordListView
@@ -172,6 +175,7 @@ class PendingListView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView)
                         "issue": issue,
                         "source": source_text(issue),
                         "holding": holding.get((issue.customer_id, issue.container_type_id), 0),
+                        "key": uuid.uuid4(),
                     }
                 )
         context.update(period_context(self.request.GET))
@@ -182,6 +186,9 @@ class PendingListView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView)
                 "query": self.request.GET.get("q", ""),
                 "everything": everything,
                 "total": sum(item["row"].pending for item in rows),
+                "return_to": self.request.get_full_path(),
+                "today": timezone.localdate().isoformat(),
+                "may_receive": self.request.user.has_perm("containers.receive_empties"),
                 "customer_count": len({item["issue"].customer_id for item in rows if item["row"].pending}),
             }
         )

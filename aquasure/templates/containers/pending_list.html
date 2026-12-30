@@ -7,7 +7,7 @@
   <div>
     <h1>Pending bottles</h1>
     <p>Empty bottles still to come back, for each sale or delivery. Still out: {{ total }}{% if customer_count %} with {{ customer_count }} customer(s){% endif %}.</p>
-    <p>When a customer brings empties back, press <strong>Receive</strong> on that line.</p>
+    <p>When a customer brings empties back, type how many came back on that line and press <strong>Receive</strong>.</p>
   </div>
 </div>
 
@@ -45,7 +45,20 @@
         <td class="num">{{ item.row.returned }}</td>
         <td class="num">{{ item.row.pending }}</td>
         <td class="num">{{ item.holding }}</td>
-        <td><a href="{% url 'containers:receive' item.issue.pk %}">{% if item.row.pending %}Receive{% else %}Open{% endif %}</a></td>
+        <td>
+          {% if item.row.pending and may_receive %}
+          <form method="post" action="{% url 'containers:receive' item.issue.pk %}" class="qty-with-unit" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ return_to }}">
+            <input type="hidden" name="transaction_date" value="{{ today }}">
+            <input type="hidden" name="submission_key" value="{{ item.key }}">
+            <label class="visually-hidden" for="qty-{{ item.issue.pk }}">How many came back from {{ item.issue.customer.name }}</label>
+            <input type="number" id="qty-{{ item.issue.pk }}" name="quantity" min="1" max="{{ item.row.pending }}" value="{{ item.row.pending }}" required>
+            <button class="btn btn-primary btn-sm" type="submit">Receive</button>
+          </form>
+          {% endif %}
+          <a href="{% url 'containers:receive' item.issue.pk %}">{% if item.row.pending and may_receive %}History{% else %}Open{% endif %}</a>
+        </td>
       </tr>
       {% empty %}
       <tr><td colspan="9"><div class="empty-state">No bottles are pending{% if periods and not periods.0.current %} for these dates{% endif %}.</div></td></tr>

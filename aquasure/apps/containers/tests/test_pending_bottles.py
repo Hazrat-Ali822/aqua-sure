@@ -91,6 +91,28 @@ class PendingBottleTests(TestCase):
         self.assertContains(self.client.get(url), "2 came back")
         self.assertContains(self.client.get(url), "Still out: <strong>3</strong> of 5")
 
+    def test_empties_are_received_from_the_list_itself(self):
+        issue = self.post(ContainerTransactionType.ISSUE, 5)
+        url = reverse("containers:receive", args=[issue.pk])
+        listing = reverse("containers:pending_list")
+        self.client.force_login(self.owner)
+        page = self.client.get(listing)
+        self.assertContains(page, 'name="quantity"')
+        data = {
+            "quantity": "5",
+            "transaction_date": TODAY.isoformat(),
+            "submission_key": str(page.context["rows"][0]["key"]),
+            "next": listing,
+        }
+        self.assertRedirects(self.client.post(url, data), listing)
+        self.assertEqual(self.pending(), [0])
+        self.assertNotContains(self.client.get(listing), 'name="quantity"')
+
+    def test_someone_who_may_only_look_gets_no_receive_box_on_the_list(self):
+        self.post(ContainerTransactionType.ISSUE, 5)
+        self.client.force_login(self.accountant)
+        self.assertNotContains(self.client.get(reverse("containers:pending_list")), 'name="quantity"')
+
     def test_someone_who_may_only_look_cannot_receive(self):
         issue = self.post(ContainerTransactionType.ISSUE, 5)
         url = reverse("containers:receive", args=[issue.pk])
