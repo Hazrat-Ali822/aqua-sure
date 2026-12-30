@@ -28,6 +28,7 @@ from apps.core.documents import (
     Action,
     DocumentActionView,
     DocumentDetailView,
+    InlineForm,
     Step,
     link,
 )
@@ -226,7 +227,11 @@ class ExpenseDetailView(DocumentDetailView):
         if expense.status == ExpenseStatus.DRAFT:
             return "Check the amount, then press Approve."
         if expense.status == ExpenseStatus.APPROVED:
-            return "Done. This expense is paid." if expense.is_paid else "Press Pay when you pay it."
+            return (
+                "Done. This expense is paid."
+                if expense.is_paid
+                else "Fill in the Pay form below when you pay it."
+            )
         return ""
 
     def document_fields(self):
@@ -272,6 +277,27 @@ class ExpenseDetailView(DocumentDetailView):
             )
         return fields
 
+    def inline_forms(self):
+        """Pay the expense on this page, not on another screen."""
+        expense = self.object
+        if not (
+            expense.status == ExpenseStatus.APPROVED
+            and not expense.is_paid
+            and self.request.user.has_perm("expenses.pay_expense")
+        ):
+            return []
+        return [
+            InlineForm(
+                "Pay",
+                f"{expense.description}: {money(expense.amount)}.",
+                PayExpenseForm(auto_id="pay_%s"),
+                reverse("expenses:expense_pay", args=[expense.pk]),
+                "documents/_inline_posting_fields.html",
+                "Save payment",
+                css_id="pay-expense",
+            )
+        ]
+
     def document_actions(self):
         expense, user = self.object, self.request.user
         actions = []
@@ -296,12 +322,6 @@ class ExpenseDetailView(DocumentDetailView):
                         needs_reason=True,
                     )
                 )
-        elif (
-            expense.status == ExpenseStatus.APPROVED
-            and not expense.is_paid
-            and user.has_perm("expenses.pay_expense")
-        ):
-            actions.append(Action("Pay", reverse("expenses:expense_pay", args=[expense.pk]), method="get"))
         return actions
 
 

@@ -83,6 +83,9 @@ class PayrollViewTests(TestCase):
 
         self.client.force_login(self.accountant)
         self.assertEqual(self.client.get(reverse("payroll:payroll_edit", args=[payroll.pk])).status_code, 403)
+        page = self.client.get(reverse("payroll:payroll_detail", args=[payroll.pk]))
+        self.assertContains(page, 'id="pay-salary"')
+        self.assertContains(page, "Fill in the Pay form below")
         self.client.post(
             reverse("payroll:payroll_pay", args=[payroll.pk]),
             {"paid_from": account_for("bank").pk, "payment_date": TODAY.isoformat()},

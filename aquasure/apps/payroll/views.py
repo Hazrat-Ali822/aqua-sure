@@ -26,6 +26,7 @@ from apps.core.documents import (
     Action,
     DocumentActionView,
     DocumentDetailView,
+    InlineForm,
     Section,
     Step,
     link,
@@ -455,10 +456,27 @@ class PayrollDetailView(DocumentDetailView):
             Step("Pay", STEP_DONE if paid else (STEP_NOW if approved else STEP_LATER)),
         ]
 
+    def inline_forms(self):
+        """Pay the salary on this page, not on another screen."""
+        payroll = self.object
+        if payroll.status != PayrollStatus.APPROVED or not self.request.user.has_perm("payroll.pay_payroll"):
+            return []
+        return [
+            InlineForm(
+                "Pay",
+                f"Net pay {money(payroll.net_pay)} to {payroll.employee.full_name}.",
+                PayPayrollForm(auto_id="pay_%s"),
+                reverse("payroll:payroll_pay", args=[payroll.pk]),
+                "documents/_inline_posting_fields.html",
+                "Save payment",
+                css_id="pay-salary",
+            )
+        ]
+
     def next_step(self):
         return {
             PayrollStatus.DRAFT: "Check the amounts and deductions, then press Approve.",
-            PayrollStatus.APPROVED: "Press Pay when you hand over the salary.",
+            PayrollStatus.APPROVED: "Fill in the Pay form below when you hand over the salary.",
             PayrollStatus.PAID: "Done. This salary is paid.",
         }[self.object.status]
 
@@ -528,8 +546,6 @@ class PayrollDetailView(DocumentDetailView):
                 ]
             if user.has_perm("payroll.approve_payroll"):
                 actions.append(Action("Approve", reverse("payroll:payroll_approve", args=[payroll.pk])))
-        elif payroll.status == PayrollStatus.APPROVED and user.has_perm("payroll.pay_payroll"):
-            actions.append(Action("Pay", reverse("payroll:payroll_pay", args=[payroll.pk]), method="get"))
         return actions
 
 

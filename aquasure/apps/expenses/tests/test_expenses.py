@@ -256,7 +256,8 @@ class ExpenseViewTests(ExpenseFixtures, TestCase):
         approved = self.client.get(reverse("expenses:expense_detail", args=[expense.pk]))
         self.assertContains(approved, "Approved, payable")
         self.assertEqual([s.state for s in approved.context["flow_steps"]], ["done", "done", "now"])
-        self.assertContains(approved, "Press Pay when you pay it.")
+        self.assertContains(approved, "Fill in the Pay form below when you pay it.")
+        self.assertContains(approved, 'id="pay-expense"')
         self.client.post(
             reverse("expenses:expense_pay", args=[expense.pk]),
             {"paid_from": account_for("bank").pk, "payment_date": TODAY.isoformat()},
