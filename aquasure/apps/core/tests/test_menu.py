@@ -40,6 +40,15 @@ class MenuTests(TestCase):
         self.assertEqual(section(menu, "Inventory")["current"], "page")
         self.assertEqual(section(menu, "Stock")["current"], "")
 
+    def test_bottles_with_customers_and_bottles_in_and_out_share_one_tab(self):
+        menu = build_menu(self.owner, nav_key="container_history")
+        self.assertEqual(
+            [tab["label"] for tab in menu["tabs"]], ["Pending bottles", "Bottles with customers"]
+        )
+        self.assertEqual(
+            [page["label"] for page in menu["subtabs"]], ["Bottles with customers", "Bottles in and out"]
+        )
+
     def test_salary_advances_and_commission_share_one_staff_pay_tab(self):
         menu = build_menu(self.owner, nav_key="advances")
         self.assertEqual([tab["label"] for tab in menu["tabs"]], ["Expenses", "Staff pay"])

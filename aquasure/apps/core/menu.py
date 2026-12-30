@@ -35,6 +35,7 @@ class Section:
 BILLS = "Bills and orders"
 ACCOUNTS = "Customer accounts"
 STAFF_PAY = "Staff pay"
+HELD_BOTTLES = "Bottles with customers"
 
 SECTIONS = (
     Section("Home", "grid", (Page("Home", "dashboard:home", namespace="dashboard"),)),
@@ -140,12 +141,14 @@ SECTIONS = (
                 "containers:holding_list",
                 "containers.view_customercontainerbalance",
                 "containers",
+                tab=HELD_BOTTLES,
             ),
             Page(
                 "Bottles in and out",
                 "containers:transaction_list",
                 "containers.view_containertransaction",
                 "container_history",
+                tab=HELD_BOTTLES,
             ),
         ),
     ),
