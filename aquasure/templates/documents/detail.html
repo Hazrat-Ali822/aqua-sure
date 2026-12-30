@@ -51,6 +51,19 @@
 </nav>
 {% endif %}
 
+{% for block in inline_forms %}
+<section class="panel form-panel inline-job" id="{{ block.css_id }}" aria-labelledby="{{ block.css_id }}-title">
+  <h2 id="{{ block.css_id }}-title">{{ block.title }}</h2>
+  {% if block.intro %}<p class="field-help">{{ block.intro }}</p>{% endif %}
+  <form method="post" action="{{ block.action_url }}" novalidate data-offline="{% offline_mode block.action_url %}">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ return_to }}">
+    {% include block.template with form=block.form %}
+    <div class="form-actions"><button class="btn btn-primary" type="submit">{{ block.submit_label }}</button></div>
+  </form>
+</section>
+{% endfor %}
+
 {% if fields %}
 <section class="panel" aria-label="Details">
   <dl class="detail-grid">

@@ -18,52 +18,8 @@
   {% if form.non_field_errors %}
   <div class="alert alert-error" role="alert">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
   {% endif %}
-  <div class="form-grid">
-    {% include "app/_form_field.html" with field=form.warehouse %}
-    {% include "app/_form_field.html" with field=form.received_date %}
-    {% include "app/_form_field.html" with field=form.notes %}
-  </div>
-  {{ form.submission_key }}
-
-  <section class="subforms" aria-labelledby="lines-title">
-    <h2 id="lines-title">Quantities received</h2>
-    <div class="table-wrap">
-      <table class="data-table line-table">
-        <thead>
-          <tr>
-            <th scope="col">Material</th>
-            <th scope="col" class="num">Ordered</th>
-            <th scope="col" class="num">Outstanding</th>
-            <th scope="col" class="num">Good quantity</th>
-            <th scope="col" class="num">Rejected quantity</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for row in form.line_rows %}
-          <tr>
-            <th scope="row">{{ row.item.raw_material }}<br><label class="field-help" for="{{ row.unit.id_for_label }}">Type quantities in:</label> {{ row.unit }}</th>
-            <td class="num">{{ row.ordered }}</td>
-            <td class="num">{{ row.outstanding }}</td>
-            <td>
-              <label class="visually-hidden" for="{{ row.accepted.id_for_label }}">{{ row.accepted.label }}</label>
-              {{ row.accepted }}
-              <p class="field-help">{{ row.accepted.help_text }}</p>
-              {% if row.accepted.errors %}<p class="field-error" id="{{ row.accepted.auto_id }}-error">{{ row.accepted.errors|join:" " }}</p>{% endif %}
-            </td>
-            <td>
-              <label class="visually-hidden" for="{{ row.rejected.id_for_label }}">{{ row.rejected.label }}</label>
-              {{ row.rejected }}
-              <p class="field-help">{{ row.rejected.help_text }}</p>
-              {% if row.rejected.errors %}<p class="field-error" id="{{ row.rejected.auto_id }}-error">{{ row.rejected.errors|join:" " }}</p>{% endif %}
-            </td>
-          </tr>
-          {% empty %}
-          <tr><td colspan="5"><div class="empty-state">Nothing is outstanding on this order.</div></td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  </section>
+  {% include "purchases/_receive_fields.html" %}
+  {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
 
   <div class="form-actions">
     <button class="btn btn-primary" type="submit">Receive stock</button>

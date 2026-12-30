@@ -7,6 +7,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.accounting.services import account_for
 from apps.accounts import roles
 from apps.audit.models import AuditEvent
 from apps.core.tests import factories
@@ -417,7 +418,9 @@ class PurchaseFlowGuideTests(PurchaseScreenTests):
         self.approve(purchase)
         response = self.detail(purchase, self.owner)
         self.assertEqual(self.states(response), ["done", "done", "now", "later"])
-        self.assertContains(response, "press Receive stock")
+        self.assertContains(response, "form below")
+        self.assertContains(response, reverse("purchases:receipt_create", args=[purchase.pk]))
+        self.assertContains(response, 'id="receive-stock"')
 
     def test_a_received_order_shows_what_is_owed_and_offers_payment(self):
         self.create_order()
@@ -427,8 +430,72 @@ class PurchaseFlowGuideTests(PurchaseScreenTests):
         response = self.detail(purchase, self.owner)
         self.assertEqual(self.states(response), ["done", "done", "done", "now"])
         self.assertContains(response, "We owe this supplier PKR 2,500.00")
-        url = f"{reverse('payments:supplier_payment_create')}?supplier={self.supplier.pk}"
-        self.assertContains(response, url)
+        self.assertContains(response, 'id="pay-supplier"')
+        form = response.context["inline_forms"][0].form
+        self.assertEqual(form["amount"].value(), Decimal("2500.00"))
+        self.assertEqual(form["supplier"].value(), self.supplier.pk)
+
+    def test_receiving_on_the_order_page_returns_to_the_order(self):
+        self.create_order()
+        purchase = PurchaseOrder.objects.get()
+        self.approve(purchase)
+        self.client.force_login(self.store)
+        detail = reverse("purchases:purchase_detail", args=[purchase.pk])
+        response = self.client.post(
+            reverse("purchases:receipt_create", args=[purchase.pk]),
+            {
+                "warehouse": str(self.main.pk),
+                "received_date": timezone.localdate().isoformat(),
+                "submission_key": "6b1f6d0e-6f0a-4d8e-9a38-2d7c2f3b9a10",
+                f"accepted_{purchase.items.get().pk}": "1000",
+                f"rejected_{purchase.items.get().pk}": "0",
+                "next": detail,
+            },
+        )
+        self.assertRedirects(response, detail)
+        self.assertEqual(PurchaseReceipt.objects.count(), 1)
+
+    def test_a_next_page_on_another_site_is_ignored(self):
+        self.create_order()
+        purchase = PurchaseOrder.objects.get()
+        self.approve(purchase)
+        self.client.force_login(self.store)
+        response = self.client.post(
+            reverse("purchases:receipt_create", args=[purchase.pk]),
+            {
+                "warehouse": str(self.main.pk),
+                "received_date": timezone.localdate().isoformat(),
+                "submission_key": "6b1f6d0e-6f0a-4d8e-9a38-2d7c2f3b9a10",
+                f"accepted_{purchase.items.get().pk}": "1000",
+                f"rejected_{purchase.items.get().pk}": "0",
+                "next": "https://evil.example/steal",
+            },
+        )
+        receipt = PurchaseReceipt.objects.get()
+        self.assertRedirects(response, reverse("purchases:receipt_detail", args=[receipt.pk]))
+
+    def test_paying_on_the_order_page_returns_to_the_order(self):
+        self.create_order()
+        purchase = PurchaseOrder.objects.get()
+        self.approve(purchase)
+        self.receive_everything(purchase)
+        self.client.force_login(self.owner)
+        detail = reverse("purchases:purchase_detail", args=[purchase.pk])
+        response = self.client.post(
+            reverse("payments:supplier_payment_create"),
+            {
+                "supplier": str(self.supplier.pk),
+                "payment_date": timezone.localdate().isoformat(),
+                "amount": "2500.00",
+                "paid_from": str(account_for("bank").pk),
+                "submission_key": "0c1f6d0e-6f0a-4d8e-9a38-2d7c2f3b9a11",
+                "next": detail,
+            },
+        )
+        self.assertRedirects(response, detail)
+        page = self.client.get(detail)
+        self.assertContains(page, "Nothing is owed to this supplier.")
+        self.assertNotContains(page, 'id="pay-supplier"')
 
     def test_someone_without_payment_rights_sees_no_amount_owed(self):
         self.create_order()

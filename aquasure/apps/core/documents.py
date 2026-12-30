@@ -11,6 +11,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMix
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 from django.views.generic import DetailView
 
@@ -35,6 +36,28 @@ STEP_DONE, STEP_NOW, STEP_LATER = "done", "now", "later"
 class Step:
     label: str
     state: str = STEP_LATER
+
+
+@dataclass
+class InlineForm:
+    """A form shown on the document page itself, posting to the screen that does the work."""
+
+    title: str
+    intro: str
+    form: object
+    action_url: str
+    template: str  # partial that draws the form's fields
+    submit_label: str
+    css_id: str = ""
+
+
+def next_url(request) -> str:
+    """The page to return to after a save, only if it is a page of this site."""
+    url = request.POST.get("next") or request.GET.get("next") or ""
+    allowed = url_has_allowed_host_and_scheme(
+        url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    )
+    return url if url.startswith("/") and allowed else ""
 
 
 @dataclass
@@ -80,6 +103,10 @@ class DocumentDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView
         """One plain sentence on what to do next; empty for none."""
         return ""
 
+    def inline_forms(self) -> list[InlineForm]:
+        """Forms to fill in on this page instead of on another screen; empty for none."""
+        return []
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         status_label, status_tone = self.status()
@@ -96,6 +123,8 @@ class DocumentDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView
                 "actions": self.document_actions(),
                 "flow_steps": self.flow_steps(),
                 "next_step": self.next_step(),
+                "inline_forms": self.inline_forms(),
+                "return_to": self.request.path,
             }
         )
         return context

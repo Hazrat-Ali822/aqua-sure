@@ -28,6 +28,7 @@
   {% endif %}
   {% endwith %}
   {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+  {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
 
   {% for table in form.tables %}
   <section class="subforms" aria-labelledby="table-{{ forloop.counter }}-title">

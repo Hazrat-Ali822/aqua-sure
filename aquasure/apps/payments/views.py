@@ -14,7 +14,7 @@ from apps.accounting.models import JournalEntry, JournalLine
 from apps.accounting.services import account_for, balance, source_key
 from apps.containers.models import CustomerContainerBalance
 from apps.core.crud import Column, ListFilter, RecordListView, back_link_context, money
-from apps.core.documents import Action, DocumentDetailView, Section, link
+from apps.core.documents import Action, DocumentDetailView, Section, link, next_url
 from apps.core.formats import show_date, show_datetime
 from apps.core.printing import PrintDocumentView, PrintTable, person_name
 from apps.customers.models import Customer
@@ -574,6 +574,7 @@ class SupplierPaymentCreateView(LoginRequiredMixin, PermissionRequiredMixin, Tem
                 "back_url": reverse("payments:supplier_payment_list"),
                 "back_label": "Pay supplier",
                 "submit_label": "Save payment",
+                "next_url": next_url(self.request),
             },
             status=status,
         )
@@ -603,7 +604,9 @@ class SupplierPaymentCreateView(LoginRequiredMixin, PermissionRequiredMixin, Tem
             form.add_error(None, str(exc))
             return self.render_form(form, status=400)
         messages.success(request, f"Payment to supplier saved ({payment.payment_number}).")
-        return HttpResponseRedirect(reverse("payments:supplier_payment_detail", args=[payment.pk]))
+        return HttpResponseRedirect(
+            next_url(request) or reverse("payments:supplier_payment_detail", args=[payment.pk])
+        )
 
 
 class SupplierPaymentDetailView(DocumentDetailView):

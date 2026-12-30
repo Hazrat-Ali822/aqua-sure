@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.db.models import Max, Q
+from django.forms import HiddenInput
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
@@ -24,11 +25,14 @@ from apps.core.documents import (
     Action,
     DocumentActionView,
     DocumentDetailView,
+    InlineForm,
     Section,
     Step,
+    next_url,
 )
 from apps.core.formats import show_date
 from apps.core.printing import PrintDocumentView, PrintTable, person_name, price_text
+from apps.payments.forms import SupplierPaymentForm
 
 from .forms import PurchaseItemFormSet, PurchaseOrderForm, ReceiptForm
 from .models import RECEIVABLE_STATUSES, PurchaseOrder, PurchaseReceipt, PurchaseStatus
@@ -219,17 +223,58 @@ class PurchaseDetailView(DocumentDetailView):
         if po.status == PurchaseStatus.DRAFT:
             return "Check the items, then press Approve."
         if po.status == PurchaseStatus.APPROVED:
-            return "Print the order for the supplier. When the material comes, press Receive stock."
+            return "Print the order for the supplier. When the material comes, fill in the form below."
         if po.status == PurchaseStatus.PARTIALLY_RECEIVED:
-            return "Press Receive stock when the rest comes, or close the order if it will not come."
+            return "Fill in the form below when the rest comes, or close the order if it will not come."
         if self.has_arrived():
             owed = self.owed_to_supplier()
             if owed is None:
                 return ""
             if owed > 0:
-                return f"We owe this supplier {money(owed)}. Press Pay supplier when you pay."
+                return (
+                    f"We owe this supplier {money(owed)}. Fill in the Pay supplier form below when you pay."
+                )
             return "Nothing is owed to this supplier."
         return ""
+
+    def inline_forms(self):
+        """Receive the material and pay the supplier on this page, not on other screens."""
+        po, forms = self.object, []
+        if po.status in RECEIVABLE_STATUSES and self.request.user.has_perm("purchases.add_purchasereceipt"):
+            forms.append(
+                InlineForm(
+                    "Receive stock",
+                    "The quantity ordered is already filled in. If everything came, just press "
+                    "Receive stock. If some is missing or bad, change the numbers first.",
+                    ReceiptForm(
+                        items=outstanding_items(po),
+                        auto_id="receive_%s",
+                        initial={"warehouse": po.warehouse_id, "received_date": timezone.localdate()},
+                    ),
+                    reverse("purchases:receipt_create", args=[po.pk]),
+                    "purchases/_receive_fields.html",
+                    "Receive stock",
+                    css_id="receive-stock",
+                )
+            )
+        owed = self.owed_to_supplier() if self.has_arrived() and self.can_pay_supplier() else None
+        if owed is not None and owed > 0:
+            pay_form = SupplierPaymentForm(
+                auto_id="pay_%s", initial={"supplier": po.supplier_id, "amount": owed}
+            )
+            pay_form.fields["supplier"].widget = HiddenInput()
+            forms.append(
+                InlineForm(
+                    "Pay supplier",
+                    f"We owe {po.supplier} {money(owed)}. Change the amount if you pay only part of it.",
+                    pay_form,
+                    reverse("payments:supplier_payment_create"),
+                    "documents/_inline_fields.html",
+                    "Save payment",
+                    css_id="pay-supplier",
+                )
+            )
+        return forms
 
     def document_fields(self):
         po = self.object
@@ -336,10 +381,6 @@ class PurchaseDetailView(DocumentDetailView):
                     style="outline",
                 )
             )
-        if po.status in RECEIVABLE_STATUSES and user.has_perm("purchases.add_purchasereceipt"):
-            actions.append(
-                Action("Receive stock", reverse("purchases:receipt_create", args=[po.pk]), method="get")
-            )
         if po.status == PurchaseStatus.PARTIALLY_RECEIVED and user.has_perm("purchases.change_purchaseorder"):
             actions.append(
                 Action(
@@ -350,9 +391,6 @@ class PurchaseDetailView(DocumentDetailView):
                     reason_label="Why will the rest not come?",
                 )
             )
-        if self.has_arrived() and self.can_pay_supplier():
-            pay_url = reverse("payments:supplier_payment_create")
-            actions.append(Action("Pay supplier", f"{pay_url}?supplier={po.supplier_id}", method="get"))
         if (
             po.status in (PurchaseStatus.DRAFT, PurchaseStatus.APPROVED)
             and not po.receipts.exists()
@@ -517,6 +555,7 @@ class ReceiveGoodsView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView
                 "purchase": self.purchase,
                 "nav_key": "purchase_orders",
                 "detail_url": reverse("purchases:purchase_detail", args=[self.purchase.pk]),
+                "next_url": next_url(self.request),
             },
             status=status,
         )
@@ -556,7 +595,9 @@ class ReceiveGoodsView(LoginRequiredMixin, PermissionRequiredMixin, TemplateView
             form.add_error(None, str(exc))
             return self.render_form(form, status=400)
         messages.success(request, f"Stock received and added to the godown ({receipt.receipt_number}).")
-        return HttpResponseRedirect(reverse("purchases:receipt_detail", args=[receipt.pk]))
+        return HttpResponseRedirect(
+            next_url(request) or reverse("purchases:receipt_detail", args=[receipt.pk])
+        )
 
 
 class ReceiptListView(RecordListView):
