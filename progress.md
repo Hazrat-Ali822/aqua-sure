@@ -858,3 +858,10 @@ Every control account still reconciled. Measured on SQLite with the test client:
 - 6 Stock: the adjust form sits under the stock list. "Add bottles" stays a separate screen, because two stock forms on one page would clash.
 - 7 Expenses and salary: pay on the expense page and on the salary page.
 - The old screens still work. They show the errors when a form is wrong.
+
+## 2026-12-30: Stock and Inventory split, fewer tabs
+- Menu: "Stock" is raw material (Material in godown, Stock history); "Inventory" is its own section for made bottles.
+- "Bottles with customers" and "Bottles in and out" are now one tab with two sub-pages.
+- Home page left as it is: it already shows today's sales, money received, money to collect, profit and stock from the shared functions; extra boxes would only repeat them.
+- Test added: the sum of each customer's ledger balance equals the shared receivable total shown on the reports and the home page.
+- Universal rule (owner): enter data once; one shared function per money figure.

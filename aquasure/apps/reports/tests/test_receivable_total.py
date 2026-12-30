@@ -13,7 +13,7 @@ from apps.core.tests.helpers import make_user, sync_roles
 from apps.inventory.models import AdjustmentReason
 from apps.inventory.services import StockLine, post_adjustment
 from apps.payments.models import PaymentMethod
-from apps.payments.services import PaymentInput, record_payment
+from apps.payments.services import PaymentInput, customer_balance, record_payment
 from apps.reports.queries import total_receivable
 from apps.sales.models import ReturnCondition
 from apps.sales.services import InvoiceLine, ReturnLine, post_counter_sale, post_return
@@ -68,6 +68,10 @@ class TotalReceivableTests(TestCase):
         )
         # 1,000 invoiced - 300 allocated = 700 open, less 50 of unapplied credit.
         self.assertEqual(total_receivable(), D("650.00"))
+        # Each customer's own balance (the ledger) adds up to the same total on every screen.
+        self.assertEqual(customer_balance(customer_a), D("700.00"))
+        self.assertEqual(customer_balance(customer_b), D("-50.00"))
+        self.assertEqual(customer_balance(customer_a) + customer_balance(customer_b), total_receivable())
         self.client.force_login(self.auditor)
         response = self.client.get(reverse("reports:receivables"))
         self.assertContains(response, "PKR 650.00")
