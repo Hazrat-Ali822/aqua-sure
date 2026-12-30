@@ -57,7 +57,7 @@
             <button class="btn btn-primary btn-sm" type="submit">Receive</button>
           </form>
           {% endif %}
-          <a href="{% url 'containers:receive' item.issue.pk %}">{% if item.row.pending and may_receive %}History{% else %}Open{% endif %}</a>
+          <a class="btn btn-outline btn-sm" href="{% url 'containers:receive' item.issue.pk %}">{% if item.row.pending and may_receive %}History{% else %}Open{% endif %}</a>
         </td>
       </tr>
       {% empty %}

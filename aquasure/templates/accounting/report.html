@@ -8,6 +8,9 @@
     <h1>{{ title }}</h1>
     {% if intro %}<p>{{ intro }}</p>{% endif %}
   </div>
+  <div class="header-actions">
+    <button class="btn btn-primary btn-sm" type="button" data-print>{% include "website/_icon.html" with name="printer" %}Print or save as PDF</button>
+  </div>
 </div>
 
 {% if periods %}{% include "app/_period_links.html" %}{% endif %}

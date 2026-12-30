@@ -209,6 +209,24 @@ class ReportTests(TestCase):
         response = self.client.get(reverse("reports:sales"), {"start": "not-a-date"})
         self.assertContains(response, "Correct the filters")
 
+    def test_every_report_can_be_printed_or_saved_as_pdf_for_the_dates_shown(self):
+        self.client.force_login(self.auditor)
+        # Money to collect is "as of today", so it has a Print button but no dates.
+        self.assertContains(self.client.get(reverse("reports:receivables")), "Print or save as PDF")
+        for url_name in ("reports:profit_production", "accounting:trial_balance", "accounting:profit_loss"):
+            self.assertContains(
+                self.client.get(reverse(url_name)), "Print or save as PDF", msg_prefix=url_name
+            )
+        for name in ("sales", "production", "expenses", "stock_movement"):
+            with self.subTest(report=name):
+                response = self.client.get(
+                    reverse(f"reports:{name}"), {"start": "2026-12-01", "end": "2026-12-07"}
+                )
+                self.assertContains(response, "data-print")
+                self.assertContains(response, "Print or save as PDF")
+                self.assertContains(response, 'class="print-only report-period"')
+                self.assertContains(response, "2026-12-01")
+
     def test_reports_follow_roles(self):
         officer = make_user("officer", SALES_OFFICER)
         keeper = make_user("keeper", STOREKEEPER)

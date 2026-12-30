@@ -2463,3 +2463,145 @@ html.is-locked body > :not(.lock-screen) {
   margin: 12px 0 0;
   color: var(--slate);
 }
+
+/* ---------- Motion: small, calm, and off for people who ask for less movement ---------- */
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.app-main > * {
+  animation: rise-in 0.35s ease both;
+}
+
+.app-main > *:nth-child(2) {
+  animation-delay: 0.04s;
+}
+
+.app-main > *:nth-child(3) {
+  animation-delay: 0.08s;
+}
+
+.app-main > *:nth-child(n + 4) {
+  animation-delay: 0.12s;
+}
+
+.dash-card,
+.panel {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.dash-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--cyan);
+  box-shadow: 0 8px 22px rgba(6, 59, 92, 0.1);
+}
+
+.quick-action:active,
+.btn:active {
+  transform: translateY(0) scale(0.97);
+}
+
+.btn:focus-visible {
+  outline: 3px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+.alert {
+  animation: pop-in 0.3s ease both;
+}
+
+.data-table tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+/* ---------- Reports: print or save as PDF ---------- */
+
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  .print-only {
+    display: block;
+    margin: 0 0 10px;
+    color: var(--slate-muted);
+  }
+
+  .app-sidebar,
+  .app-topbar,
+  .app-menu-backdrop,
+  .header-actions,
+  .filter-bar,
+  .list-filters,
+  .period-links,
+  .sync-status,
+  .skip-link,
+  .btn {
+    display: none !important;
+  }
+
+  .app-shell,
+  .app-content,
+  .app-main {
+    display: block;
+    margin: 0;
+    padding: 0;
+    background: var(--white);
+  }
+
+  .app-main > *,
+  .alert,
+  .dash-card {
+    animation: none;
+    transform: none;
+  }
+
+  .table-wrap {
+    overflow: visible;
+  }
+
+  .data-table {
+    width: 100%;
+    font-size: 11px;
+  }
+
+  .data-table thead {
+    display: table-header-group;
+  }
+
+  .data-table tr,
+  .panel,
+  .detail-section h2 {
+    break-inside: avoid;
+  }
+
+  .data-table a {
+    color: inherit;
+    text-decoration: none;
+  }
+}

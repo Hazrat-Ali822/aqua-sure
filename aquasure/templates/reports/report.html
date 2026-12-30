@@ -11,9 +11,11 @@
     {% if description %}<p>{{ description }}</p>{% endif %}
   </div>
   <div class="header-actions">
+    <button class="btn btn-primary btn-sm" type="button" data-print>{% include "website/_icon.html" with name="printer" %}Print or save as PDF</button>
     <a class="btn btn-outline btn-sm" href="{{ csv_url }}">Download CSV</a>
   </div>
 </div>
+{% if form %}<p class="print-only report-period">{% for field in form %}{{ field.label }}: {{ field.value|default:"all dates" }}{% if not forloop.last %} &nbsp;·&nbsp; {% endif %}{% endfor %}</p>{% endif %}
 
 {% if periods %}
 {% include "app/_period_links.html" %}
