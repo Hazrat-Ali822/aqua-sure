@@ -918,6 +918,20 @@ REPORTS = (
 )
 
 
+# One picture for each report on the Reports page.
+REPORT_ICONS = {
+    "reports:sales": "tag",
+    "reports:receivables": "users",
+    "reports:payables": "store",
+    "reports:route": "route",
+    "reports:vehicle_stock": "truck",
+    "reports:production": "flask",
+    "reports:stock_movement": "exchange",
+    "reports:expenses": "clipboard",
+    "reports:employee_cost": "user",
+}
+
+
 class ReportIndexView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
     """The reports the user may open; users with none are refused, whatever the method."""
 
@@ -927,7 +941,7 @@ class ReportIndexView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
     def available(self) -> list[dict]:
         user = self.request.user
         return [
-            {"title": title, "url": reverse(name), "about": about}
+            {"title": title, "url": reverse(name), "about": about, "icon": REPORT_ICONS.get(name, "list")}
             for title, name, perm, about in REPORTS
             if user.has_perm(perm)
         ]

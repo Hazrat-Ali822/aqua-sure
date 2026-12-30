@@ -227,6 +227,13 @@ class ReportTests(TestCase):
                 self.assertContains(response, 'class="print-only report-period"')
                 self.assertContains(response, "2026-12-01")
 
+    def test_the_reports_page_shows_each_report_as_a_card_with_its_picture(self):
+        self.client.force_login(self.auditor)
+        page = self.client.get(reverse("reports:index"))
+        self.assertContains(page, 'class="report-card"', count=len(page.context["reports"]))
+        self.assertContains(page, "report-icon")
+        self.assertTrue(all(report["icon"] for report in page.context["reports"]))
+
     def test_reports_follow_roles(self):
         officer = make_user("officer", SALES_OFFICER)
         keeper = make_user("keeper", STOREKEEPER)

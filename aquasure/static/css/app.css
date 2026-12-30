@@ -1268,24 +1268,96 @@ body.app {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 4px;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 16px;
 }
 
-.report-list small {
-  display: block;
-  font-weight: 400;
+.report-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 100%;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--white);
+  color: var(--slate);
+  text-decoration: none;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.report-card:hover,
+.report-card:focus-visible {
+  transform: translateY(-3px);
+  border-color: var(--cyan);
+  box-shadow: 0 10px 24px rgba(6, 59, 92, 0.12);
+}
+
+.report-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--ice);
+  color: var(--aqua-700);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.report-card:hover .report-icon {
+  background: var(--ocean);
+  color: var(--white);
+}
+
+.report-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.report-text {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+}
+
+.report-text strong {
+  font-family: var(--font-heading);
+  font-size: 1.0625rem;
+  color: var(--ocean);
+}
+
+.report-text small {
   color: var(--slate-muted);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.report-go {
+  flex: none;
+  color: var(--cyan);
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.report-go svg {
+  width: 20px;
+  height: 20px;
+}
+
+.report-card:hover .report-go {
+  color: var(--aqua-700);
+  transform: translateX(4px);
+}
+
+.report-tip {
+  margin-top: 20px;
+  color: var(--slate-muted);
+  font-size: 0.9375rem;
 }
 
 .period-links {
   flex-wrap: wrap;
   margin-bottom: 12px;
-}
-
-.report-list a {
-  display: block;
-  padding: 10px 4px;
-  font-weight: 600;
 }
 
 /* Audit event details: JSON values keep their layout but wrap on small screens. */

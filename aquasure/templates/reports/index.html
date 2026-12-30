@@ -6,13 +6,20 @@
 <div class="page-header">
   <div>
     <h1>Reports</h1>
-    <p>Every report is built from posted records and can be downloaded as a CSV file for a spreadsheet.</p>
+    <p>Every report is built from posted records. Print it as a PDF or download it for a spreadsheet.</p>
   </div>
 </div>
 
-<section class="panel" aria-label="Available reports">
-  <ul class="report-list">
-    {% for report in reports %}<li><a href="{{ report.url }}">{{ report.title }}<small>{{ report.about }}</small></a></li>{% endfor %}
-  </ul>
-</section>
+<ul class="report-list" aria-label="Available reports">
+  {% for report in reports %}
+  <li>
+    <a class="report-card" href="{{ report.url }}">
+      <span class="report-icon">{% include "website/_icon.html" with name=report.icon %}</span>
+      <span class="report-text"><strong>{{ report.title }}</strong><small>{{ report.about }}</small></span>
+      <span class="report-go" aria-hidden="true">{% include "website/_icon.html" with name="arrow-right" %}</span>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+<p class="report-tip">Open a report, choose the dates (1 day, 7 days, This month or your own), then press <strong>Print or save as PDF</strong> or <strong>Download CSV</strong>.</p>
 {% endblock %}
