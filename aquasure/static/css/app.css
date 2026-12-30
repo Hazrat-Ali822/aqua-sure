@@ -2605,3 +2605,10 @@ html.is-locked body > :not(.lock-screen) {
     text-decoration: none;
   }
 }
+
+.dash-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}

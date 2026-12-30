@@ -105,7 +105,7 @@
       {% endif %}
     </table>
   </div>
-  <p><a href="{% url 'reports:production' %}?start={{ start|date:'Y-m-d' }}&amp;end={{ end|date:'Y-m-d' }}">See the Bottles made report</a></p>
+  <p class="dash-actions"><a class="btn btn-outline btn-sm" href="{% url 'reports:production' %}?start={{ start|date:'Y-m-d' }}&amp;end={{ end|date:'Y-m-d' }}">See the Bottles made report</a></p>
 </section>
 {% endif %}
 
@@ -159,7 +159,7 @@
     </table>
   </div>
   {% if perms.reports.view_sales_report %}
-  <p><a href="{% url 'reports:sales' %}?start={{ start|date:'Y-m-d' }}&amp;end={{ end|date:'Y-m-d' }}&amp;group_by=product">See the Sales and profit report</a></p>
+  <p class="dash-actions"><a class="btn btn-outline btn-sm" href="{% url 'reports:sales' %}?start={{ start|date:'Y-m-d' }}&amp;end={{ end|date:'Y-m-d' }}&amp;group_by=product">See the Sales and profit report</a></p>
   {% endif %}
 </section>
 {% endif %}

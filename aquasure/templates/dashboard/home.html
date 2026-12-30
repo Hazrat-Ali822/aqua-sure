@@ -124,8 +124,9 @@
 <section class="dash-section" aria-labelledby="collect-title">
   <h2 id="collect-title">Money to collect</h2>
   <article class="dash-card">
-    <p class="dash-label">Owed by customers, all time. <a href="{% url 'reports:receivables' %}">See who owes</a></p>
+    <p class="dash-label">Owed by customers, all time.</p>
     <p class="dash-figure">PKR {{ money_to_collect|floatformat:"2g" }}</p>
+    <p class="dash-actions"><a class="btn btn-outline btn-sm" href="{% url 'reports:receivables' %}">See who owes</a></p>
   </article>
 </section>
 {% endif %}
@@ -134,8 +135,9 @@
 <section class="dash-section" aria-labelledby="profit-title">
   <h2 id="profit-title">{% if profit.is_loss %}Loss this month{% else %}Profit this month{% endif %}</h2>
   <article class="dash-card">
-    <p class="dash-label">Money from sales less the cost of bottles sold and all other costs. <a href="{% url 'reports:profit_production' %}">See Profit and production</a></p>
+    <p class="dash-label">Money from sales less the cost of bottles sold and all other costs.</p>
     <p class="dash-figure{% if profit.is_loss %} figure-loss{% endif %}">{% if profit.is_loss %}Loss {% endif %}PKR {{ profit.profit_amount|floatformat:"2g" }}</p>
+    <p class="dash-actions"><a class="btn btn-outline btn-sm" href="{% url 'reports:profit_production' %}">See Profit and production</a></p>
   </article>
 </section>
 {% endif %}
@@ -155,7 +157,7 @@
     </li>
     {% endfor %}
   </ul>
-  <p><a href="{% url 'inventory:bottle_stock_list' %}">See bottle inventory</a> · <a href="{% url 'inventory:material_stock_list' %}">See material stock</a></p>
+  <p class="dash-actions"><a class="btn btn-outline btn-sm" href="{% url 'inventory:bottle_stock_list' %}">See bottle inventory</a><a class="btn btn-outline btn-sm" href="{% url 'inventory:material_stock_list' %}">See material stock</a></p>
   {% else %}
   <p class="dash-empty">Nothing yet</p>
   {% endif %}
