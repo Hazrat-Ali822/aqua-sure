@@ -65,4 +65,5 @@
   </table>
 </div>
 {% include "app/_pagination.html" with extra=filter_query %}
+{% if inline_adjust %}{% include "masterdata/_inline_adjust.html" %}{% endif %}
 {% endblock %}

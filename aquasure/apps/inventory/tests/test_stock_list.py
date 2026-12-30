@@ -82,7 +82,7 @@ class StockListStatusTests(TestCase):
             response, reverse("inventory:bottle_stock_list") + "?level=below", fetch_redirect_response=False
         )
 
-    def test_each_page_links_to_its_own_adjust_form(self):
+    def test_each_page_has_its_own_adjust_form_on_the_page(self):
         links = {
             "inventory:bottle_stock_list": ("inventory:bottle_removal_create", "inventory:adjustment_create"),
             "inventory:material_stock_list": (
@@ -93,5 +93,6 @@ class StockListStatusTests(TestCase):
         for url_name, (own, other) in links.items():
             with self.subTest(url_name):
                 response = self.client.get(reverse(url_name))
-                self.assertContains(response, f'href="{reverse(own)}"')
-                self.assertNotContains(response, f'href="{reverse(other)}"')
+                self.assertContains(response, f'action="{reverse(own)}"')
+                self.assertNotContains(response, f'action="{reverse(other)}"')
+                self.assertContains(response, 'id="adjust-stock"')

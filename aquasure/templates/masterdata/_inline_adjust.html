@@ -1,0 +1,23 @@
+{% load offline %}
+<details class="panel form-panel inline-job" id="adjust-stock"{% if inline_adjust.form.errors or inline_adjust.formset.errors %} open{% endif %}>
+  <summary><strong>{{ inline_adjust.title }}</strong></summary>
+  <form method="post" action="{{ inline_adjust.action_url }}" novalidate data-offline="{% offline_mode inline_adjust.action_url %}">
+    {% csrf_token %}
+    {% if inline_adjust.form_note %}<div class="alert alert-info" role="note">{{ inline_adjust.form_note }}</div>{% endif %}
+    <div class="form-grid">
+      {% for field in inline_adjust.form.visible_fields %}{% include "app/_form_field.html" %}{% endfor %}
+    </div>
+    {% for hidden in inline_adjust.form.hidden_fields %}{{ hidden }}{% endfor %}
+    <section class="subforms" aria-labelledby="adjust-items-title" data-formset="{{ inline_adjust.formset.prefix }}">
+      <h2 id="adjust-items-title">Items</h2>
+      {{ inline_adjust.formset.management_form }}
+      <div class="subform-list" data-formset-rows>
+        {% for subform in inline_adjust.formset %}{% include "app/_subform.html" with number=forloop.counter formset_item_name=inline_adjust.formset_item_name %}{% endfor %}
+      </div>
+      <template data-formset-template>{% include "app/_subform.html" with subform=inline_adjust.formset.empty_form number="__num__" formset_item_name=inline_adjust.formset_item_name %}</template>
+      <button class="btn btn-outline btn-sm add-row" type="button" data-add-row hidden>{% include "website/_icon.html" with name="plus" %}Add another {{ inline_adjust.formset_item_name }}</button>
+      {% if inline_adjust.formset_hint %}<p class="form-hint">{{ inline_adjust.formset_hint }}</p>{% endif %}
+    </section>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Save</button></div>
+  </form>
+</details>

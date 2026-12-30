@@ -80,6 +80,10 @@ class StockBalanceListView(RecordListView):
     create_allowed = False
     adjust_label = "Adjust stock"
     adjust_url_name = "inventory:adjustment_create"
+
+    def adjust_screen(self):
+        return AdjustmentCreateView()
+
     columns = (
         Column("Item", lambda b: b.item),
         Column("Godown", "warehouse.name"),
@@ -121,9 +125,19 @@ class StockBalanceListView(RecordListView):
             else []
         )
         if self.request.user.has_perm("inventory.add_stockmovement"):
-            context["can_add"] = True
-            context["add_label"] = self.adjust_label
-            context["create_url"] = reverse(self.adjust_url_name)
+            # The adjustment form sits under the list, so there is no other screen to open.
+            screen = self.adjust_screen()
+            screen.request = self.request
+            form, formset = screen.forms()
+            context["inline_adjust"] = {
+                "title": self.adjust_label,
+                "form": form,
+                "formset": formset,
+                "formset_item_name": screen.formset_item_name,
+                "formset_hint": screen.formset_hint,
+                "form_note": screen.form_note,
+                "action_url": reverse(self.adjust_url_name),
+            }
         return context
 
 
@@ -138,6 +152,10 @@ class BottleStockListView(StockBalanceListView):
     )
     adjust_label = "Remove bottles"
     adjust_url_name = "inventory:bottle_removal_create"
+
+    def adjust_screen(self):
+        return BottleRemovalCreateView()
+
     search_fields = ("product_variant__sku", "product_variant__product__name")
     select_related = ("warehouse", "product_variant__product", "product_variant__capacity_unit")
     order_by = ("warehouse__name", "product_variant__sku")
