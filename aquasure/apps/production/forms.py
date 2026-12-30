@@ -161,7 +161,7 @@ class CompleteBatchForm(AccessibleErrorsMixin, forms.Form):
         label="Why fewer?",
         choices=[("", "Choose a reason"), *ProductionBatch.ShortfallReason.choices],
         required=False,
-        help_text="Needed only when fewer bottles were made than planned.",
+        help_text="Needed only when fewer bottles were made than the plan says.",
     )
     shortfall_note = forms.CharField(label="Note", max_length=255, required=False)
     numbers_confirmed = forms.BooleanField(

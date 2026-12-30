@@ -24,8 +24,10 @@ from apps.core.documents import (
     Action,
     DocumentActionView,
     DocumentDetailView,
+    InlineForm,
     Section,
     Step,
+    next_url,
 )
 from apps.core.formats import show_date, show_datetime
 from apps.inventory.models import Warehouse
@@ -387,9 +389,9 @@ class BatchDetailView(DocumentDetailView):
             if short:
                 return (
                     f"Not enough {', '.join(short)} in the godown. Order the material first. "
-                    "When the bottles are made, press Mark bottles made."
+                    "When the bottles are made, fill in the form below."
                 )
-            return "Material is ready. When the bottles are made, press Mark bottles made."
+            return "Material is ready. When the bottles are made, fill in the form below."
         if b.status == BatchStatus.COMPLETED:
             if b.has_failed_checks:
                 return "A water test is outside its limits. Check these bottles before selling them."
@@ -492,12 +494,32 @@ class BatchDetailView(DocumentDetailView):
             ),
         ]
 
+    def inline_forms(self):
+        """Mark the bottles made on this page, not on another screen."""
+        b = self.object
+        if b.status != BatchStatus.PLANNED or not self.request.user.has_perm(
+            "production.change_productionbatch"
+        ):
+            return []
+        form = CompleteBatchForm(
+            batch=b, parameters=QualityParameter.objects.filter(active=True), auto_id="make_%s"
+        )
+        return [
+            InlineForm(
+                "Mark bottles made",
+                "Saving takes the materials out of Material in godown and puts the good bottles into "
+                "Inventory by itself. Nothing needs to be added by hand.",
+                form,
+                reverse("production:batch_complete", args=[b.pk]),
+                "production/_complete_fields.html",
+                "Mark bottles made",
+                css_id="mark-made",
+            )
+        ]
+
     def document_actions(self):
         b, user, actions = self.object, self.request.user, []
         if b.status == BatchStatus.PLANNED and user.has_perm("production.change_productionbatch"):
-            actions.append(
-                Action("Mark bottles made", reverse("production:batch_complete", args=[b.pk]), method="get")
-            )
             if self.short_materials() and user.has_perm("purchases.add_purchaseorder"):
                 actions.append(
                     Action(
@@ -541,6 +563,7 @@ class CompleteBatchView(LoginRequiredMixin, PermissionRequiredMixin, TemplateVie
                 "batch": self.batch,
                 "nav_key": "batches",
                 "detail_url": reverse("production:batch_detail", args=[self.batch.pk]),
+                "next_url": next_url(self.request),
             },
             status=status,
         )
@@ -581,7 +604,7 @@ class CompleteBatchView(LoginRequiredMixin, PermissionRequiredMixin, TemplateVie
             form.add_error(None, str(exc))
             return self.render_form(form, status=400)
         messages.success(request, f"Bottles saved and added to inventory ({batch.batch_number}).")
-        return HttpResponseRedirect(reverse("production:batch_detail", args=[batch.pk]))
+        return HttpResponseRedirect(next_url(request) or reverse("production:batch_detail", args=[batch.pk]))
 
 
 class CancelBatchView(DocumentActionView):

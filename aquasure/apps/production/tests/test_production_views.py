@@ -123,6 +123,8 @@ class ProductionScreenTests(TestCase):
         self.assertContains(planned_page, "Available now")
         self.assertEqual([s.state for s in planned_page.context["flow_steps"]], ["done", "now", "later"])
         self.assertContains(planned_page, "Material is ready. When the bottles are made")
+        self.assertContains(planned_page, 'id="mark-made"')
+        self.assertNotContains(planned_page, "press Mark bottles made")
 
         form = self.client.get(reverse("production:batch_complete", args=[batch.pk])).context["form"]
         data = {
@@ -133,6 +135,7 @@ class ProductionScreenTests(TestCase):
             f"used_{self.cap.pk}": "200",
             f"measured_{self.ph.pk}": "7.1",
             f"remarks_{self.ph.pk}": "",
+            "next": reverse("production:batch_detail", args=[batch.pk]),
         }
         response = self.client.post(reverse("production:batch_complete", args=[batch.pk]), data)
         self.assertRedirects(response, reverse("production:batch_detail", args=[batch.pk]))
