@@ -16,8 +16,41 @@ class Product:
     summary: str
     features: tuple[str, ...]
     returnable: bool
-    # Which bottle illustration (an SVG symbol in website/_svg_defs.html) represents the product.
-    art: str
+    # A product shows its photo (a static file path) or, without one, a bottle illustration
+    # (an SVG symbol in website/_svg_defs.html).
+    art: str = ""
+    photo: str = ""
+    # Price of one bottle in whole rupees, set by the owner for the website. It is not read
+    # from the ERP price list. None means no price is shown.
+    price: int | None = None
+
+
+def _small_bottle(colour: str, price: int) -> Product:
+    return Product(
+        slug=f"500-ml-{colour.lower()}",
+        name=f"500 ml Bottle, {colour} Label",
+        size_label="500 ml",
+        audience="On the go and events",
+        summary="A personal bottle for travel, events, and hospitality.",
+        features=("Tamper-evident cap", "Supplied in cartons", "Event and bulk orders"),
+        returnable=False,
+        photo=f"img/products/{colour.lower()}-500ml.webp",
+        price=price,
+    )
+
+
+def _large_bottle(colour: str, price: int) -> Product:
+    return Product(
+        slug=f"1-5-litre-{colour.lower()}",
+        name=f"1.5 Litre Bottle, {colour} Label",
+        size_label="1.5 L",
+        audience="Daily use and meetings",
+        summary="A full-day bottle for the desk, the car, or the meeting room.",
+        features=("Tamper-evident cap", "Supplied in cartons", "Office and retail supply"),
+        returnable=False,
+        photo=f"img/products/{colour.lower()}-1500ml.webp",
+        price=price,
+    )
 
 
 PRODUCTS: tuple[Product, ...] = (
@@ -33,7 +66,7 @@ PRODUCTS: tuple[Product, ...] = (
             "Scheduled route delivery",
         ),
         returnable=True,
-        art="dispenser",
+        photo="img/products/19-litre.webp",
     ),
     Product(
         slug="6-litre",
@@ -45,26 +78,10 @@ PRODUCTS: tuple[Product, ...] = (
         returnable=False,
         art="jug",
     ),
-    Product(
-        slug="1-5-litre",
-        name="1.5 Litre Bottle",
-        size_label="1.5 L",
-        audience="Daily use and meetings",
-        summary="A full-day bottle for the desk, the car, or the meeting room.",
-        features=("Tamper-evident cap", "Supplied in cartons", "Office and retail supply"),
-        returnable=False,
-        art="bottle",
-    ),
-    Product(
-        slug="500-ml",
-        name="500 ml Bottle",
-        size_label="500 ml",
-        audience="On the go and events",
-        summary="A personal bottle for travel, events, and hospitality.",
-        features=("Tamper-evident cap", "Supplied in cartons", "Event and bulk orders"),
-        returnable=False,
-        art="small",
-    ),
+    _large_bottle("Blue", 35),
+    _large_bottle("Purple", 55),
+    _small_bottle("Blue", 20),
+    _small_bottle("Purple", 30),
 )
 
 

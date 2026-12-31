@@ -21,6 +21,7 @@
         <span class="badge{% if product.returnable %} badge-returnable{% endif %}">{{ product.size_label }}{% if product.returnable %} &middot; Returnable{% endif %}</span>
         <h2 class="product-title">{{ product.name }}</h2>
         <p class="product-meta">{{ product.audience }}</p>
+        {% include "website/_price.html" %}
         <p>{{ product.summary }}</p>
         <ul class="check-list">
           {% for feature in product.features %}

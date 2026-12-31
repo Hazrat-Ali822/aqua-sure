@@ -1,4 +1,5 @@
 {% extends "website/base.html" %}
+{% load static %}
 
 {% block title %}Our Process | AQUA SURE{% endblock %}
 {% block description %}How AQUA SURE purifies, checks, bottles, and delivers drinking water from its own production plant.{% endblock %}
@@ -9,6 +10,19 @@
     <span class="eyebrow">Manufacturing and quality</span>
     <h1>From source water to sealed bottle.</h1>
     <p>We run our own production plant, so every stage of purification, checking, and bottling is under our control.</p>
+  </div>
+</section>
+
+<section class="section section-tight-top" aria-labelledby="video-title">
+  <div class="container">
+    <h2 id="video-title" class="visually-hidden">Process video</h2>
+    <figure class="site-video">
+      <video class="process-video" autoplay muted loop playsinline preload="auto" width="1280" height="720" poster="{% static 'img/video/process-poster.webp' %}" aria-label="How your water is made, step by step">
+        <source src="{% static 'video/process-mobile.mp4' %}" type="video/mp4" media="(max-width: 600px)">
+        <source src="{% static 'video/process.mp4' %}" type="video/mp4">
+      </video>
+      <figcaption>Representative footage and illustration, not filmed at our plant. The steps are listed below.</figcaption>
+    </figure>
   </div>
 </section>
 

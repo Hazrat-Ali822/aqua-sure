@@ -1,4 +1,5 @@
 from django.contrib.auth.models import Permission
+from django.contrib.staticfiles import finders
 from django.core.cache import cache
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
@@ -81,11 +82,70 @@ class PublicPageTests(TestCase):
 
     def test_brand_logo_is_the_aqua_sure_drop_in_the_site_blue(self):
         response = self.client.get(reverse("website:home"))
-        # One in the header and one in the footer.
-        self.assertContains(response, '<span class="brand-name">Aqua Sure</span>', count=2)
-        self.assertContains(response, 'd="M20 7C20 7 11 16.5', count=2)  # the drop, in header and footer
+        # Header and footer: the drop sits above the last "a" of "Aqua", as on the labels.
+        self.assertContains(
+            response, '<span class="brand-name">Aqu<span class="brand-a">a<svg class="brand-drop"', count=2
+        )
         self.assertNotContains(response, "#3D2674")  # not the label's purple
         self.assertNotContains(response, "AQUA<span>")
+
+
+class ProductPriceTests(TestCase):
+    def test_the_19_litre_bottle_shows_its_photo(self):
+        for page in ("website:home", "website:products"):
+            with self.subTest(page=page):
+                response = self.client.get(reverse(page))
+                self.assertContains(response, 'alt="19 Litre Dispenser Bottle"')
+                self.assertContains(response, "img/products/19-litre")
+
+    PRICES = {
+        "500 ml Bottle, Blue Label": ("blue-500ml", 20),
+        "500 ml Bottle, Purple Label": ("purple-500ml", 30),
+        "1.5 Litre Bottle, Blue Label": ("blue-1500ml", 35),
+        "1.5 Litre Bottle, Purple Label": ("purple-1500ml", 55),
+    }
+
+    def test_each_bottle_shows_its_photo_and_price_on_home_and_products(self):
+        for page in ("website:home", "website:products"):
+            html = self.client.get(reverse(page)).content.decode()
+            cards = html.split("<article")
+            for name, (photo, price) in self.PRICES.items():
+                with self.subTest(page=page, product=name):
+                    card = next(part for part in cards if f'alt="{name}"' in part)
+                    self.assertIn(f"img/products/{photo}", card)
+                    self.assertIn(f"Rs {price} <span>per bottle</span>", card)
+            # Products without a price show no price line at all.
+            self.assertEqual(html.count('class="product-price"'), len(self.PRICES))
+
+
+class SiteVideoTests(TestCase):
+    PAGES = {"website:home": "hero", "website:process": "process", "website:delivery": "delivery"}
+
+    def test_each_page_shows_its_video_and_the_files_exist(self):
+        for url_name, name in self.PAGES.items():
+            with self.subTest(page=url_name):
+                response = self.client.get(reverse(url_name))
+                self.assertContains(response, f"video/{name}.mp4")
+                self.assertContains(response, f"img/video/{name}-poster.webp")
+                self.assertIsNotNone(finders.find(f"video/{name}.mp4"))
+                self.assertIsNotNone(finders.find(f"img/video/{name}-poster.webp"))
+
+    def test_videos_play_by_themselves_with_no_controls_or_buttons(self):
+        for url_name in self.PAGES:
+            with self.subTest(page=url_name):
+                html = self.client.get(reverse(url_name)).content.decode()
+                self.assertIn(" autoplay muted loop playsinline ", html)
+                self.assertNotIn(" controls", html)
+                self.assertNotIn("data-video-toggle", html)
+
+    def test_phones_get_the_upright_process_video(self):
+        response = self.client.get(reverse("website:process"))
+        self.assertContains(response, "video/process-mobile.mp4")
+        self.assertIsNotNone(finders.find("video/process-mobile.mp4"))
+
+    def test_process_video_says_the_footage_is_not_our_plant(self):
+        response = self.client.get(reverse("website:process"))
+        self.assertContains(response, "Representative footage")
 
 
 class EnquiryFormTests(TestCase):

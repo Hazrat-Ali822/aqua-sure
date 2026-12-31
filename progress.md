@@ -865,3 +865,14 @@ Every control account still reconciled. Measured on SQLite with the test client:
 - Home page left as it is: it already shows today's sales, money received, money to collect, profit and stock from the shared functions; extra boxes would only repeat them.
 - Test added: the sum of each customer's ledger balance equals the shared receivable total shown on the reports and the home page.
 - Universal rule (owner): enter data once; one shared function per money figure.
+
+## 2026-12-31: Website product photos and prices
+- Owner's prices on Home and Products: 500 ml Blue Label Rs 20, 500 ml Purple Label Rs 30, 1.5 L Blue Label Rs 35, 1.5 L Purple Label Rs 55. Kept in `apps/website/content.py`, not read from the ERP price list.
+- Photos cut out of the owner's pictures to `static/img/products/` (same 280x640 canvas). 6 L and 19 L still use drawings and show no price.
+- Waiting on the owner: price and size of the large blue bottles (labels say 5.5 L, site lists 6 L); footage of the plant for a purification video.
+- Same day: logo is now the "Aqua Sure" wordmark with the drop on the "a" (`website/_wordmark.html`); product photos straightened; 19 L uses a photo sent by the owner (looks like an internet product photo) with our label added; home hero uses the photos.
+- Home hero now shows the 19 L and the two purple-label bottles; the 19 L photo was made clear with a purple cap and the same purple label.
+- Same day: 19 L tint softened. The bottle-clip video was removed at the owner's request; AI-made process videos are to be agreed (cost first).
+- Videos added with the owner's approval: process video on Our Process, a muted pouring-water loop behind the Home header, a delivery truck loop on Delivery. Looping videos have a pause button and stay still for visitors who prefer less motion.
+- Checked: apps.website tests (26) and ruff pass; Home, Our Process and Delivery viewed on desktop and mobile. Not committed yet. Still wanted: the owner's own plant footage (filters, testing).
+- Owner sent two reference reels: videos now autoplay and loop with no buttons or controls (visitors who prefer less motion still see a still picture). Process video steps now match the page list, and phones get an upright version. apps.website tests (28) and ruff pass. Not committed.

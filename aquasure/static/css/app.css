@@ -199,13 +199,8 @@ body.app {
   overflow-y: auto;
 }
 
-.app-sidebar .brand-mark {
-  width: 34px;
-  height: 34px;
-}
-
 .app-sidebar .brand-name {
-  font-size: 1.1rem;
+  font-size: 1.35rem;
 }
 
 .app-nav {
@@ -1990,9 +1985,9 @@ body.app {
   gap: 14px;
 }
 
-.bill-brand .brand-mark {
-  width: 52px;
-  height: 52px;
+.bill-name .brand-name {
+  font-size: inherit;
+  letter-spacing: inherit;
 }
 
 .bill-name {

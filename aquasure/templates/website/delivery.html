@@ -1,4 +1,5 @@
 {% extends "website/base.html" %}
+{% load static %}
 
 {% block title %}Delivery | AQUA SURE{% endblock %}
 {% block description %}Scheduled AQUA SURE water delivery for homes, offices, events, and retail partners, with returnable bottle exchange.{% endblock %}
@@ -39,6 +40,11 @@
         <p>Bottles, exchanges, and payments are recorded for every visit.</p>
       </article>
     </div>
+    <figure class="site-video site-video-small">
+      <video autoplay muted loop playsinline preload="auto" width="1020" height="614" poster="{% static 'img/video/delivery-poster.webp' %}" aria-label="Illustration of an AQUA SURE delivery truck on the road">
+        <source src="{% static 'video/delivery.mp4' %}" type="video/mp4">
+      </video>
+    </figure>
   </div>
 </section>
 

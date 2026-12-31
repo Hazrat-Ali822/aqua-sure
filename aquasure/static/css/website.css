@@ -261,18 +261,44 @@ a:hover {
   color: var(--ocean);
 }
 
-.brand-mark {
-  width: 40px;
-  height: 40px;
-  flex: none;
-}
-
 .brand-name {
   font-family: var(--font-heading);
   font-weight: 800;
-  font-size: 1.4rem;
+  font-size: 1.75rem;
   letter-spacing: 0.01em;
+  white-space: nowrap;
+  /* Room for the drop above the letters. */
+  padding-top: 0.3em;
   color: var(--ocean);
+}
+
+.brand-a {
+  position: relative;
+  display: inline-block;
+  line-height: 1;
+}
+
+/* Sized and placed like the drop on the bottle labels: as tall as a capital, over the right of the "a". */
+.brand-drop {
+  position: absolute;
+  bottom: 0.73em;
+  left: 56%;
+  width: 0.48em;
+  height: 0.68em;
+  print-color-adjust: exact;
+}
+
+.drop-body {
+  fill: var(--cyan);
+  stroke: var(--ocean);
+  stroke-width: 3;
+}
+
+.drop-shine {
+  fill: none;
+  stroke: var(--white);
+  stroke-width: 2.4;
+  stroke-linecap: round;
 }
 
 .site-nav {
@@ -489,6 +515,53 @@ a:hover {
   color: var(--white);
 }
 
+.hero-video {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+.site-video {
+  position: relative;
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.site-video video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 16px;
+  background: #063b5c;
+}
+
+.site-video figcaption {
+  margin-top: 12px;
+  font-size: var(--text-small);
+  text-align: center;
+}
+
+.site-video-small {
+  max-width: 640px;
+  margin-top: 48px;
+}
+
+.process-video {
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+@media (max-width: 600px) {
+  .process-video {
+    aspect-ratio: 4 / 5;
+  }
+}
+
 .eyebrow {
   display: inline-block;
   margin-bottom: 16px;
@@ -617,7 +690,7 @@ a:hover {
 
 .product-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 24px;
 }
 
@@ -646,9 +719,35 @@ a:hover {
   background: radial-gradient(120% 90% at 50% 100%, var(--ice-200) 0%, var(--ice) 45%, var(--white) 100%);
 }
 
-.product-art svg {
+.product-art svg,
+.product-art img {
   height: 100%;
   width: auto;
+}
+
+.product-card .product-art {
+  height: 300px;
+}
+
+.product-card .product-art svg {
+  height: 210px;
+}
+
+.product-art img {
+  filter: drop-shadow(0 8px 8px rgb(6 59 92 / 18%));
+}
+
+.product-price {
+  margin-top: 12px;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--ocean);
+}
+
+.product-price span {
+  font-size: var(--text-small);
+  font-weight: 500;
+  color: var(--slate-muted);
 }
 
 .product-body {
@@ -719,7 +818,11 @@ a:hover {
   height: 230px;
 }
 
-.product-detail .product-body p {
+.product-detail .product-art img {
+  height: 280px;
+}
+
+.product-detail .product-body p:not(.product-price) {
   margin-top: 12px;
   color: var(--slate-muted);
 }
@@ -1232,12 +1335,11 @@ a:hover {
   color: var(--white);
 }
 
-/* The logo tile is Deep Ocean; on dark backgrounds give it a lighter glass tile. */
-.site-footer .brand-mark rect,
-.auth-brand .brand-mark rect {
-  fill: rgba(255, 255, 255, 0.12);
-  stroke: rgba(255, 255, 255, 0.28);
-  stroke-width: 1;
+/* Dark backgrounds take the lighter drop. */
+.site-footer .drop-body,
+.auth-brand .drop-body {
+  stroke: var(--white);
+  stroke-width: 1.5;
 }
 
 .footer-tagline {
@@ -1360,6 +1462,10 @@ a:hover {
 
   .product-detail .product-art svg {
     height: 190px;
+  }
+
+  .product-detail .product-art img {
+    height: 240px;
   }
 
   .hero-actions .btn {

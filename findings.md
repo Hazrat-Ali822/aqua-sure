@@ -67,6 +67,7 @@ These are written generically on the site and must not be published as claims un
 - **Opening balances are not on the customer and supplier records.** The ERD requires them to be journal-backed, so they will be entered as an opening journal in Sprint 5 (accounting).
 - **Employee salary fields are deferred to payroll (Sprint 5).** Salary is sensitive and needs its own permissions. Salary structures are already effective-dated in the ERD.
 - **Unit conversions have no effective dates**, a deviation from the ERD. Standard unit conversions do not change over time, and only one direction of each pair is stored.
+- **Website prices are separate from the ERP price list, by design.** The owner gave them for the public site; they are typed in `apps/website/content.py`.
 - **Price rules:**
   - The end date is inclusive.
   - Periods for the same variant, price type and customer cannot overlap.
@@ -440,3 +441,8 @@ The owner asked to shorten the sales path. These choices were made while doing i
 - Approval of an order stays (SRS 6.1). "Place order" only presses save and approve together, for someone who may do both.
 - History replaced the "Material that arrived" tab; that list is still behind the Home card.
 - A part-received order can be closed with a reason (status Closed, owner asked for it). Nothing is posted, since only accepted goods ever entered stock or the payable. The order total stays the ordered amount. Closing cannot be undone: order the rest again if it is needed.
+
+## 2026-12-31 — Website videos
+
+- Stock footage is from Pexels (free for commercial use): videos 36044316, 36968920, 8720278, 7681395. It is not the AQUA SURE plant, so the video and its caption say "Representative footage". The truck is our own drawing.
+- Replace with the owner's own footage when it arrives.
