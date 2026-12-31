@@ -876,3 +876,8 @@ Every control account still reconciled. Measured on SQLite with the test client:
 - Videos added with the owner's approval: process video on Our Process, a muted pouring-water loop behind the Home header, a delivery truck loop on Delivery. Looping videos have a pause button and stay still for visitors who prefer less motion.
 - Checked: apps.website tests (26) and ruff pass; Home, Our Process and Delivery viewed on desktop and mobile. Not committed yet. Still wanted: the owner's own plant footage (filters, testing).
 - Owner sent two reference reels: videos now autoplay and loop with no buttons or controls (visitors who prefer less motion still see a still picture). Process video steps now match the page list, and phones get an upright version. apps.website tests (28) and ruff pass. Not committed.
+
+## 2026-12-31: Company profile PDF
+- `docs/AQUA_SURE_Company_Profile.pdf` (15 pages), built by `source/company_profile/build.py`, layout after a sample the owner sent. Not committed.
+- Left out until the owner gives them: CEO name and message, founding year, address and email, team, clients, NTN and licences, real plant photos. Welcome message is draft wording.
+- Home header is now a full video (upright version for phones) with a navy shade and short text; the bottle picture and rings are gone. Purity, Quality and Trust cards have videos. 6 L bottle removed for now; blue bottles brightened and all bottle photos given a shadow. Company profile PDF moved to docs/. apps.website tests (31) and ruff pass. Not committed.

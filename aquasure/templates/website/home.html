@@ -4,34 +4,21 @@
 {% block content %}
 <section class="hero" aria-labelledby="hero-title">
   <video class="hero-video" autoplay muted loop playsinline preload="auto" poster="{% static 'img/video/hero-poster.webp' %}" aria-hidden="true" tabindex="-1">
+    <source src="{% static 'video/hero-mobile.mp4' %}" type="video/mp4" media="(max-width: 600px)">
     <source src="{% static 'video/hero.mp4' %}" type="video/mp4">
   </video>
-  <div class="container hero-grid">
+  <div class="hero-shade" aria-hidden="true"></div>
+  <div class="container">
     <div class="hero-copy">
       <span class="eyebrow eyebrow-light">Purified &middot; Quality-checked &middot; Delivered</span>
       <h1 id="hero-title">Pure Water.<br><span class="accent">Pure Confidence.</span></h1>
-      <p class="hero-lead">Clean drinking water from our own purification plant, bottled hygienically and delivered to your home or office on a schedule that suits you.</p>
+      <p class="hero-lead">Clean drinking water from our own purification plant, delivered to your home or office.</p>
       <div class="hero-actions">
         <a class="btn btn-light" href="{% url 'website:contact' %}">Request Delivery {% include "website/_icon.html" with name="arrow-right" %}</a>
-        <a class="btn btn-ghost-light" href="{% url 'website:products' %}">Explore Products</a>
+        <a class="btn btn-ghost-light" href="{% url 'website:process' %}">See how it is made</a>
       </div>
-      <ul class="hero-points">
-        <li>{% include "website/_icon.html" with name="check-circle" %}Our own production plant</li>
-        <li>{% include "website/_icon.html" with name="check-circle" %}Batch-level quality checks</li>
-        <li>{% include "website/_icon.html" with name="check-circle" %}Returnable bottle exchange</li>
-      </ul>
     </div>
-    <div class="hero-visual" aria-hidden="true">
-      <svg viewBox="0 0 520 520" width="520" height="520" focusable="false">
-        <circle cx="260" cy="268" r="236" fill="url(#g-hero-glow)"/>
-        <circle cx="260" cy="268" r="176" fill="none" stroke="#54C8E8" stroke-opacity="0.35" stroke-width="1.5"/>
-        <circle cx="260" cy="268" r="232" fill="none" stroke="#FFFFFF" stroke-opacity="0.12"/>
-        <ellipse cx="270" cy="478" rx="200" ry="15" fill="#021826" fill-opacity="0.35"/>
-        <image href="{% static 'img/products/19-litre.webp' %}" x="97" y="95" width="247" height="395"/>
-        <image href="{% static 'img/products/purple-1500ml.webp' %}" x="262" y="219" width="167" height="267"/>
-        <image href="{% static 'img/products/purple-500ml.webp' %}" x="355" y="276" width="131" height="209"/>
-      </svg>
-    </div>
+    <p class="hero-note">Representative footage</p>
   </div>
   <svg class="hero-wave" viewBox="0 0 1440 110" preserveAspectRatio="none" aria-hidden="true" focusable="false">
     <path d="M0 64c180 34 360 46 540 30S900 30 1080 34s270 30 360 46v30H0Z" fill="currentColor"/>
@@ -46,21 +33,31 @@
     </div>
     <div class="pillar-grid">
       <article class="pillar">
+        <video class="pillar-video" autoplay muted loop playsinline preload="metadata" width="640" height="400" poster="{% static 'img/video/purity-poster.webp' %}" aria-hidden="true" tabindex="-1">
+          <source src="{% static 'video/purity.mp4' %}" type="video/mp4">
+        </video>
         <span class="icon-tile">{% include "website/_icon.html" with name="layers" %}</span>
         <h3>Purity</h3>
         <p>Every bottle is filled with water that has passed through our multi-stage purification process.</p>
       </article>
       <article class="pillar">
+        <video class="pillar-video" autoplay muted loop playsinline preload="metadata" width="640" height="400" poster="{% static 'img/video/quality-poster.webp' %}" aria-hidden="true" tabindex="-1">
+          <source src="{% static 'video/quality.mp4' %}" type="video/mp4">
+        </video>
         <span class="icon-tile">{% include "website/_icon.html" with name="shield" %}</span>
         <h3>Quality</h3>
         <p>Each production batch is checked and recorded before it is released for delivery.</p>
       </article>
       <article class="pillar">
+        <video class="pillar-video" autoplay muted loop playsinline preload="metadata" width="640" height="400" poster="{% static 'img/video/delivery-poster.webp' %}" aria-hidden="true" tabindex="-1">
+          <source src="{% static 'video/delivery.mp4' %}" type="video/mp4">
+        </video>
         <span class="icon-tile">{% include "website/_icon.html" with name="award" %}</span>
         <h3>Trust</h3>
         <p>Reliable scheduled delivery, with a clear record of every bottle delivered and collected.</p>
       </article>
     </div>
+    <p class="pillar-note">Representative footage; the delivery truck is an illustration.</p>
   </div>
 </section>
 

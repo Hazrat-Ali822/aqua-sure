@@ -138,6 +138,25 @@ class SiteVideoTests(TestCase):
                 self.assertNotIn(" controls", html)
                 self.assertNotIn("data-video-toggle", html)
 
+    def test_home_header_is_a_full_video_with_an_upright_one_for_phones(self):
+        response = self.client.get(reverse("website:home"))
+        self.assertContains(response, "video/hero-mobile.mp4")
+        self.assertIsNotNone(finders.find("video/hero-mobile.mp4"))
+        self.assertNotContains(response, "hero-visual")
+        self.assertContains(response, "Representative footage")
+
+    def test_each_home_promise_card_has_its_video(self):
+        response = self.client.get(reverse("website:home"))
+        for name in ("purity", "quality", "delivery"):
+            with self.subTest(video=name):
+                self.assertContains(response, f"video/{name}.mp4")
+                self.assertIsNotNone(finders.find(f"video/{name}.mp4"))
+
+    def test_6_litre_bottle_is_not_offered(self):
+        for page in ("website:home", "website:products"):
+            with self.subTest(page=page):
+                self.assertNotContains(self.client.get(reverse(page)), "6 Litre Family")
+
     def test_phones_get_the_upright_process_video(self):
         response = self.client.get(reverse("website:process"))
         self.assertContains(response, "video/process-mobile.mp4")

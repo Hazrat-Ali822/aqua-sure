@@ -446,3 +446,4 @@ The owner asked to shorten the sales path. These choices were made while doing i
 
 - Stock footage is from Pexels (free for commercial use): videos 36044316, 36968920, 8720278, 7681395. It is not the AQUA SURE plant, so the video and its caption say "Representative footage". The truck is our own drawing.
 - Replace with the owner's own footage when it arrives.
+- 2026-12-31: the owner asked to hide the 6 L bottle for now (labels say 5.5 L; size still to be settled).
