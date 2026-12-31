@@ -881,3 +881,4 @@ Every control account still reconciled. Measured on SQLite with the test client:
 - `docs/AQUA_SURE_Company_Profile.pdf` (15 pages), built by `source/company_profile/build.py`, layout after a sample the owner sent. Not committed.
 - Left out until the owner gives them: CEO name and message, founding year, address and email, team, clients, NTN and licences, real plant photos. Welcome message is draft wording.
 - Home header is now a full video (upright version for phones) with a navy shade and short text; the bottle picture and rings are gone. Purity, Quality and Trust cards have videos. 6 L bottle removed for now; blue bottles brightened and all bottle photos given a shadow. Company profile PDF moved to docs/. apps.website tests (31) and ruff pass. Not committed.
+- Removed the "Representative footage" notes from Home at the owner's request (the Our Process page keeps its note).

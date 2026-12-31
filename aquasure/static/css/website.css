@@ -432,13 +432,6 @@ a:hover {
   max-width: 34rem;
 }
 
-.hero-note {
-  margin-top: 18px;
-  font-size: 0.75rem;
-  text-align: right;
-  color: rgba(255, 255, 255, 0.85);
-}
-
 .hero h1 {
   color: var(--white);
   font-size: var(--text-hero);
@@ -619,13 +612,6 @@ a:hover {
   margin: -32px -32px 24px;
   object-fit: cover;
   background: var(--ice);
-}
-
-.pillar-note {
-  margin-top: 14px;
-  font-size: 0.75rem;
-  text-align: center;
-  color: var(--slate-muted);
 }
 
 .pillar h3,

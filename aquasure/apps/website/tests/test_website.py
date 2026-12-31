@@ -143,7 +143,7 @@ class SiteVideoTests(TestCase):
         self.assertContains(response, "video/hero-mobile.mp4")
         self.assertIsNotNone(finders.find("video/hero-mobile.mp4"))
         self.assertNotContains(response, "hero-visual")
-        self.assertContains(response, "Representative footage")
+        self.assertNotContains(response, "Representative footage")
 
     def test_each_home_promise_card_has_its_video(self):
         response = self.client.get(reverse("website:home"))
