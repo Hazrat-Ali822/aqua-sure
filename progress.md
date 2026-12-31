@@ -882,3 +882,4 @@ Every control account still reconciled. Measured on SQLite with the test client:
 - Left out until the owner gives them: CEO name and message, founding year, address and email, team, clients, NTN and licences, real plant photos. Welcome message is draft wording.
 - Home header is now a full video (upright version for phones) with a navy shade and short text; the bottle picture and rings are gone. Purity, Quality and Trust cards have videos. 6 L bottle removed for now; blue bottles brightened and all bottle photos given a shadow. Company profile PDF moved to docs/. apps.website tests (31) and ruff pass. Not committed.
 - Removed the "Representative footage" notes from Home at the owner's request (the Our Process page keeps its note).
+- Removed the Team / Staff sign in link from the website footer at the owner's request; staff sign in at /app/login/.

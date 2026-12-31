@@ -37,6 +37,10 @@ class PublicPageTests(TestCase):
         response = self.client.get(reverse("website:products"))
         self.assertContains(response, 'href="/products/" aria-current="page"')
 
+    def test_public_pages_do_not_link_to_staff_sign_in(self):
+        response = self.client.get(reverse("website:home"))
+        self.assertNotContains(response, reverse("accounts:login"))
+
     def test_templates_use_no_inline_scripts_or_styles(self):
         for name in ("website:home", "website:contact", "accounts:login"):
             with self.subTest(page=name):
