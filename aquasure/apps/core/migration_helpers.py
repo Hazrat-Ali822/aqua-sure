@@ -19,7 +19,8 @@ def append_only(*tables: str) -> migrations.RunPython:
     def forwards(apps, schema_editor):
         if schema_editor.connection.vendor != "postgresql":
             return
-        schema_editor.execute(FUNCTION_SQL)
+        # params=None: the SQL contains literal % signs, which must not be read as placeholders.
+        schema_editor.execute(FUNCTION_SQL, params=None)
         for table in tables:
             schema_editor.execute(
                 f"CREATE TRIGGER {table}_append_only BEFORE UPDATE OR DELETE ON {table} "

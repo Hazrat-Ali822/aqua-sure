@@ -12,6 +12,9 @@ CSRF_TRUSTED_ORIGINS = env.list("DJANGO_CSRF_TRUSTED_ORIGINS", default=[])
 if DATABASES["default"]["ENGINE"] != "django.db.backends.postgresql":
     raise ImproperlyConfigured("Production requires PostgreSQL (set DATABASE_URL to a postgres:// URL).")
 DATABASES["default"]["CONN_MAX_AGE"] = env.int("DB_CONN_MAX_AGE", default=60)
+# Only for a host stuck on PostgreSQL 13; see config/postgresql13/base.py.
+if env.bool("DB_POSTGRESQL_13", default=False):
+    DATABASES["default"]["ENGINE"] = "config.postgresql13"
 
 # HTTPS is terminated by the reverse proxy, which must set X-Forwarded-Proto.
 if NUM_PROXIES > 0:

@@ -79,8 +79,11 @@ def has_draft_route_expenses(load: SalesmanLoad) -> bool:
 
 
 def _locked(expense: Expense) -> Expense:
+    # of=("self",): PostgreSQL cannot lock the optional joined rows; the load is locked on its own below.
     return (
-        Expense.objects.select_for_update().select_related("category", "paid_from", "load").get(pk=expense.pk)
+        Expense.objects.select_for_update(of=("self",))
+        .select_related("category", "paid_from", "load")
+        .get(pk=expense.pk)
     )
 
 

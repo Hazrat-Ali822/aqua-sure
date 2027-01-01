@@ -26,7 +26,8 @@ DROP FUNCTION IF EXISTS audit_auditevent_block_change();
 
 def create_trigger(apps, schema_editor):
     if schema_editor.connection.vendor == "postgresql":
-        schema_editor.execute(CREATE_SQL)
+        # params=None: the SQL contains literal % signs, which must not be read as placeholders.
+        schema_editor.execute(CREATE_SQL, params=None)
 
 
 def drop_trigger(apps, schema_editor):

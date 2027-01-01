@@ -888,3 +888,5 @@ Every control account still reconciled. Measured on SQLite with the test client:
 - 2027-01-01: new Purple Label photos from the owner; taller bottle area on the Home cards so labels read better. The owner has a domain and shared hosting; deployment is next.
 - 2027-01-01: hosting will be cPanel-style shared hosting with PostgreSQL: added aquasure/passenger_wsgi.py and README steps. Not yet tried on the host; its PostgreSQL version must be 14 or newer.
 - 2027-01-01: CEO message poster (Salman Farooq) in docs/, built by source/ceo_message/build.py. The wording is a draft for the CEO to approve.
+- 2027-01-01: the host has only PostgreSQL 13 (this replaces 'must be 14 or newer' above). Added config/postgresql13, used only with DB_POSTGRESQL_13=true in production. Remove it once the host offers 14.
+- 2027-01-01: first full run on PostgreSQL (local 18, with the new backend): fixed two append-only triggers that stopped migrate, and expense approval failing on a row lock. 904 of 905 pass; test_balanced_entry_posts_with_a_number_and_monthly_period expects JE-000001, which a database sequence does not give. Not run on a real PostgreSQL 13.

@@ -255,7 +255,7 @@ In the cPanel terminal:
 psql --version
 ```
 
-Django 5.2 needs **PostgreSQL 14 or newer**. Ask the host for the server's version if this command is missing or shows an older one; the site cannot run on an older server. Also turn on the free SSL certificate for the domain (cPanel, "SSL/TLS Status").
+Django 5.2 needs **PostgreSQL 14 or newer**. If the host only has **13**, add `DB_POSTGRESQL_13=true` to `.env` (step 5). That pair is not tested by Django, and PostgreSQL 13 gets no more security fixes, so take the daily backups of step 8 off the server too, and remove the line once the host upgrades. Anything older than 13 cannot be used. Also turn on the free SSL certificate for the domain (cPanel, "SSL/TLS Status").
 
 ### 2. Database
 
@@ -302,10 +302,18 @@ DATABASE_URL=postgres://<db user>:<db password>@localhost:5432/<db name>
 DJANGO_ALLOWED_HOSTS=example.com,www.example.com
 DJANGO_CSRF_TRUSTED_ORIGINS=https://example.com,https://www.example.com
 DJANGO_HSTS_SECONDS=3600
+DB_POSTGRESQL_13=<true only if the host has PostgreSQL 13, else leave this line out>
 DJANGO_ADMIN_URL=<a word that is hard to guess>/
 ```
 
 `DJANGO_HSTS_SECONDS` starts at one hour. Remove the line (the default is one year) once HTTPS has worked for a few days. If the site keeps redirecting to itself, the host ends HTTPS in front of the app: add `DJANGO_SECURE_SSL_REDIRECT=false` and turn on "Force HTTPS Redirect" in cPanel instead.
+
+On PostgreSQL 13, check first that the database user can do what the migrations need (`psql -h localhost -U <db user> -d <db name>`). The first query must return a row and the second `t`:
+
+```sql
+SELECT name FROM pg_available_extensions WHERE name = 'btree_gist';
+SELECT has_database_privilege(current_user, current_database(), 'CREATE');
+```
 
 ### 6. Install and set up
 
