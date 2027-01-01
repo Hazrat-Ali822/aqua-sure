@@ -308,10 +308,9 @@ DJANGO_ADMIN_URL=<a word that is hard to guess>/
 
 `DJANGO_HSTS_SECONDS` starts at one hour. Remove the line (the default is one year) once HTTPS has worked for a few days. If the site keeps redirecting to itself, the host ends HTTPS in front of the app: add `DJANGO_SECURE_SSL_REDIRECT=false` and turn on "Force HTTPS Redirect" in cPanel instead.
 
-On PostgreSQL 13, check first that the database user can do what the migrations need (`psql -h localhost -U <db user> -d <db name>`). The first query must return a row and the second `t`:
+On PostgreSQL 13, check first that the database user can create objects (`psql -h localhost -U <db user> -d <db name>`). This must show `t`:
 
 ```sql
-SELECT name FROM pg_available_extensions WHERE name = 'btree_gist';
 SELECT has_database_privilege(current_user, current_database(), 'CREATE');
 ```
 

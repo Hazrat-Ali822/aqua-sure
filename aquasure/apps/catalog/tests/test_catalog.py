@@ -287,6 +287,16 @@ class PriceRuleTests(CatalogFixtures, TestCase):
         with self.assertRaises(IntegrityError), transaction.atomic():
             self.price(date(2026, 5, 1)).save()
 
+    @unittest.skipUnless(connection.vendor == "postgresql", "exclusion constraint exists on PostgreSQL only")
+    def test_database_rejects_an_edit_that_makes_prices_overlap(self):
+        self.price(date(2026, 1, 1), date(2026, 6, 30)).save()
+        later = self.price(date(2026, 7, 1))
+        later.save()
+        later.save()  # saving a row again is not an overlap with itself
+        later.effective_from = date(2026, 6, 30)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            later.save()
+
 
 class EffectivePriceTests(CatalogFixtures, TestCase):
     @classmethod
