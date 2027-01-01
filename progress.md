@@ -898,3 +898,9 @@ Every control account still reconciled. Measured on SQLite with the test client:
 - Open: videos fail on the host; any Range request under /static/ returns 500 (plain GET is 200). Fix not applied yet.
 - Open: no database backup on the host; confirm the superuser password was changed.
 - Added the CEO message to the Home page (website tests 33 OK, ruff OK, desktop and mobile checked). Not committed. The wording is a draft for the CEO to confirm.
+
+## 2027-01-01: videos and hero fit
+
+- Cause of the dead videos: LiteSpeed file_wrapper calls fileno() on partial files (io.UnsupportedOperation). config/wsgi.py now drops wsgi.file_wrapper; reproduced before (failed) and after (206). Not yet verified on the host.
+- Home hero now fills the first screen (checked 1280x585, 1536x740, 375x667, 360x640).
+- 34 tests (core wsgi + website) OK, ruff OK. Not committed.
