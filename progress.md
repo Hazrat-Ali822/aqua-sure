@@ -883,3 +883,6 @@ Every control account still reconciled. Measured on SQLite with the test client:
 - Home header is now a full video (upright version for phones) with a navy shade and short text; the bottle picture and rings are gone. Purity, Quality and Trust cards have videos. 6 L bottle removed for now; blue bottles brightened and all bottle photos given a shadow. Company profile PDF moved to docs/. apps.website tests (31) and ruff pass. Not committed.
 - Removed the "Representative footage" notes from Home at the owner's request (the Our Process page keeps its note).
 - Removed the Team / Staff sign in link from the website footer at the owner's request; staff sign in at /app/login/.
+- 2027-01-01: new 19 L photo from the owner on the website, price Rs 150 (website only, not the ERP price list).
+- 2027-01-01: new 500 ml and 1.5 L Blue Label photos from the owner; softer shadow under the bottles (no glow).
+- 2027-01-01: new Purple Label photos from the owner; taller bottle area on the Home cards so labels read better. The owner has a domain and shared hosting; deployment is next.

@@ -698,7 +698,7 @@ a:hover {
 }
 
 .product-card .product-art {
-  height: 300px;
+  height: 360px;
 }
 
 .product-card .product-art svg {
@@ -706,7 +706,7 @@ a:hover {
 }
 
 .product-art img {
-  filter: drop-shadow(0 0 7px rgb(6 59 92 / 28%)) drop-shadow(0 12px 10px rgb(6 59 92 / 30%));
+  filter: drop-shadow(0 6px 8px rgb(6 59 92 / 18%));
 }
 
 .product-price {

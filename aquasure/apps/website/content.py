@@ -67,6 +67,7 @@ PRODUCTS: tuple[Product, ...] = (
         ),
         returnable=True,
         photo="img/products/19-litre.webp",
+        price=150,
     ),
     _large_bottle("Blue", 35),
     _large_bottle("Purple", 55),

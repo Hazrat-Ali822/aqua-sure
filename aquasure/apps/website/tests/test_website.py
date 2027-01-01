@@ -103,6 +103,7 @@ class ProductPriceTests(TestCase):
                 self.assertContains(response, "img/products/19-litre")
 
     PRICES = {
+        "19 Litre Dispenser Bottle": ("19-litre", 150),
         "500 ml Bottle, Blue Label": ("blue-500ml", 20),
         "500 ml Bottle, Purple Label": ("purple-500ml", 30),
         "1.5 Litre Bottle, Blue Label": ("blue-1500ml", 35),
@@ -118,7 +119,7 @@ class ProductPriceTests(TestCase):
                     card = next(part for part in cards if f'alt="{name}"' in part)
                     self.assertIn(f"img/products/{photo}", card)
                     self.assertIn(f"Rs {price} <span>per bottle</span>", card)
-            # Products without a price show no price line at all.
+            # One price line per priced product, and no others.
             self.assertEqual(html.count('class="product-price"'), len(self.PRICES))
 
 
