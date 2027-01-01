@@ -891,3 +891,10 @@ Every control account still reconciled. Measured on SQLite with the test client:
 - 2027-01-01: the host has only PostgreSQL 13 (this replaces 'must be 14 or newer' above). Added config/postgresql13, used only with DB_POSTGRESQL_13=true in production. Remove it once the host offers 14.
 - 2027-01-01: first full run on PostgreSQL (local 18, with the new backend): fixed two append-only triggers that stopped migrate, and expense approval failing on a row lock. 904 of 905 pass; test_balanced_entry_posts_with_a_number_and_monthly_period expects JE-000001, which a database sequence does not give. Not run on a real PostgreSQL 13.
 - 2027-01-01: the host does not have btree_gist, so catalog 0002 now falls back to a trigger that rejects overlapping price periods the same way. README check updated.
+
+## 2027-01-01: cPanel deployment live, CEO section
+
+- https://aquasure.pk is live. cPanel had overwritten passenger_wsgi.py (restored on the server, noted in the README).
+- Open: videos fail on the host; any Range request under /static/ returns 500 (plain GET is 200). Fix not applied yet.
+- Open: no database backup on the host; confirm the superuser password was changed.
+- Added the CEO message to the Home page (website tests 33 OK, ruff OK, desktop and mobile checked). Not committed. The wording is a draft for the CEO to confirm.

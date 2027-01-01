@@ -33,6 +33,12 @@ class PublicPageTests(TestCase):
                 self.assertContains(response, heading)
                 self.assertContains(response, "family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800")
 
+    def test_home_shows_the_ceo_message(self):
+        response = self.client.get(reverse("website:home"))
+        self.assertContains(response, "Message from the CEO")
+        self.assertContains(response, "<strong>Salman Farooq</strong>")
+        self.assertContains(response, "img/ceo-salman-farooq")
+
     def test_current_page_is_marked_in_navigation(self):
         response = self.client.get(reverse("website:products"))
         self.assertContains(response, 'href="/products/" aria-current="page"')

@@ -1385,6 +1385,49 @@ a:hover {
 
 /* ---------- Responsive ---------- */
 
+/* ---------- CEO message ---------- */
+
+.ceo-photo {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  padding-top: 32px;
+  overflow: hidden;
+  background: var(--ice);
+  border-radius: 24px;
+}
+
+.ceo-photo img {
+  width: min(100%, 420px);
+  height: auto;
+}
+
+.ceo-message h2 {
+  margin-bottom: 20px;
+  font-size: var(--text-section);
+}
+
+.ceo-message p {
+  margin-bottom: 16px;
+  color: var(--slate-muted);
+}
+
+.ceo-message .ceo-sign {
+  margin: 28px 0 0;
+  padding-left: 16px;
+  border-left: 4px solid var(--cyan);
+}
+
+.ceo-sign strong,
+.ceo-sign span {
+  display: block;
+}
+
+.ceo-sign strong {
+  font-size: 1.25rem;
+  color: var(--slate);
+}
+
 @media (max-width: 1080px) {
   .product-card {
     width: calc((100% - 24px) / 2);

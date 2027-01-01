@@ -290,6 +290,12 @@ cPanel, "Setup Python App", "Create Application":
 | Application startup file | `passenger_wsgi.py` |
 | Application entry point | `application` |
 
+cPanel replaces `passenger_wsgi.py` with its own file when it creates the app, and that file loads itself (error 500, `RecursionError` in `stderr.log`). Right after "Create", put ours back, and do the same after saving the app's settings again:
+
+```bash
+cd ~/aqua-sure/aquasure && git checkout -- passenger_wsgi.py && mkdir -p tmp && touch tmp/restart.txt
+```
+
 The page then shows a command that activates the app's virtualenv (`source /home/<user>/virtualenv/.../bin/activate && cd ...`). Run it in the terminal before every `python` or `pip` command below.
 
 ### 5. The `.env` file
