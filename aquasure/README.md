@@ -243,6 +243,109 @@ Nothing new is needed on PythonAnywhere for the lock and the wipe. The usual upd
   3. Run `python manage.py check_ledger`; it must report that all accounts reconcile.
   4. Enable the web app again.
 
+## Shared hosting with cPanel (production)
+
+For a shared host that offers "Setup Python App" (Passenger), a terminal and PostgreSQL. This runs `config.settings.production`, so real data may go on it. In the steps below, replace `<user>` with the cPanel user name and `example.com` with the domain.
+
+### 1. Check the host
+
+In the cPanel terminal:
+
+```bash
+psql --version
+```
+
+Django 5.2 needs **PostgreSQL 14 or newer**. Ask the host for the server's version if this command is missing or shows an older one; the site cannot run on an older server. Also turn on the free SSL certificate for the domain (cPanel, "SSL/TLS Status").
+
+### 2. Database
+
+In cPanel, "PostgreSQL Databases": create a database and a user with a long password, and add the user to the database. cPanel puts the account name in front of both names. Use letters and digits in the password, so that it needs no encoding inside a URL.
+
+### 3. Get the code
+
+The repository is private, so give the server its own read-only key:
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/aquasure_deploy -N ""
+cat ~/.ssh/aquasure_deploy.pub
+```
+
+Add that line on GitHub under the repository's Settings, "Deploy keys", without write access. Then:
+
+```bash
+cd ~
+GIT_SSH_COMMAND="ssh -i ~/.ssh/aquasure_deploy" git clone git@github.com:<owner>/<repository>.git aqua-sure
+git -C ~/aqua-sure config core.sshCommand "ssh -i ~/.ssh/aquasure_deploy"
+```
+
+### 4. Create the Python app
+
+cPanel, "Setup Python App", "Create Application":
+
+| Field | Value |
+| --- | --- |
+| Python version | 3.10 or newer |
+| Application root | `aqua-sure/aquasure` |
+| Application URL | the domain |
+| Application startup file | `passenger_wsgi.py` |
+| Application entry point | `application` |
+
+The page then shows a command that activates the app's virtualenv (`source /home/<user>/virtualenv/.../bin/activate && cd ...`). Run it in the terminal before every `python` or `pip` command below.
+
+### 5. The `.env` file
+
+In `~/aqua-sure/aquasure`, create `.env` (`nano .env`), then run `chmod 600 .env`:
+
+```
+DJANGO_SECRET_KEY=<output of: python -c "import secrets; print(secrets.token_urlsafe(50))">
+DATABASE_URL=postgres://<db user>:<db password>@localhost:5432/<db name>
+DJANGO_ALLOWED_HOSTS=example.com,www.example.com
+DJANGO_CSRF_TRUSTED_ORIGINS=https://example.com,https://www.example.com
+DJANGO_HSTS_SECONDS=3600
+DJANGO_ADMIN_URL=<a word that is hard to guess>/
+```
+
+`DJANGO_HSTS_SECONDS` starts at one hour. Remove the line (the default is one year) once HTTPS has worked for a few days. If the site keeps redirecting to itself, the host ends HTTPS in front of the app: add `DJANGO_SECURE_SSL_REDIRECT=false` and turn on "Force HTTPS Redirect" in cPanel instead.
+
+### 6. Install and set up
+
+```bash
+export DJANGO_SETTINGS_MODULE=config.settings.production
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py createcachetable
+python manage.py sync_roles
+python manage.py collectstatic --noinput
+python manage.py check --deploy
+python manage.py createsuperuser
+touch tmp/restart.txt 2>/dev/null || (mkdir -p tmp && touch tmp/restart.txt)
+```
+
+`check --deploy` may warn about HSTS settings (`security.W005`, `security.W021`); both are expected. Then open the domain, and sign in at `/app/login/`.
+
+### 7. Update after a push
+
+```bash
+cd ~/aqua-sure && git pull
+```
+
+Activate the virtualenv with the command from step 4, then:
+
+```bash
+export DJANGO_SETTINGS_MODULE=config.settings.production
+pip install -r requirements.txt && python manage.py migrate && python manage.py sync_roles && python manage.py collectstatic --noinput && python manage.py check_ledger && touch tmp/restart.txt
+```
+
+### 8. Backups
+
+In cPanel, "Cron Jobs", add a daily job that dumps the database, and copy the dumps off the server as well. Put the password in `~/.pgpass` (`localhost:5432:<db name>:<db user>:<db password>`, then `chmod 600 ~/.pgpass`), create the folder with `mkdir -m 700 ~/backups`, and use:
+
+```bash
+pg_dump --format=custom --host=localhost --username=<db user> --file=$HOME/backups/aquasure-$(date +\%u).dump <db name>
+```
+
+This keeps one dump per weekday.
+
 ## Production deployment
 
 The target is a Linux VPS running Nginx in front of Gunicorn.
