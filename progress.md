@@ -887,3 +887,4 @@ Every control account still reconciled. Measured on SQLite with the test client:
 - 2027-01-01: new 500 ml and 1.5 L Blue Label photos from the owner; softer shadow under the bottles (no glow).
 - 2027-01-01: new Purple Label photos from the owner; taller bottle area on the Home cards so labels read better. The owner has a domain and shared hosting; deployment is next.
 - 2027-01-01: hosting will be cPanel-style shared hosting with PostgreSQL: added aquasure/passenger_wsgi.py and README steps. Not yet tried on the host; its PostgreSQL version must be 14 or newer.
+- 2027-01-01: CEO message poster (Salman Farooq) in docs/, built by source/ceo_message/build.py. The wording is a draft for the CEO to approve.
